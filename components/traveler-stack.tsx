@@ -73,7 +73,7 @@ export function TravelerStack({
 
   return (
     <div
-      className={`inline-flex min-h-11 max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full py-1 pr-1 pl-1 ${className}`}
+      className={`inline-flex min-h-11 max-w-full items-center gap-x-2 rounded-full pr-1 pl-1 ${className}`}
       role="group"
       aria-label={name}
       data-travelers=""

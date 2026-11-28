@@ -17,10 +17,9 @@ import {
   shownMode,
   type PlanKind,
 } from "@/lib/trip-kind"
-import { BringToday } from "@/components/pack-sheet"
 import { TravelMark } from "@/components/travel-mark"
 import { LiveWhisper } from "@/components/live-whisper"
-import type { PackRecord } from "@/lib/packing"
+import { bringLineForPlan, type PackRecord } from "@/lib/packing"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 
 export interface TripStoryViewProps {
@@ -33,8 +32,7 @@ export interface TripStoryViewProps {
   currentUserId?: string
   members?: readonly AttendeeMember[]
   emphasizeItemId?: string | null
-  bringItems?: readonly PackRecord[]
-  onToggleBring?: (item: PackRecord) => void
+  mustHaves?: readonly PackRecord[]
   onEditItem: (item: TripItem) => void
   onStartFlight: () => void
   onStartStay: () => void
@@ -72,6 +70,7 @@ function PlanCard({
   members,
   emphasize,
   land,
+  mustHaves = [],
   onClick,
 }: {
   item: TripItem
@@ -81,6 +80,7 @@ function PlanCard({
   members: readonly AttendeeMember[]
   emphasize?: boolean
   land?: boolean
+  mustHaves?: readonly PackRecord[]
   onClick: () => void
 }) {
   const meta = itemMetaLine(item, kind)
@@ -88,6 +88,7 @@ function PlanCard({
   const mode = shownMode(item)
   const described = describePlanWhen(item, day, dayItems)
   const who = whoLine(item.attendeeIds, members)
+  const bring = bringLineForPlan(mustHaves, item.id)
   const word = "\u200B"
   const raw = [
     `${label}${word}`,
@@ -97,7 +98,7 @@ function PlanCard({
     described.parts.map((part) => `${part.text}${word}`).join(""),
     meta ? `${meta}${word}` : "",
   ].join("")
-  const detail = `${label}: ${item.title}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${item.confirmLine ? `. ${item.confirmLine}` : ""}`
+  const detail = `${label}: ${item.title}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${bring ? `. Bring: ${bring}` : ""}${item.confirmLine ? `. ${item.confirmLine}` : ""}`
   return (
     <button
       type="button"
@@ -132,6 +133,7 @@ function PlanCard({
         <span className="plan-card__title">{item.title}{"\u200B"}</span>
         <PlanWhen item={item} day={day} dayItems={dayItems} />
         {meta ? <span className="plan-card__meta">{meta}{"\u200B"}</span> : null}
+        {bring ? <span className="plan-card__meta">Bring: {bring}{"\u200B"}</span> : null}
         <AttendeeStack attendeeIds={item.attendeeIds} members={members} />
       </span>
     </button>
@@ -147,8 +149,7 @@ export function TripStoryView({
   currentUserId,
   members = [],
   emphasizeItemId,
-  bringItems = [],
-  onToggleBring,
+  mustHaves = [],
   onEditItem,
   onStartFlight,
   onStartStay,
@@ -207,7 +208,6 @@ export function TripStoryView({
               </p>
             ) : null}
           </div>
-          {onToggleBring ? <BringToday items={bringItems} onToggle={onToggleBring} /> : null}
           <p className="story-lede mt-2.5">
             {todayItems.length === 0
               ? filterName
@@ -231,6 +231,7 @@ export function TripStoryView({
                   kind={kind}
                   members={members}
                   emphasize={index === 0 || item.id === emphasizeItemId}
+                  mustHaves={mustHaves}
                   onClick={() => onEditItem(item)}
                 />
               </div>
@@ -361,6 +362,7 @@ export function TripStoryView({
                       members={members}
                       emphasize={item.id === emphasizeItemId}
                       land={chapter.date === landDate && item.id === landItemId}
+                      mustHaves={mustHaves}
                       onClick={() => onEditItem(item)}
                     />
                   </div>

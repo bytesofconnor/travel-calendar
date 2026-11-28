@@ -7,69 +7,50 @@ export type PackRecord = {
   sortOrder: number
 }
 
-export type PackPlan = {
-  id: string
-  title: string
-  startDate: string
-  endDate: string
-  notes?: string
-}
-
-export type PackSuggestion = {
+export type MustDraft = {
+  id?: string
   label: string
-  reason: string
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
-function reasonDate(iso: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
-  if (!match) return iso
-  return `${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}`
-}
-
-const RAIN = "Rain jacket"
-const SHOULDERS = "Covered shoulders"
-const SUNSCREEN = "Sunscreen"
+const FLIGHT = ["Passport", "Charger"]
+const BEACH = ["Swimsuit", "Sunscreen"]
 
 export function packLeft(items: readonly PackRecord[]) {
   return items.filter((item) => !item.isChecked).length
 }
 
-export function bringToday(items: readonly PackRecord[], plans: readonly PackPlan[], date: string) {
-  const onDay = new Set(
-    plans.filter((plan) => plan.startDate <= date && date <= plan.endDate).map((plan) => plan.id),
-  )
-  return items
-    .filter((item) => item.planId && onDay.has(item.planId))
-    .slice()
-    .sort((a, b) => a.sortOrder - b.sortOrder)
+export function bringLine(labels: readonly string[]) {
+  const clean = labels.map((label) => label.trim()).filter(Boolean)
+  if (clean.length === 0) return null
+  const shown = clean.slice(0, 2).join(", ")
+  const extra = clean.length - 2
+  return extra > 0 ? `${shown} +${extra}` : shown
 }
 
-export function packSuggestions({
-  plans,
-  readings,
+export function bringLineForPlan(items: readonly PackRecord[], planId: string) {
+  return bringLine(items.filter((item) => item.planId === planId && !item.isChecked).map((item) => item.label))
+}
+
+export function suggestMustHaves({
+  type,
+  title,
   labels,
-  dismissed,
 }: {
-  plans: readonly PackPlan[]
-  readings: readonly { date: string; precip: number }[]
+  type: string
+  title: string
   labels: readonly string[]
-  dismissed: readonly string[]
-}): PackSuggestion[] {
-  const have = new Set([...labels, ...dismissed].map((label) => label.trim().toLowerCase()))
-  const found: PackSuggestion[] = []
-  const rain = readings.find((reading) => reading.precip >= 30)
-  if (rain && !have.has(RAIN.toLowerCase())) {
-    found.push({ label: RAIN, reason: `${rain.precip}% rain · ${reasonDate(rain.date)}` })
+}) {
+  const have = new Set(labels.map((label) => label.trim().toLowerCase()))
+  const found: string[] = []
+  const add = (label: string) => {
+    if (have.has(label.toLowerCase()) || found.some((item) => item.toLowerCase() === label.toLowerCase())) return
+    found.push(label)
   }
-  const temple = plans.find((plan) => /temple/i.test(`${plan.title} ${plan.notes ?? ""}`))
-  if (temple && !have.has(SHOULDERS.toLowerCase())) {
-    found.push({ label: SHOULDERS, reason: temple.title })
+  if (type === "flight") {
+    for (const label of FLIGHT) add(label)
   }
-  const beach = plans.find((plan) => /beach/i.test(`${plan.title} ${plan.notes ?? ""}`))
-  if (beach && !have.has(SUNSCREEN.toLowerCase())) {
-    found.push({ label: SUNSCREEN, reason: beach.title })
+  if (/beach/i.test(title)) {
+    for (const label of BEACH) add(label)
   }
-  return found.slice(0, 2)
+  return found
 }
