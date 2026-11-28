@@ -21,7 +21,8 @@ export const PackLink = forwardRef<HTMLButtonElement, { left: number; onClick: (
 ) {
   return (
     <button ref={ref} type="button" className="trip-tool-link" aria-label={`Pack, ${left} left`} onClick={onClick}>
-      Pack · {left} left
+      <span className="max-[380px]:hidden">Pack · {left} left</span>
+      <span className="hidden max-[380px]:inline">Pack · {left}</span>
     </button>
   )
 })

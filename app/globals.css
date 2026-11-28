@@ -1932,6 +1932,13 @@
       font-size: 0.75rem;
     }
 
+    @media (max-width: 380px) {
+      .trip-tool-link {
+        padding-inline: 0;
+        letter-spacing: -0.02em;
+      }
+    }
+
     .story-chrome {
       gap: 0.25rem;
       padding-block: 0.35rem;
