@@ -76,6 +76,8 @@ export interface TripPackingItem {
   label: string
   isChecked: boolean
   sortOrder: number
+  planId?: string | null
+  assigneeUserId?: string | null
   createdBy?: string | null
   updatedBy?: string | null
   createdAt: string

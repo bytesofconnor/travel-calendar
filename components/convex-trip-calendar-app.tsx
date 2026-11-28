@@ -68,10 +68,10 @@ import { CreateJoinScreen } from "./create-join-screen"
 import { ItemDialog } from "./item-dialog"
 import { LoginScreen } from "./login-screen"
 import { PaywallScreen } from "./paywall-screen"
-import { PeekSheet } from "./peek-sheet"
 import { ShareTripDialog } from "./share-trip-dialog"
 import { IdeasLink, IdeasSheet } from "./ideas-sheet"
-import { TripPackingView } from "./trip-packing-view"
+import { PackLink, PackSheet } from "./pack-sheet"
+import { bringToday, packLeft, packSuggestions } from "@/lib/packing"
 import { TripHome } from "./trip-home"
 import { TripMonthView } from "./trip-month-view"
 import { TripListBody, type DayLand } from "./trip-list-body"
@@ -215,8 +215,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const resetCalendar = useMutation(api.calendarFeeds.reset)
   const addPacking = useMutation(api.packing.add)
   const togglePacking = useMutation(api.packing.toggle)
-  const renamePacking = useMutation(api.packing.rename)
-  const removePacking = useMutation(api.packing.remove)
+  const assignPacking = useMutation(api.packing.assign)
   const setGapClaim = useMutation(api.gapClaims.set)
 
   const [tripName, setTripName] = useState(DEFAULT_TRIP_NAME)
@@ -252,6 +251,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [land, setLand] = useState<DayLand | null>(null)
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [peek, setPeek] = useState<"packing" | null>(null)
+  const [dismissedPack, setDismissedPack] = useState<string[]>([])
   const [tripsOpen, setTripsOpen] = useState(false)
   const [itemDialogOpen, setItemDialogOpen] = useState(false)
   const [editItem, setEditItem] = useState<TripItem | null>(null)
@@ -375,6 +375,8 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         label: item.label,
         isChecked: item.isChecked,
         sortOrder: item.sortOrder,
+        planId: item.planId ?? null,
+        assigneeUserId: item.assigneeUserId ?? null,
         createdBy: item.createdBy ?? null,
         updatedBy: item.updatedBy ?? null,
         createdAt: toIso(item._creationTime),
@@ -845,15 +847,34 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     }
   }
 
-  async function handleAddPackingItem(label: string) {
+  async function handleAddPackingItem(label: string, planId?: string) {
     if (!trip) return
 
     setIsMutating(true)
     setErrorMessage("")
     try {
-      await addPacking({ tripId: trip.id as Id<"trips">, label: label.trim() })
+      await addPacking({
+        tripId: trip.id as Id<"trips">,
+        label: label.trim(),
+        ...(planId ? { planId: planId as Id<"tripItems"> } : {}),
+      })
     } catch (error) {
       clearSaveRetry(); setErrorMessage(publicError(error, "Unable to add packing item."))
+    } finally {
+      setIsMutating(false)
+    }
+  }
+
+  async function handleAssignPacking(itemId: string, assigneeUserId: string | null) {
+    setIsMutating(true)
+    setErrorMessage("")
+    try {
+      await assignPacking({
+        itemId: itemId as Id<"tripPackingItems">,
+        ...(assigneeUserId ? { assigneeUserId: assigneeUserId as Id<"users"> } : {}),
+      })
+    } catch (error) {
+      clearSaveRetry(); setErrorMessage(publicError(error, "Unable to update packing item."))
     } finally {
       setIsMutating(false)
     }
@@ -920,37 +941,13 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     setItemDialogOpen(true)
   }
 
-  async function handleTogglePackingItem(item: TripPackingItem, nextChecked: boolean) {
+  async function handleTogglePackingItem(item: { id: string }, nextChecked: boolean) {
     setIsMutating(true)
     setErrorMessage("")
     try {
       await togglePacking({ itemId: item.id as Id<"tripPackingItems">, isChecked: nextChecked })
     } catch (error) {
       clearSaveRetry(); setErrorMessage(publicError(error, "Unable to update packing item."))
-    } finally {
-      setIsMutating(false)
-    }
-  }
-
-  async function handleRenamePackingItem(item: TripPackingItem, label: string) {
-    setIsMutating(true)
-    setErrorMessage("")
-    try {
-      await renamePacking({ itemId: item.id as Id<"tripPackingItems">, label })
-    } catch (error) {
-      clearSaveRetry(); setErrorMessage(publicError(error, "Unable to rename packing item."))
-    } finally {
-      setIsMutating(false)
-    }
-  }
-
-  async function handleDeletePackingItem(item: TripPackingItem) {
-    setIsMutating(true)
-    setErrorMessage("")
-    try {
-      await removePacking({ itemId: item.id as Id<"tripPackingItems"> })
-    } catch (error) {
-      clearSaveRetry(); setErrorMessage(publicError(error, "Unable to delete packing item."))
     } finally {
       setIsMutating(false)
     }
@@ -1204,7 +1201,6 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   ]
     .filter((part): part is string => Boolean(part))
     .join(" · ")
-  const packingChecked = packingItems.filter((item) => item.isChecked).length
   const activePerson = members.find((member) => member.userId === personId) ?? null
   const visibleItems = filterItems(
     datedItems,
@@ -1243,7 +1239,12 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                       onOpenMembers={() => setShareOpen(true)}
                       selectedUserId={activePerson?.userId ?? null}
                       onSelectPerson={choosePerson}
-                      tools={<IdeasLink ref={ideasLinkRef} count={ideaList.length} onClick={() => setIdeasOpen(true)} />}
+                      tools={
+                        <>
+                          <IdeasLink ref={ideasLinkRef} count={ideaList.length} onClick={() => setIdeasOpen(true)} />
+                          <PackLink left={packLeft(packingItems)} onClick={() => setPeek("packing")} />
+                        </>
+                      }
                       menu={
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -1377,34 +1378,59 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
             currentUserId={userId}
             members={members}
             emphasizeItemId={emphasizeItemId}
-            packingChecked={packingChecked}
-            packingTotal={packingItems.length}
+            bringItems={bringToday(
+              packingItems,
+              datedItems.map((item) => ({
+                id: item.id,
+                title: item.title,
+                startDate: item.startDate,
+                endDate: item.endDate,
+                notes: item.notes,
+              })),
+              today,
+            )}
+            onToggleBring={(item) => void handleTogglePackingItem(item, !item.isChecked)}
             onEditItem={openEditItem}
             onStartFlight={() => openCapture("flight")}
             onStartStay={() => openCapture("stay")}
             onStartPlace={() => openCapture("place")}
             onInvite={() => setShareOpen(true)}
-            onOpenPacking={() => setPeek("packing")}
             weather={weather}
           />
         )}
       </TripWorkspace>
 
-      <PeekSheet
+      <PackSheet
         open={peek === "packing"}
         onOpenChange={(open) => setPeek(open ? "packing" : null)}
-        title="Packing"
-        meta={`${packingChecked} of ${packingItems.length} · shared`}
-      >
-        <TripPackingView
-          items={packingItems}
-          isMutating={isMutating}
-          onAddItem={handleAddPackingItem}
-          onToggleItem={handleTogglePackingItem}
-          onRenameItem={handleRenamePackingItem}
-          onDeleteItem={handleDeletePackingItem}
-        />
-      </PeekSheet>
+        items={packingItems}
+        plans={datedItems.map((item) => ({
+          id: item.id,
+          title: item.title,
+          startDate: item.startDate,
+          endDate: item.endDate,
+          notes: item.notes,
+        }))}
+        members={members}
+        currentUserId={userId ?? ""}
+        suggestions={packSuggestions({
+          plans: datedItems.map((item) => ({
+            id: item.id,
+            title: item.title,
+            startDate: item.startDate,
+            endDate: item.endDate,
+            notes: item.notes,
+          })),
+          readings: Object.values(weather.readings).map((reading) => ({ date: reading.date, precip: reading.precip })),
+          labels: packingItems.map((item) => item.label),
+          dismissed: dismissedPack,
+        })}
+        onAdd={(label, planId) => void handleAddPackingItem(label, planId)}
+        onToggle={(item) => void handleTogglePackingItem(item, !item.isChecked)}
+        onAssign={(item, userId) => void handleAssignPacking(item.id, userId)}
+        onAcceptSuggestion={(suggestion) => void handleAddPackingItem(suggestion.label)}
+        onDismissSuggestion={(suggestion) => setDismissedPack((current) => [...current, suggestion.label])}
+      />
 
       <IdeasSheet
         open={ideasOpen}

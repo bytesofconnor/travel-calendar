@@ -25,6 +25,8 @@ import { SaveErrorBanner } from "@/components/save-error-banner"
 import { Button } from "@/components/ui/button"
 import { PersonFilter } from "@/components/person-filter"
 import { IdeasLink, IdeasSheet } from "@/components/ideas-sheet"
+import { PackLink, PackSheet } from "@/components/pack-sheet"
+import { bringToday, packLeft, packSuggestions, type PackRecord } from "@/lib/packing"
 import { StoryChrome } from "@/components/story-chrome"
 import { filterItems, writeWho } from "@/lib/person-filter"
 import { firstName, travelerLabel } from "@/lib/travelers"
@@ -602,6 +604,12 @@ export function ReviewGallery({
   const [plans, setPlans] = useState(items)
   const [ideas, setIdeas] = useState<IdeaRecord[]>([])
   const [ideasOpen, setIdeasOpen] = useState(false)
+  const [packs, setPacks] = useState<PackRecord[]>([
+    { id: "pack_passports", label: "Passports", isChecked: false, sortOrder: 0 },
+    { id: "pack_shoulders", label: "Covered shoulders", isChecked: false, planId: "item_place", sortOrder: 1 },
+  ])
+  const [packOpen, setPackOpen] = useState(false)
+  const [dismissedPack, setDismissedPack] = useState<string[]>([])
   const [actorId, setActorId] = useState(USER_ID)
   const [placing, setPlacing] = useState<IdeaRecord | null>(null)
   const ideasLinkRef = useRef<HTMLButtonElement>(null)
@@ -845,11 +853,14 @@ export function ReviewGallery({
         onOpenTrips={() => setTripsOpen(true)}
         tripsOpen={tripsOpen}
         tools={
-          <IdeasLink
-            ref={ideasLinkRef}
-            count={shownIdeas.length}
-            onClick={() => setIdeasOpen(true)}
-          />
+          <>
+            <IdeasLink
+              ref={ideasLinkRef}
+              count={shownIdeas.length}
+              onClick={() => setIdeasOpen(true)}
+            />
+            <PackLink left={packLeft(packs)} onClick={() => setPackOpen(true)} />
+          </>
         }
       >
         {activePerson ? (
@@ -910,14 +921,19 @@ export function ReviewGallery({
             dayNumber={1}
             currentUserId={USER_ID}
             members={roster}
-            packingChecked={2}
-            packingTotal={6}
+            bringItems={bringToday(
+              packs,
+              plans.map((plan) => ({ id: plan.id, title: plan.title, startDate: plan.startDate, endDate: plan.endDate, notes: plan.notes })),
+              today,
+            )}
+            onToggleBring={(item) =>
+              setPacks((current) => current.map((entry) => (entry.id === item.id ? { ...entry, isChecked: !entry.isChecked } : entry)))
+            }
             onEditItem={(item) => openPlan(item)}
             onStartFlight={() => {}}
             onStartStay={() => {}}
             onStartPlace={() => {}}
             onInvite={() => setShareOpen(true)}
-            onOpenPacking={() => {}}
             weather={weather}
           />
         )}
@@ -1035,6 +1051,39 @@ export function ReviewGallery({
         onPlace={beginPlace}
         returnFocusRef={ideasLinkRef}
         skipReturnFocusRef={skipIdeasFocus}
+      />
+      <PackSheet
+        open={packOpen}
+        onOpenChange={setPackOpen}
+        items={packs}
+        plans={plans.map((plan) => ({ id: plan.id, title: plan.title, startDate: plan.startDate, endDate: plan.endDate, notes: plan.notes }))}
+        members={roster}
+        currentUserId={actorId}
+        suggestions={packSuggestions({
+          plans: plans.map((plan) => ({ id: plan.id, title: plan.title, startDate: plan.startDate, endDate: plan.endDate, notes: plan.notes })),
+          readings: Object.values(weather.readings).map((reading) => ({ date: reading.date, precip: reading.precip })),
+          labels: packs.map((item) => item.label),
+          dismissed: dismissedPack,
+        })}
+        onAdd={(label, planId) =>
+          setPacks((current) => [
+            ...current,
+            { id: `pack_${current.length + 1}`, label, isChecked: false, planId, sortOrder: current.length },
+          ])
+        }
+        onToggle={(item) =>
+          setPacks((current) => current.map((entry) => (entry.id === item.id ? { ...entry, isChecked: !entry.isChecked } : entry)))
+        }
+        onAssign={(item, userId) =>
+          setPacks((current) => current.map((entry) => (entry.id === item.id ? { ...entry, assigneeUserId: userId } : entry)))
+        }
+        onAcceptSuggestion={(suggestion) =>
+          setPacks((current) => [
+            ...current,
+            { id: `pack_${suggestion.label}`, label: suggestion.label, isChecked: false, sortOrder: current.length },
+          ])
+        }
+        onDismissSuggestion={(suggestion) => setDismissedPack((current) => [...current, suggestion.label])}
       />
     </>
   )

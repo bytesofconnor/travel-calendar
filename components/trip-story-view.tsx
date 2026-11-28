@@ -17,9 +17,10 @@ import {
   shownMode,
   type PlanKind,
 } from "@/lib/trip-kind"
+import { BringToday } from "@/components/pack-sheet"
 import { TravelMark } from "@/components/travel-mark"
-import { KindChip } from "@/components/capture-dock"
 import { LiveWhisper } from "@/components/live-whisper"
+import type { PackRecord } from "@/lib/packing"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 
 export interface TripStoryViewProps {
@@ -32,14 +33,13 @@ export interface TripStoryViewProps {
   currentUserId?: string
   members?: readonly AttendeeMember[]
   emphasizeItemId?: string | null
-  packingChecked: number
-  packingTotal: number
+  bringItems?: readonly PackRecord[]
+  onToggleBring?: (item: PackRecord) => void
   onEditItem: (item: TripItem) => void
   onStartFlight: () => void
   onStartStay: () => void
   onStartPlace: () => void
   onInvite: () => void
-  onOpenPacking: () => void
   weather?: DayWeatherState
   filterName?: string
   className?: string
@@ -138,26 +138,6 @@ function PlanCard({
   )
 }
 
-function SecondaryPeeks({
-  packingChecked,
-  packingTotal,
-  onOpenPacking,
-}: {
-  packingChecked: number
-  packingTotal: number
-  onOpenPacking: () => void
-}) {
-  return (
-    <nav className="story-secondary" aria-label="Trip tools">
-      <KindChip
-        kind="note"
-        label={`Packing ${packingChecked}/${Math.max(packingTotal, 0)}`}
-        onClick={onOpenPacking}
-      />
-    </nav>
-  )
-}
-
 export function TripStoryView({
   mode,
   items,
@@ -167,14 +147,13 @@ export function TripStoryView({
   currentUserId,
   members = [],
   emphasizeItemId,
-  packingChecked,
-  packingTotal,
+  bringItems = [],
+  onToggleBring,
   onEditItem,
   onStartFlight,
   onStartStay,
   onStartPlace: _onStartPlace,
   onInvite,
-  onOpenPacking,
   weather,
   filterName,
   className,
@@ -228,6 +207,7 @@ export function TripStoryView({
               </p>
             ) : null}
           </div>
+          {onToggleBring ? <BringToday items={bringItems} onToggle={onToggleBring} /> : null}
           <p className="story-lede mt-2.5">
             {todayItems.length === 0
               ? filterName
@@ -264,13 +244,6 @@ export function TripStoryView({
           </p>
         ) : null}
 
-        <div className="mt-auto pb-6">
-          <SecondaryPeeks
-            packingChecked={packingChecked}
-            packingTotal={packingTotal}
-            onOpenPacking={onOpenPacking}
-          />
-        </div>
       </div>
     )
   }
@@ -335,11 +308,6 @@ export function TripStoryView({
               →
             </span>
           </button>
-          <SecondaryPeeks
-            packingChecked={packingChecked}
-            packingTotal={packingTotal}
-            onOpenPacking={onOpenPacking}
-          />
         </div>
       </div>
     )
@@ -403,13 +371,6 @@ export function TripStoryView({
         )
       })}
 
-      <div className="mt-auto pb-8 pt-4">
-        <SecondaryPeeks
-          packingChecked={packingChecked}
-          packingTotal={packingTotal}
-          onOpenPacking={onOpenPacking}
-        />
-      </div>
 
       <p className="sr-only">
         Trip runs {tripStart} to {tripEnd}

@@ -203,8 +203,6 @@ export function PairTripScreen({ roomId, member }: { roomId: string; member: "ow
             today="2026-11-15"
             tripStart={view.trip.startDate}
             tripEnd={view.trip.endDate}
-            packingChecked={0}
-            packingTotal={0}
             onEditItem={(item) => {
               setEditItem(item)
               setInitialInput(null)
@@ -215,7 +213,6 @@ export function PairTripScreen({ roomId, member }: { roomId: string; member: "ow
             onStartStay={() => openCapture("stay")}
             onStartPlace={() => openCapture("place")}
             onInvite={() => undefined}
-            onOpenPacking={() => undefined}
           />
           <div className="mt-6 space-y-2">
             <Label htmlFor="shared-note-draft">Shared planning notes</Label>
