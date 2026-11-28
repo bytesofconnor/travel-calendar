@@ -10,9 +10,12 @@ import { SpectrumHairline, TripCover } from "@/components/trip-cover"
  * in both views. On a tall screen the toolbar sticks and the cover scrolls
  * away. On a short screen the whole mast scrolls, so it cannot eat the page.
  * Switching views swaps the stage and returns the scroller to the top.
+ * A day opened from Month sets preserveScroll so that reset does not
+ * run after the list has already placed the day under the toolbar.
  */
 export function TripWorkspace({
   mode,
+  preserveScroll = false,
   tripName,
   meta,
   coverImageUrl,
@@ -26,6 +29,7 @@ export function TripWorkspace({
   children,
 }: {
   mode: "list" | "month"
+  preserveScroll?: boolean
   tripName: string
   meta: string
   coverImageUrl?: string
@@ -44,8 +48,9 @@ export function TripWorkspace({
   useEffect(() => {
     if (modeRef.current === mode) return
     modeRef.current = mode
+    if (preserveScroll) return
     scrollRef.current?.scrollTo({ top: 0, behavior: "auto" })
-  }, [mode])
+  }, [mode, preserveScroll])
 
   return (
     <PageShell className="together-story page-frame">
