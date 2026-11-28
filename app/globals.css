@@ -1726,12 +1726,15 @@
 
   .who-face {
     display: flex;
-    width: 4.75rem;
+    width: auto;
     min-width: 44px;
+    max-width: 4.75rem;
     min-height: 44px;
+    flex: 1 1 44px;
     flex-direction: column;
     align-items: center;
-    gap: 0.25rem;
+    justify-content: flex-start;
+    gap: 0.125rem;
     padding: 0;
     border: 0;
     background: transparent;
@@ -1742,14 +1745,15 @@
   .who-face__portrait {
     position: relative;
     display: flex;
-    width: 44px;
-    height: 44px;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     border: 2px solid var(--foreground);
     border-radius: 999px;
-    font-size: 0.875rem;
+    font-size: 0.75rem;
     font-weight: 700;
   }
 
@@ -1787,11 +1791,13 @@
 
   .who-face__name {
     max-width: 100%;
+    overflow: hidden;
     color: var(--foreground);
     font-size: 0.75rem;
     font-weight: 700;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .who-face[data-included="false"] .who-face__name {
@@ -4082,10 +4088,92 @@
   padding-right: 3.75rem;
 }
 
-input[type="date"] {
-  min-width: 0;
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
   max-width: 100%;
+  min-width: 0;
+  min-inline-size: 0;
   min-height: 2.75rem;
+}
+
+input[type="date"]::-webkit-datetime-edit,
+input[type="time"]::-webkit-datetime-edit,
+input[type="datetime-local"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+input[type="time"]::-webkit-datetime-edit-fields-wrapper,
+input[type="datetime-local"]::-webkit-datetime-edit-fields-wrapper {
+  min-width: 0;
+  padding: 0;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value {
+  min-width: 0;
+  margin: 0;
+  text-align: start;
+}
+
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+.plan-sheet[data-slot="dialog-content"] {
+  top: auto !important;
+  right: 0 !important;
+  bottom: var(--safe-bottom) !important;
+  left: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  translate: none !important;
+  transform: none !important;
+  animation: none !important;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.plan-sheet__body {
+  container-type: inline-size;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.plan-pair > * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+@container (min-width: 20rem) {
+  .plan-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 40rem) {
+  .plan-sheet[data-slot="dialog-content"] {
+    top: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: 50% !important;
+    width: min(32rem, calc(100vw - 2rem)) !important;
+    max-width: 32rem !important;
+    max-height: min(44rem, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2rem));
+    translate: none !important;
+    transform: translate(-50%, -50%) !important;
+    border-radius: 0.75rem;
+  }
 }
 
 @media (min-width: 48rem) {

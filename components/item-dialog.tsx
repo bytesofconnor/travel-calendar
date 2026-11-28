@@ -216,7 +216,7 @@ export function ItemDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom)-1rem)] w-[calc(100vw-1rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-xl border-border bg-card p-0"
+        className="plan-sheet top-auto right-0 bottom-0 left-0 flex min-h-0 w-full min-w-0 max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-t-xl border-border bg-card p-0 sm:rounded-xl"
         onCloseAutoFocus={(event) => {
           const target = returnFocus.current
           if (!target) return
@@ -230,13 +230,21 @@ export function ItemDialog({
         }}
       >
         <PlacePopoverProvider>
-        <form onSubmit={(event) => void onSubmit(event)} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3">
+        <form onSubmit={(event) => void onSubmit(event)} className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <DialogHeader className="min-h-12 shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
+            <DialogTitle className="text-base font-semibold leading-none tracking-tight text-foreground">
+              {headingFor(draft.type, editing, draft.mode)}
+            </DialogTitle>
+            {editing && editItem?.authorName ? (
+              <p className="mt-1 text-sm leading-tight text-foreground">Added by {editItem.authorName}</p>
+            ) : null}
+          </DialogHeader>
+          <div data-plan-body="" className="plan-sheet__body flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2">
             {editing ? null : (
               <input
                 ref={captureRef}
                 id="plan-capture"
-                className="h-11 min-h-11 w-[calc(100%-2.75rem)] shrink-0 rounded-md border border-foreground bg-background px-3 text-base font-medium text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-11 min-h-11 w-full min-w-0 shrink-0 rounded-md border border-foreground bg-background px-3 text-base font-medium text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Add to the trip…"
                 placeholder="Add to the trip…"
                 value={capture}
@@ -247,7 +255,7 @@ export function ItemDialog({
                 }}
               />
             )}
-            <div role="radiogroup" aria-label="Plan type" className="flex shrink-0 flex-wrap gap-1.5 pr-10">
+            <div role="radiogroup" aria-label="Plan type" className="flex shrink-0 flex-wrap gap-1.5">
               {TYPES.map((type) => {
                 const selected = draft.type === type.id
                 return (
@@ -269,14 +277,6 @@ export function ItemDialog({
                 )
               })}
             </div>
-            <DialogHeader className="border-b border-border px-0 pb-3 pr-10 text-left">
-              <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
-                {headingFor(draft.type, editing, draft.mode)}
-              </DialogTitle>
-              {editing && editItem?.authorName ? (
-                <p className="text-sm text-foreground">Added by {editItem.authorName}</p>
-              ) : null}
-            </DialogHeader>
             <div
               id={errorSummary}
               aria-live="polite"
@@ -324,7 +324,7 @@ export function ItemDialog({
 
             {draft.type === "flight" ? (
               <>
-                <div className="grid min-w-0 grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
                   <PlaceField
                     id="plan-location"
                     label="From"
@@ -451,7 +451,7 @@ export function ItemDialog({
                   onStart={(startDate) => patch({ startDate, endDate: !draft.endDate || startDate > draft.endDate ? startDate : draft.endDate })}
                   onEnd={(endDate) => patch({ endDate })}
                 />
-                <div className="grid min-w-0 grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
                   <TextField id="plan-depart" label="Depart time" type="time" value={draft.startTime} onChange={(startTime) => patch({ startTime })} />
                   <TextField id="plan-arrive" label="Arrive time" type="time" value={draft.endTime} onChange={(endTime) => patch({ endTime })} />
                 </div>
@@ -479,7 +479,7 @@ export function ItemDialog({
                   onChange={(startDate) => patch({ startDate, endDate: startDate })}
                 />
                 <FieldError id="plan-start-error" message={errors.startDate} />
-                <div className="grid min-w-0 grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
                   <TextField id="plan-depart" label="Time" type="time" value={draft.startTime} onChange={(startTime) => patch({ startTime })} />
                   <TextField id="plan-arrive" label="End time" type="time" value={draft.endTime} onChange={(endTime) => patch({ endTime })} />
                 </div>
@@ -487,7 +487,7 @@ export function ItemDialog({
             ) : null}
 
             {draft.type === "place" ? (
-              <div className="grid min-w-0 grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+              <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
                 <TextField
                   id="plan-start"
                   label="Date"
@@ -520,10 +520,6 @@ export function ItemDialog({
             </SmoothFields>
 
             <AttendeeToggles members={members} attendeeIds={attendeeIds} onChange={setAttendeeIds} />
-
-            {draft.type !== "note" ? (
-              <p className="text-xs font-medium text-foreground">Cities by Open-Meteo. Addresses © OpenStreetMap via Photon.</p>
-            ) : null}
 
             {draft.type !== "note" ? (
               <div className="space-y-2">
@@ -583,7 +579,7 @@ export function ItemDialog({
                     ) : null}
                     {draft.type !== "stay" ? (
                       showLink || draft.linkUrl ? (
-                        <div className="grid min-w-0 grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                        <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
                           <TextField id="plan-link-label" label="Link label" value={draft.linkLabel} placeholder="Map" onChange={(linkLabel) => patch({ linkLabel })} />
                           <TextField
                             id="plan-link-url"
@@ -624,7 +620,7 @@ export function ItemDialog({
             ) : null}
           </div>
 
-          <div data-dialog-footer="" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4 pb-[max(1rem,var(--safe-bottom))]">
+          <div data-dialog-footer="" className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
             {editItem ? (
               <Button
                 type="button"
@@ -760,7 +756,7 @@ function DatePair({
   onEnd: (value: string) => void
 }) {
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+    <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
       <TextField
         id="plan-start"
         label={startLabel}

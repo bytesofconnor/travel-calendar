@@ -123,9 +123,10 @@ export function PlaceField({
       const above = visibleTop - dialogRect.top - gap
       const dialogBelow = dialogRect.bottom - visibleBottom - gap
       const lift = aboveFooter < 120 && above > aboveFooter && above >= 88
+      const credit = 36
       const maxHeight = lift
-        ? Math.min(320, above - 8)
-        : Math.min(320, Math.max(aboveFooter, dialogBelow) - 8)
+        ? Math.min(320, above - 8) - credit
+        : Math.min(320, Math.max(aboveFooter, dialogBelow) - 8) - credit
       const width = Math.min(Math.max(rect.width, 320), dialogRect.width - 16)
       const rawLeft = rect.left - edgeLeft
       const maxLeft = Math.max(8, dialogRect.width - width - 8)
@@ -233,6 +234,9 @@ export function PlaceField({
               {places.length === 0 && loading ? <li className="px-3 py-2 text-sm text-foreground">Searching…</li> : null}
               {places.length === 0 && !loading && settled === query ? <li className="px-3 py-2 text-sm text-foreground">No matches</li> : null}
             </ul>
+            <p className="border-t border-foreground px-3 py-1.5 text-xs font-medium leading-snug text-foreground">
+              Cities by Open-Meteo. Addresses © OpenStreetMap via Photon.
+            </p>
           </div>,
           dialog,
         )
@@ -258,7 +262,7 @@ export function PlaceField({
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        className="h-11 min-h-11 w-full border-border bg-background text-base"
+        className="h-11 min-h-11 w-full min-w-0 border-border bg-background text-base"
         onChange={(event) => {
           onText(event.target.value)
           const next = event.target.value.trim()
