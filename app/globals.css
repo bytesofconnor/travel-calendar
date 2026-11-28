@@ -314,28 +314,51 @@
     margin-bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
   }
 
-  /* Soften the list's bottom edge above the add button. The last card can
-     scroll clear of the fade because the stage keeps the same padding. */
+  /* The list scrolls under a frosted edge. The zone is 72px plus the safe
+     area, fades in from the top, and does not take a new bar of height.
+     Without backdrop-filter this stays a plain fade into the page. */
   .page-frame__column--add:has([data-story-mode="list"])::after {
     content: "";
     position: absolute;
     z-index: 20;
     right: 0;
     left: 0;
-    height: 3.5rem;
+    height: calc(72px + min(var(--safe-bottom), 5rem));
     pointer-events: none;
     bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
     background: linear-gradient(to bottom, transparent, var(--background));
   }
 
-  .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
-    padding-bottom: 3.5rem;
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .page-frame__column--add:has([data-story-mode="list"])::after {
+      background: color-mix(in oklab, var(--background) 55%, transparent);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 58%);
+      mask-image: linear-gradient(to bottom, transparent, #000 58%);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .page-frame__column--add:has([data-story-mode="list"])::after {
+      background: linear-gradient(to bottom, transparent, var(--background));
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
   }
 
   @media (forced-colors: active) {
     .page-frame__column--add:has([data-story-mode="list"])::after {
       content: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
+  }
+
+  .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
+    padding-bottom: calc(72px + min(var(--safe-bottom), 5rem));
   }
 
   .page-frame__column--add .month-view {

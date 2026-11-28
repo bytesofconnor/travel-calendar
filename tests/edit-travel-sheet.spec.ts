@@ -99,42 +99,61 @@ test("edit travel and edit stay fit a phone", async ({ page }) => {
   expect(overnight.bodyScrollW).toBeLessThanOrEqual(overnight.bodyClientW)
 })
 
-test("the list fades out above the add button", async ({ page }) => {
+test("the list scrolls under a glass edge", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
-  const laid = await page.evaluate(() => {
-    const column = document.querySelector(".page-frame__column--add")
-    const scroller = document.querySelector("[data-trip-scroll]")
-    const button = document.querySelector(".add-trip")
-    if (!(column instanceof HTMLElement) || !(scroller instanceof HTMLElement) || !(button instanceof HTMLElement)) {
-      return null
-    }
-    scroller.scrollTop = scroller.scrollHeight
-    const fade = getComputedStyle(column, "::after")
-    const buttonRect = button.getBoundingClientRect()
-    const scrollerRect = scroller.getBoundingClientRect()
-    const fadeHeight = Number.parseFloat(fade.height)
-    const home = scroller.querySelector(".trip-home")
-    return {
-      content: fade.content,
-      events: fade.pointerEvents,
-      height: fadeHeight,
-      lastCardBottom: home?.getBoundingClientRect().bottom ?? 0,
-      buttonTop: buttonRect.top,
-      fadeTop: scrollerRect.bottom - fadeHeight,
-      background: fade.backgroundImage,
-    }
-  })
+  const read = () =>
+    page.evaluate(() => {
+      const column = document.querySelector(".page-frame__column--add")
+      const scroller = document.querySelector("[data-trip-scroll]")
+      const button = document.querySelector(".add-trip")
+      if (!(column instanceof HTMLElement) || !(scroller instanceof HTMLElement) || !(button instanceof HTMLElement)) {
+        return null
+      }
+      scroller.scrollTop = scroller.scrollHeight
+      const glass = getComputedStyle(column, "::after")
+      const buttonRect = button.getBoundingClientRect()
+      const scrollerRect = scroller.getBoundingClientRect()
+      const height = Number.parseFloat(glass.height)
+      const home = scroller.querySelector(".trip-home")
+      const filter = `${glass.backdropFilter} ${glass.getPropertyValue("-webkit-backdrop-filter")}`
+      const mask = `${glass.maskImage} ${glass.getPropertyValue("-webkit-mask-image")}`
+      return {
+        content: glass.content,
+        events: glass.pointerEvents,
+        height,
+        filter,
+        mask,
+        background: glass.backgroundColor,
+        image: glass.backgroundImage,
+        lastCardBottom: home?.getBoundingClientRect().bottom ?? 0,
+        buttonTop: buttonRect.top,
+        glassTop: scrollerRect.bottom - height,
+        buttonZ: getComputedStyle(button).zIndex,
+        glassZ: glass.zIndex,
+      }
+    })
+  const laid = await read()
   expect(laid).not.toBeNull()
   expect(laid?.content).not.toBe("none")
   expect(laid?.events).toBe("none")
-  expect(laid?.height ?? 0).toBeGreaterThanOrEqual(48)
-  expect(laid?.height ?? 0).toBeLessThanOrEqual(64)
-  expect(laid?.background ?? "").toContain("gradient")
+  expect(laid?.height ?? 0).toBeGreaterThanOrEqual(72)
+  expect(laid?.height ?? 0).toBeLessThanOrEqual(72 + 80)
+  expect(laid?.filter ?? "").toMatch(/blur\(18px\)/)
+  expect(laid?.filter ?? "").toMatch(/saturate\((1\.6|160%)\)/)
+  expect(laid?.mask ?? "").toContain("gradient")
+  expect(laid?.image).toBe("none")
+  expect(laid?.background ?? "").toMatch(/0\.[2-7]/)
   expect(laid?.lastCardBottom ?? 0).toBeGreaterThan(120)
-  expect(laid?.lastCardBottom ?? 9999).toBeLessThanOrEqual((laid?.fadeTop ?? 0) + 1)
+  expect(laid?.lastCardBottom ?? 9999).toBeLessThanOrEqual((laid?.glassTop ?? 0) + 1)
   expect(laid?.lastCardBottom ?? 9999).toBeLessThanOrEqual((laid?.buttonTop ?? 0) + 1)
+  expect(Number(laid?.buttonZ)).toBeGreaterThan(Number(laid?.glassZ))
+
+  await page.evaluate(() => document.documentElement.classList.add("dark"))
+  const dark = await read()
+  expect(dark?.background).not.toBe(laid?.background)
+  expect(dark?.filter ?? "").toMatch(/blur\(18px\)/)
 
   await page.emulateMedia({ forcedColors: "active" })
   const forced = await page.evaluate(() => getComputedStyle(document.querySelector(".page-frame__column--add")!, "::after").content)
