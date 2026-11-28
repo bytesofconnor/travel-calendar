@@ -32,6 +32,8 @@ import {
   stayPlaceholder,
   type PlanDraft,
 } from "@/lib/plan-form"
+import type { MustDraft } from "@/lib/packing"
+import { suggestMustHaves } from "@/lib/packing"
 import type { GeoPlace, PlanType, TravelMode } from "@/lib/plan-types"
 import { modeKeepsArriveDay, TRAVEL_MODES } from "@/lib/travel-mode"
 import { travelIcon } from "@/components/travel-mark"
@@ -57,7 +59,8 @@ interface ItemDialogProps {
   members?: AttendeeMember[]
   isSaving?: boolean
   isDeleting?: boolean
-  onSave: (input: TripItemInput, existingItem?: TripItem) => Promise<void> | void
+  mustHaves?: readonly MustDraft[]
+  onSave: (input: TripItemInput, existingItem?: TripItem, mustHaves?: MustDraft[]) => Promise<void> | void
   onDelete: (itemId: string) => Promise<void> | void
 }
 
@@ -74,6 +77,7 @@ export function ItemDialog({
   members = [],
   isSaving = false,
   isDeleting = false,
+  mustHaves = [],
   onSave,
   onDelete,
 }: ItemDialogProps) {
@@ -89,6 +93,9 @@ export function ItemDialog({
   const captureRef = useRef<HTMLInputElement>(null)
   const [capture, setCapture] = useState("")
   const [typeLocked, setTypeLocked] = useState(false)
+  const [haves, setHaves] = useState<MustDraft[]>([])
+  const [haveText, setHaveText] = useState("")
+  const mustSeed = mustHaves.map((item) => `${item.id ?? ""}\t${item.label}`).join("\n")
   const { units: weatherUnits } = useWeatherUnits(units)
   const hint = stayPlaceholder(placeHint)
 
@@ -113,7 +120,18 @@ export function ItemDialog({
     setShowDetails(Boolean(next.notes || next.address || next.confirmation || next.linkUrl))
     setShowZones(false)
     setAttendeeIds(editItem?.attendeeIds ?? initialInput?.attendeeIds)
-  }, [editItem, fallbackDate, initialInput, initialType, open])
+    setHaves(
+      mustSeed
+        ? mustSeed.split("\n").map((row) => {
+            const tab = row.indexOf("\t")
+            const id = row.slice(0, tab)
+            const label = row.slice(tab + 1)
+            return id ? { id, label } : { label }
+          })
+        : [],
+    )
+    setHaveText("")
+  }, [editItem, fallbackDate, initialInput, initialType, mustSeed, open])
 
   function patch(partial: Partial<PlanDraft>) {
     setDraft((current) => ({ ...current, ...partial }))
@@ -183,6 +201,7 @@ export function ItemDialog({
           ...(members.length > 0 ? { attendeeIds: attendance.everyone ? [] : attendance.includedIds } : {}),
         },
         editItem ?? undefined,
+        haves,
       )
       onOpenChange(false)
     } catch {
@@ -592,6 +611,17 @@ export function ItemDialog({
                 ) : null}
               </div>
             ) : null}
+
+            {draft.type !== "note" && (showDetails || haves.length > 0) ? (
+              <MustHaveEditor
+                type={draft.type}
+                title={titlePreview}
+                haves={haves}
+                text={haveText}
+                onText={setHaveText}
+                onHaves={setHaves}
+              />
+            ) : null}
           </div>
 
           <div data-dialog-footer="" className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4 pb-[max(1rem,var(--safe-bottom))]">
@@ -888,6 +918,86 @@ function ModePicker({ mode, onChange }: { mode: TravelMode; onChange: (mode: Tra
           </button>
         )
       })}
+    </div>
+  )
+}
+
+function MustHaveEditor({
+  type,
+  title,
+  haves,
+  text,
+  onText,
+  onHaves,
+}: {
+  type: string
+  title: string
+  haves: MustDraft[]
+  text: string
+  onText: (value: string) => void
+  onHaves: (next: MustDraft[]) => void
+}) {
+  function add(label: string) {
+    const next = label.trim()
+    if (!next) return
+    if (haves.some((item) => item.label.toLowerCase() === next.toLowerCase())) {
+      onText("")
+      return
+    }
+    onHaves([...haves, { label: next }])
+    onText("")
+  }
+
+  const suggestions = suggestMustHaves({ type, title, labels: haves.map((item) => item.label) })
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-foreground">Must-haves</p>
+      {haves.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {haves.map((item) => (
+            <li key={item.id ?? item.label}>
+              <span className="inline-flex min-h-11 items-center gap-1 rounded-full border border-foreground pl-3 text-sm text-foreground">
+                {item.label}
+                <button
+                  type="button"
+                  aria-label={`Remove ${item.label}`}
+                  className="inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => onHaves(haves.filter((have) => have !== item))}
+                >
+                  ×
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <input
+        aria-label="Add must-have"
+        value={text}
+        placeholder="Add must-have"
+        onChange={(event) => onText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return
+          event.preventDefault()
+          add(text)
+        }}
+        className="h-11 w-full rounded-md border border-foreground bg-background px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+      {suggestions.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((label) => (
+            <button
+              key={label}
+              type="button"
+              className="inline-flex min-h-11 items-center rounded-full border border-foreground px-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => add(label)}
+            >
+              + {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
