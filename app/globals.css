@@ -4169,7 +4169,8 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .plan-sheet__body button,
 .plan-sheet [data-dialog-footer] button {
   height: auto;
-  min-height: 2.75rem;
+  /* 44px, not 2.75rem: at a 32px root a rem floor becomes 88px and the footer eats the sheet. */
+  min-height: 44px;
   max-width: 100%;
   flex-shrink: 1;
 }
@@ -4179,8 +4180,16 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   min-width: min(100%, 2.75rem);
 }
 
+.plan-sheet [data-dialog-footer] > * {
+  flex: 1 1 auto;
+  min-width: min(100%, max-content);
+}
+
 .plan-sheet [data-dialog-footer] button {
-  min-width: 0;
+  flex: 1 1 auto;
+  /* Stay as wide as the label, and take the whole row when that no longer fits.
+     A leftover sliver plus overflow-wrap:anywhere stacks one letter per line. */
+  min-width: min(100%, max-content);
 }
 
 .plan-sheet__body {
