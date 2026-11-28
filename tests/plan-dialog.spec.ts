@@ -199,10 +199,10 @@ test("a picked Hanoi stay is on screen at phone, large text, and desktop", async
   await where.fill("Hanoi")
   await dialog.getByRole("option", { name: "Hanoi" }).click()
   await expect(where).toHaveValue("Hanoi")
-  await expect(dialog.getByText("Typical 91°/79° · 60% rain")).toBeVisible()
+  await expect(dialog.getByText("Typical 91°F/79°F · 60% rain")).toBeVisible()
   const chip = dialog.locator(".weather-chip")
   await expect(chip).toHaveAccessibleName(
-        "Hanoi, Nov 18: typical high 91, low 79, 60 percent chance of rain. Typical 91°/79° · 60% rain",
+        "Hanoi, Nov 18: typical high 91°F, low 79°F, 60 percent chance of rain. Typical 91°F/79°F · 60% rain",
       )
   await where.evaluate((el) => {
     const scroller = el.closest(".overflow-y-auto")
@@ -230,6 +230,7 @@ test("weather sits in the day list and the month panel, not the phone day cell",
   }
   const chip = page.locator(".weather-chip").first()
   await expect(chip).toBeVisible()
+  await expect(chip).toContainText("°F")
   await expect(chip).toHaveAccessibleName(/Alfama, Lisbon/)
   await scrollBelowSticky(chip)
   await page.screenshot({
@@ -242,6 +243,7 @@ test("weather sits in the day list and the month panel, not the phone day cell",
   if (await agenda.isVisible()) {
     const day = agenda.locator(".month-agenda__day", { hasText: "Wednesday November 18" })
     await expect(day.locator(".weather-chip")).toBeVisible()
+    await expect(day.locator(".weather-chip")).toContainText("°F")
     await scrollBelowSticky(day.locator(".weather-chip"))
   } else {
     const cell = page.getByRole("gridcell", { name: /November 18/ }).first()
@@ -252,10 +254,34 @@ test("weather sits in the day list and the month panel, not the phone day cell",
     })
     const detail = page.locator('[data-day-header="2026-11-18"]')
     await expect(detail.locator(".weather-chip")).toBeVisible()
+    await expect(detail.locator(".weather-chip")).toContainText("°F")
     await scrollBelowSticky(detail.locator(".weather-chip"))
   }
   await page.screenshot({
     path: `/opt/cursor/artifacts/weather-month-${testInfo.project.name}.png`,
     fullPage: true,
   })
+})
+
+test("a Vietnam locale still shows Fahrenheit on Today at 390", async ({ browser }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "The 390 Fahrenheit screenshot runs once")
+  const context = await browser.newContext({
+    locale: "vi-VN",
+    viewport: { width: 390, height: 844 },
+    baseURL: testInfo.project.use.baseURL,
+  })
+  const page = await context.newPage()
+  await page.addInitScript(() => {
+    window.localStorage.removeItem("weather-units")
+  })
+  await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
+  const chip = page.locator("[data-today-screen] .weather-chip")
+  await expect(chip).toBeVisible()
+  await expect(chip).toContainText("64°F")
+  await expect(chip).not.toContainText("°C")
+  await chip.scrollIntoViewIfNeeded()
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/weather-fahrenheit-390.png",
+  })
+  await context.close()
 })
