@@ -47,7 +47,8 @@ export const IdeasLink = forwardRef<HTMLButtonElement, { count: number; onClick:
       aria-label={`Ideas, ${count} open`}
       onClick={onClick}
     >
-      Ideas · {count}
+      <span className="max-[380px]:hidden">Ideas · {count}</span>
+      <span className="hidden max-[380px]:inline">Ideas</span>
     </button>
   )
 })

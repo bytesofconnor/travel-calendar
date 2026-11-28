@@ -116,6 +116,8 @@ export const getBundle = query({
           label: v.string(),
           isChecked: v.boolean(),
           sortOrder: v.number(),
+          planId: v.optional(v.id("tripItems")),
+          assigneeUserId: v.optional(v.id("users")),
           createdBy: v.optional(v.id("users")),
           updatedBy: v.optional(v.id("users")),
           _creationTime: v.number(),

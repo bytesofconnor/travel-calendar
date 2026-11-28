@@ -237,6 +237,8 @@ export async function getTripBundleForUser(
       label: item.label,
       isChecked: item.isChecked,
       sortOrder: item.sortOrder,
+      ...(item.planId ? { planId: item.planId } : {}),
+      ...(item.assigneeUserId ? { assigneeUserId: item.assigneeUserId } : {}),
       createdBy: item.createdBy,
       updatedBy: item.updatedBy,
       _creationTime: item._creationTime,
