@@ -5,6 +5,8 @@ import {
   averageSamples,
   isForecastDate,
   placeForDay,
+  convertReading,
+  formatTemperature,
   preferredUnits,
   weatherName,
   weatherText,
@@ -30,8 +32,10 @@ test("a date inside 16 days is a forecast and a later date is typical", () => {
 })
 
 test("the weather name says the place, the date, and that a later reading is typical", () => {
-  assert.equal(weatherName(hanoi), "Hanoi, Jun 14: typical high 91, low 79, 60 percent chance of rain")
-  assert.equal(weatherText(hanoi), "Typical 91°/79° · 60% rain")
+  assert.equal(formatTemperature(91.4, "f"), "91°F")
+  assert.equal(formatTemperature(32.6, "c"), "33°C")
+  assert.equal(weatherName(hanoi), "Hanoi, Jun 14: typical high 91°F, low 79°F, 60 percent chance of rain")
+  assert.equal(weatherText(hanoi), "Typical 91°F/79°F · 60% rain")
 })
 
 test("a stay night wins over another plan that day", () => {
@@ -56,10 +60,26 @@ test("a stay night wins over another plan that day", () => {
   assert.equal(placeForDay([stay], "2027-06-17"), null)
 })
 
-test("units follow a saved choice, then the locale", () => {
-  assert.equal(preferredUnits("en-GB", "f"), "f")
-  assert.equal(preferredUnits("en-US", null), "f")
-  assert.equal(preferredUnits("vi-VN", null), "c")
+test("Fahrenheit is the default unless the person saved °F or °C", () => {
+  assert.equal(preferredUnits(null), "f")
+  assert.equal(preferredUnits(undefined), "f")
+  assert.equal(preferredUnits(""), "f")
+  assert.equal(preferredUnits("celsius"), "f")
+  assert.equal(preferredUnits("f"), "f")
+  assert.equal(preferredUnits("c"), "c")
+})
+
+test("switching units rounds in the unit being shown", () => {
+  const fahrenheit = { ...hanoi, high: 86, low: 32, typical: false }
+  const celsius = convertReading(fahrenheit, "c")
+  assert.equal(celsius.high, 30)
+  assert.equal(celsius.low, 0)
+  assert.equal(celsius.units, "c")
+  assert.equal(weatherText(celsius), "30°C/0°C · 60% rain")
+  const back = convertReading(celsius, "f")
+  assert.equal(back.high, 86)
+  assert.equal(back.low, 32)
+  assert.equal(weatherText(back), "86°F/32°F · 60% rain")
 })
 
 test("typical weather averages the samples", () => {

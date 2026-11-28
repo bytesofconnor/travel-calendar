@@ -52,8 +52,12 @@ export function weatherWhen(date: string): string {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(stamp)
 }
 
+export function formatTemperature(value: number, units: WeatherUnits): string {
+  return `${Math.round(value)}${units === "f" ? "°F" : "°C"}`
+}
+
 export function weatherText(reading: WeatherReading): string {
-  const temps = `${reading.high}°/${reading.low}°`
+  const temps = `${formatTemperature(reading.high, reading.units)}/${formatTemperature(reading.low, reading.units)}`
   const detail = reading.precip >= 30 ? `${reading.precip}% rain` : reading.condition
   const line = `${temps} · ${detail}`
   return reading.typical ? `Typical ${line}` : line
@@ -61,7 +65,9 @@ export function weatherText(reading: WeatherReading): string {
 
 export function weatherName(reading: WeatherReading): string {
   const kind = reading.typical ? "typical high" : "high"
-  return `${reading.name}, ${weatherWhen(reading.date)}: ${kind} ${reading.high}, low ${reading.low}, ${reading.precip} percent chance of rain`
+  const high = formatTemperature(reading.high, reading.units)
+  const low = formatTemperature(reading.low, reading.units)
+  return `${reading.name}, ${weatherWhen(reading.date)}: ${kind} ${high}, low ${low}, ${reading.precip} percent chance of rain`
 }
 
 export function convertReading(reading: WeatherReading, units: WeatherUnits): WeatherReading {
@@ -79,10 +85,9 @@ function toF(celsius: number): number {
   return Math.round((celsius * 9) / 5 + 32)
 }
 
-export function preferredUnits(locale: string, stored?: string | null): WeatherUnits {
+export function preferredUnits(stored?: string | null): WeatherUnits {
   if (stored === "f" || stored === "c") return stored
-  if (/-(US|LR|MM)\b/i.test(locale) || locale.toLowerCase() === "en-us") return "f"
-  return "c"
+  return "f"
 }
 
 type Dated = { startDate: string; endDate: string; planType?: PlanType; place?: GeoPlace; startTime?: string; title: string }

@@ -136,7 +136,7 @@ export function useWeatherUnits(controlled?: WeatherUnits) {
       setUnits(controlled)
       return
     }
-    setUnits(preferredUnits(navigator.language, window.localStorage.getItem("weather-units")))
+    setUnits(preferredUnits(window.localStorage.getItem("weather-units")))
   }, [controlled])
   function choose(next: WeatherUnits) {
     setUnits(next)

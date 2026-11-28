@@ -24,7 +24,7 @@ export function useDayWeather(
   const payload = hasFixtures ? "" : JSON.stringify(weatherQueries(items, range.start, range.end))
 
   useEffect(() => {
-    setUnits(preferredUnits(navigator.language, window.localStorage.getItem("weather-units")))
+    setUnits(preferredUnits(window.localStorage.getItem("weather-units")))
   }, [])
 
   function choose(next: WeatherUnits) {
