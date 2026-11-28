@@ -23,8 +23,7 @@ export const MustHaveLink = forwardRef<HTMLButtonElement, { left: number; onClic
 ) {
   return (
     <button ref={ref} type="button" className="trip-tool-link" aria-label={`Must-haves, ${left} left`} onClick={onClick}>
-      <span className="max-[480px]:hidden">Must-haves · {left}</span>
-      <span className="hidden max-[480px]:inline">Must · {left}</span>
+      Must-haves · {left}
     </button>
   )
 })

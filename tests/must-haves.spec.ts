@@ -39,9 +39,11 @@ test("must-haves share the ideas row, and a plan says what to bring", async ({ p
     }
   })
   expect(Math.abs(row.ideasTop - row.mustTop)).toBeLessThanOrEqual(2)
-  expect(Math.abs(row.listTop - row.mustTop)).toBeLessThanOrEqual(2)
+  expect(row.mustTop).toBeGreaterThan(row.listTop + 20)
   expect(row.mustHeight).toBeGreaterThanOrEqual(44)
   expect(row.header).toBeLessThan(200)
+  await expect(link).toHaveText("Must-haves · 4")
+  await expect(page.getByRole("button", { name: "Ideas, 0 open" })).toHaveText("Ideas · 0")
 
   await expect(page.getByRole("button", { name: /Bring: Covered shoulders, Cash for tips \+1/ }).first()).toBeVisible()
 
@@ -79,11 +81,13 @@ test("must-haves share the ideas row, and a plan says what to bring", async ({ p
   await expect(page.getByRole("button", { name: "Must-haves, 3 left" })).toBeVisible()
 })
 
-test("must-haves stay on one header row at 320px", async ({ page }, testInfo) => {
+test("must-haves keep the full name on their own line at 320px", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "Narrow header runs once on Chromium")
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto("/review?screen=trip&party=5", { waitUntil: "domcontentloaded" })
   await ready(page)
+  const link = page.getByRole("button", { name: "Must-haves, 4 left" })
+  await expect(link).toHaveText("Must-haves · 4")
   const tops = await page.evaluate(() => {
     const top = (name: string) => {
       const node = [...document.querySelectorAll("button")].find(
@@ -91,9 +95,20 @@ test("must-haves stay on one header row at 320px", async ({ page }, testInfo) =>
       )
       return node?.getBoundingClientRect().top ?? -1
     }
-    return [top("List"), top("Month"), top("Must-haves, 4 left"), top("Invite"), top("More actions")]
+    return {
+      controls: [top("List"), top("Month"), top("Invite"), top("More actions")],
+      tools: [top("Ideas, 0 open"), top("Must-haves, 4 left")],
+      header: Math.round(
+        (document.querySelector(".trip-cover")?.getBoundingClientRect().height ?? 0) +
+          (document.querySelector("[data-trip-toolbar]")?.getBoundingClientRect().height ?? 0),
+      ),
+    }
   })
-  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2)
+  expect(Math.max(...tops.controls) - Math.min(...tops.controls)).toBeLessThan(2)
+  expect(Math.abs(tops.tools[0] - tops.tools[1])).toBeLessThanOrEqual(2)
+  expect(tops.tools[0]).toBeGreaterThan(tops.controls[0] + 20)
+  expect(tops.header).toBeLessThan(200)
+  expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
 
 test("must-haves stay on screen at 200% text and 400% zoom", async ({ page }, testInfo) => {
@@ -107,6 +122,7 @@ test("must-haves stay on screen at 200% text and 400% zoom", async ({ page }, te
   await page.addStyleTag({ content: "html { font-size: 32px !important; }" })
   const link = page.getByRole("button", { name: "Must-haves, 4 left" })
   await expect(link).toBeVisible()
+  await expect(link).toHaveText("Must-haves · 4")
   expect(await overflow(page)).toBeLessThanOrEqual(1)
   await link.click()
   const sheet = page.getByRole("dialog", { name: "Must-haves" })
