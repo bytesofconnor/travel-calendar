@@ -314,6 +314,30 @@
     margin-bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
   }
 
+  /* Soften the list's bottom edge above the add button. The last card can
+     scroll clear of the fade because the stage keeps the same padding. */
+  .page-frame__column--add:has([data-story-mode="list"])::after {
+    content: "";
+    position: absolute;
+    z-index: 20;
+    right: 0;
+    left: 0;
+    height: 3.5rem;
+    pointer-events: none;
+    bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
+    background: linear-gradient(to bottom, transparent, var(--background));
+  }
+
+  .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
+    padding-bottom: 3.5rem;
+  }
+
+  @media (forced-colors: active) {
+    .page-frame__column--add:has([data-story-mode="list"])::after {
+      content: none;
+    }
+  }
+
   .page-frame__column--add .month-view {
     padding-bottom: calc(56px + 1rem + min(var(--safe-bottom), 5rem));
   }
@@ -4178,6 +4202,43 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .plan-sheet__body [role="radiogroup"] button {
   flex: 1 1 2.75rem;
   min-width: min(100%, 2.75rem);
+}
+
+.plan-sheet__body .travel-modes button {
+  flex: 1 1 30%;
+  min-width: min(100%, max-content);
+  height: 2.75rem;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.plan-legs {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.plan-leg {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.plan-leg__error {
+  grid-column: 1 / -1;
+}
+
+@container (max-width: 18rem) {
+  .plan-leg {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .plan-leg > label {
+    grid-column: 1 / -1;
+  }
 }
 
 .plan-sheet [data-dialog-footer] > * {

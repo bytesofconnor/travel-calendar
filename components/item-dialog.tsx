@@ -255,6 +255,7 @@ export function ItemDialog({
                 }}
               />
             )}
+            {editing ? null : (
             <div role="radiogroup" aria-label="Plan type" className="flex shrink-0 flex-wrap gap-1.5">
               {TYPES.map((type) => {
                 const selected = draft.type === type.id
@@ -277,6 +278,7 @@ export function ItemDialog({
                 )
               })}
             </div>
+            )}
             <div
               id={errorSummary}
               aria-live="polite"
@@ -441,19 +443,29 @@ export function ItemDialog({
 
             {draft.type === "flight" && modeKeepsArriveDay(draft.mode) ? (
               <>
-                <DatePair
-                  startLabel="Depart"
-                  endLabel="Arrive"
-                  start={draft.startDate}
-                  end={draft.endDate}
-                  startError={errors.startDate}
-                  endError={errors.endDate}
-                  onStart={(startDate) => patch({ startDate, endDate: !draft.endDate || startDate > draft.endDate ? startDate : draft.endDate })}
-                  onEnd={(endDate) => patch({ endDate })}
-                />
-                <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
-                  <TextField id="plan-depart" label="Depart time" type="time" value={draft.startTime} onChange={(startTime) => patch({ startTime })} />
-                  <TextField id="plan-arrive" label="Arrive time" type="time" value={draft.endTime} onChange={(endTime) => patch({ endTime })} />
+                <div className="plan-legs">
+                  <LegWhen
+                    name="Depart"
+                    dateId="plan-start"
+                    timeId="plan-depart"
+                    timeLabel="Depart time"
+                    date={draft.startDate}
+                    time={draft.startTime}
+                    dateError={errors.startDate}
+                    onDate={(startDate) => patch({ startDate, endDate: !draft.endDate || startDate > draft.endDate ? startDate : draft.endDate })}
+                    onTime={(startTime) => patch({ startTime })}
+                  />
+                  <LegWhen
+                    name="Arrive"
+                    dateId="plan-end"
+                    timeId="plan-arrive"
+                    timeLabel="Arrive time"
+                    date={draft.endDate}
+                    time={draft.endTime}
+                    dateError={errors.endDate}
+                    onDate={(endDate) => patch({ endDate })}
+                    onTime={(endTime) => patch({ endTime })}
+                  />
                 </div>
                 {draft.mode === "flight" ? (
                   <FlightClock
@@ -736,6 +748,56 @@ function TextField({
   )
 }
 
+function LegWhen({
+  name,
+  dateId,
+  timeId,
+  timeLabel,
+  date,
+  time,
+  dateError,
+  onDate,
+  onTime,
+}: {
+  name: string
+  dateId: string
+  timeId: string
+  timeLabel: string
+  date: string
+  time: string
+  dateError?: string
+  onDate: (value: string) => void
+  onTime: (value: string) => void
+}) {
+  return (
+    <div className="plan-leg">
+      <Label htmlFor={dateId} className="whitespace-nowrap">{name}</Label>
+      <Input
+        id={dateId}
+        type="date"
+        value={date}
+        aria-invalid={dateError ? true : undefined}
+        aria-describedby={dateError ? `${dateId}-error` : undefined}
+        onChange={(event) => onDate(event.target.value)}
+        className="h-11 min-h-11 w-full min-w-0 border-border bg-background text-base"
+      />
+      <Input
+        id={timeId}
+        type="time"
+        value={time}
+        aria-label={timeLabel}
+        onChange={(event) => onTime(event.target.value)}
+        className="h-11 min-h-11 w-full min-w-0 border-border bg-background text-base"
+      />
+      {dateError ? (
+        <p id={`${dateId}-error`} className="plan-leg__error text-sm font-medium text-destructive">
+          {dateError}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 function DatePair({
   startLabel,
   endLabel,
@@ -839,9 +901,15 @@ function FlightClock({
   })
   return (
     <div className="space-y-1">
-      <p className="text-sm text-foreground" data-testid="flight-when">
-        {idle ? "Times are optional. For an overnight flight, set Arrive to the day you land." : summary}
-      </p>
+      {idle && draft.endDate <= draft.startDate ? (
+        <p className="sr-only" data-testid="flight-when">
+          Times are optional.
+        </p>
+      ) : (
+        <p className="text-sm text-foreground" data-testid="flight-when">
+          {idle ? "For an overnight flight, set Arrive to the day you land." : summary}
+        </p>
+      )}
       {idle || showZones ? null : (
         <button
           type="button"
@@ -890,7 +958,7 @@ function ModePicker({ mode, onChange }: { mode: TravelMode; onChange: (mode: Tra
   }
 
   return (
-    <div role="radiogroup" aria-label="Travel mode" className="flex flex-wrap gap-1.5">
+    <div role="radiogroup" aria-label="Travel mode" className="travel-modes flex min-w-0 flex-wrap gap-1">
       {TRAVEL_MODES.map((entry) => {
         const selected = mode === entry.id
         const Icon = travelIcon(entry.id)
@@ -905,7 +973,7 @@ function ModePicker({ mode, onChange }: { mode: TravelMode; onChange: (mode: Tra
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(entry.id)}
             onKeyDown={onKey}
-            className={`inline-flex min-h-11 min-w-[5.25rem] flex-1 basis-[30%] items-center justify-center gap-1.5 rounded-md border border-foreground px-1.5 text-center text-sm font-semibold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`inline-flex h-11 min-h-11 min-w-0 max-w-full flex-1 basis-[30%] items-center justify-center gap-1 rounded-md border border-foreground px-1.5 text-center text-sm font-semibold leading-none whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               selected ? "bg-foreground text-background" : "bg-background text-foreground"
             }`}
           >

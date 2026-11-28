@@ -633,9 +633,11 @@ export function ReviewGallery({
     [homePlans, homeNow, tripEndDate, tripStartDate],
   )
   const [claims, setClaims] = useState<Array<{ gapId: string; userId: string; displayName: string }>>([])
-  const [planOpen, setPlanOpen] = useState(screen === "add" || screen === "edit")
+  const [planOpen, setPlanOpen] = useState(screen === "add" || screen === "edit" || screen === "edit-flight" || screen === "edit-stay")
   const [planSeed, setPlanSeed] = useState<Partial<TripItemInput> | null>(null)
-  const [planEdit, setPlanEdit] = useState<TripItem | null>(screen === "edit" ? editItem : null)
+  const [planEdit, setPlanEdit] = useState<TripItem | null>(
+    screen === "edit" ? editItem : screen === "edit-flight" ? items[0] : screen === "edit-stay" ? items[1] : null,
+  )
   const [initialType, setInitialType] = useState<PlanType | null>(screen === "add" ? "place" : null)
   const [tripsOpen, setTripsOpen] = useState(screen === "trips")
   const [pickedTripId, setPickedTripId] = useState<string | null>(null)
