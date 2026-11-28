@@ -95,6 +95,9 @@ test("the add activity sheet fits a phone", async ({ page }) => {
     document.documentElement.style.fontSize = "16px"
     document.documentElement.style.zoom = "4"
   })
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))),
+  )
   const zoomed = await sheetMetrics(page)
   expect(zoomed.pageScroll).toBeLessThanOrEqual(zoomed.pageClient + 1)
   expect(zoomed.dialogScroll).toBeLessThanOrEqual(zoomed.dialogClient + 1)

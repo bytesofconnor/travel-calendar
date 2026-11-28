@@ -268,7 +268,7 @@ export function ItemDialog({
                     tabIndex={selected ? 0 : -1}
                     onClick={() => chooseType(type.id)}
                     onKeyDown={onTypeKey}
-                    className={`h-11 min-h-11 min-w-[4.5rem] flex-1 rounded-md border border-foreground px-2 text-sm font-semibold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`h-auto min-h-11 min-w-0 max-w-full flex-1 basis-0 rounded-md border border-foreground px-2 text-sm font-semibold leading-tight whitespace-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       selected ? "bg-foreground text-background" : "bg-background text-foreground"
                     }`}
                   >
@@ -620,7 +620,7 @@ export function ItemDialog({
             ) : null}
           </div>
 
-          <div data-dialog-footer="" className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
+          <div data-dialog-footer="" className="sticky bottom-0 z-10 flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
             {editItem ? (
               <Button
                 type="button"
@@ -638,11 +638,11 @@ export function ItemDialog({
             ) : (
               <span />
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" size="lg" variant="ghost" onClick={() => onOpenChange(false)}>
+            <div className="flex min-w-0 max-w-full flex-1 flex-wrap justify-end gap-2">
+              <Button type="button" size="lg" variant="ghost" className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal px-3" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="lg" className="rounded-full px-5" aria-busy={isSaving}>
+              <Button type="submit" size="lg" className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal rounded-full px-4" aria-busy={isSaving}>
                 {isSaving ? "Saving…" : saveLabel(draft.type, editing, draft.mode)}
               </Button>
             </div>

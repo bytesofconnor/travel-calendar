@@ -4143,6 +4143,46 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   border-bottom-left-radius: 0;
 }
 
+.plan-sheet [data-slot="dialog-header"],
+.plan-sheet [data-slot="dialog-title"],
+.plan-sheet__body,
+.plan-sheet__body > *,
+.plan-sheet [data-dialog-footer],
+.plan-sheet [data-dialog-footer] > * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.plan-sheet [data-slot="dialog-header"] {
+  padding-right: min(3.75rem, calc(100% - 2.75rem));
+}
+
+.plan-sheet [data-slot="dialog-title"],
+.plan-sheet__body p,
+.plan-sheet__body button,
+.plan-sheet [data-dialog-footer] button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.plan-sheet__body button,
+.plan-sheet [data-dialog-footer] button {
+  height: auto;
+  min-height: 2.75rem;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+
+.plan-sheet__body [role="radiogroup"] button {
+  flex: 1 1 2.75rem;
+  min-width: min(100%, 2.75rem);
+}
+
+.plan-sheet [data-dialog-footer] button {
+  min-width: 0;
+}
+
 .plan-sheet__body {
   container-type: inline-size;
   overflow-x: clip;
