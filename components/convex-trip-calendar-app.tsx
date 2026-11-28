@@ -74,7 +74,7 @@ import { IdeasLink, IdeasSheet } from "./ideas-sheet"
 import { TripPackingView } from "./trip-packing-view"
 import { TripHome } from "./trip-home"
 import { TripMonthView } from "./trip-month-view"
-import { TripListBody } from "./trip-list-body"
+import { TripListBody, type DayLand } from "./trip-list-body"
 import { TripsSheet } from "./trips-sheet"
 
 const LAST_TRIP_KEY = "travel-calendar:last-trip-id"
@@ -249,6 +249,8 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [isRefreshingCover, setIsRefreshingCover] = useState(false)
   const [storyMode, setStoryMode] = useState<"list" | "month">("list")
   const [storyModeReady, setStoryModeReady] = useState(false)
+  const [land, setLand] = useState<DayLand | null>(null)
+  const [preserveScroll, setPreserveScroll] = useState(false)
   const [peek, setPeek] = useState<"packing" | null>(null)
   const [tripsOpen, setTripsOpen] = useState(false)
   const [itemDialogOpen, setItemDialogOpen] = useState(false)
@@ -1221,6 +1223,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     <>
       <TripWorkspace
         mode={storyMode}
+        preserveScroll={preserveScroll}
         tripName={trip.name}
         meta={coverMeta}
         coverImageUrl={trip.coverImageUrl}
@@ -1229,7 +1232,11 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         toolbar={
                     <StoryChrome
                       mode={storyMode}
-                      onModeChange={setStoryMode}
+                      onModeChange={(next) => {
+                        setPreserveScroll(false)
+                        setLand(null)
+                        setStoryMode(next)
+                      }}
                       onInvite={() => setShareOpen(true)}
                       travelers={members}
                       currentUserId={userId}
@@ -1330,11 +1337,17 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
             today={today}
             onEditItem={openEditItem}
             onAddItem={(date) => openCapture(undefined, date)}
+            onOpenDate={(date, itemId) => {
+              setPreserveScroll(true)
+              setLand({ date, itemId: itemId ?? null })
+              setStoryMode("list")
+            }}
             weather={weather}
           />
         ) : (
           <TripListBody
             className="trip-list__story"
+            land={land}
             home={
               homeModel ? (
                 <TripHome

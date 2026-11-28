@@ -46,6 +46,8 @@ export interface TripStoryViewProps {
   onShowTrip?: () => void
   onShowToday?: () => void
   pinnedDate?: string | null
+  landDate?: string | null
+  landItemId?: string | null
 }
 
 function nextCopy(leg: NextLeg, today: string): string {
@@ -69,6 +71,7 @@ function PlanCard({
   kind,
   members,
   emphasize,
+  land,
   onClick,
 }: {
   item: TripItem
@@ -77,6 +80,7 @@ function PlanCard({
   kind: PlanKind
   members: readonly AttendeeMember[]
   emphasize?: boolean
+  land?: boolean
   onClick: () => void
 }) {
   const meta = itemMetaLine(item, kind)
@@ -103,6 +107,7 @@ function PlanCard({
         "plan-card w-full",
         `plan-card--${kind}`,
         emphasize && "plan-card--emphasize",
+        land && "plan-card--land",
       )}
     >
       <span className="plan-card__rail" aria-hidden="true" />
@@ -176,6 +181,8 @@ export function TripStoryView({
   onShowTrip,
   onShowToday,
   pinnedDate,
+  landDate,
+  landItemId,
 }: TripStoryViewProps) {
   const chapters = groupItemsByDay(items)
   const brief = todayBrief(items, today, tripStart, tripEnd)
@@ -361,7 +368,7 @@ export function TripStoryView({
             className="pb-1"
             aria-labelledby={`chapter-date-${chapter.date} chapter-${chapter.date}`}
           >
-            <header className="pb-3 pt-6">
+            <header className="pb-3 pt-6" data-day-header={chapter.date}>
               <p id={`chapter-date-${chapter.date}`} className="story-chapter__date">
                 {formatChapterDate(chapter.date)}
               </p>
@@ -385,6 +392,7 @@ export function TripStoryView({
                       kind={kind}
                       members={members}
                       emphasize={item.id === emphasizeItemId}
+                      land={chapter.date === landDate && item.id === landItemId}
                       onClick={() => onEditItem(item)}
                     />
                   </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 
 import { PlanWhen } from "@/components/plan-when"
 import type { TripItem } from "@/lib/kanban-store"
@@ -34,8 +34,19 @@ interface TripMonthViewProps {
   today: string
   onEditItem: (item: TripItem) => void
   onAddItem: (date: string) => void
+  onOpenDate?: (date: string, itemId?: string) => void
   weather?: DayWeatherState
   className?: string
+}
+
+function planAt(event: MouseEvent<HTMLButtonElement>): string | undefined {
+  if (event.detail === 0) return undefined
+  const hit = document.elementsFromPoint(event.clientX, event.clientY).find((node) => {
+    return node instanceof Element && node.closest("[data-plan]")
+  })
+  if (!(hit instanceof Element)) return undefined
+  const plan = hit.closest("[data-plan]")
+  return plan instanceof HTMLElement ? plan.dataset.plan : undefined
 }
 
 function revealDayPanel(panel: HTMLElement) {
@@ -239,6 +250,7 @@ export function TripMonthView({
   today,
   onEditItem,
   onAddItem,
+  onOpenDate,
   weather,
   className,
 }: TripMonthViewProps) {
@@ -310,7 +322,7 @@ export function TripMonthView({
     const built = buildDays(nextMonth)
     setMonth(nextMonth)
     setFocusIndex(indexForIso(built, iso))
-    setSelected(iso)
+    setSelected(null)
   }
 
   function onDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -425,8 +437,12 @@ export function TripMonthView({
                         data-today={isToday ? "true" : "false"}
                         className="month-day"
                         style={{ gridColumn: column + 1 }}
-                        onClick={() => {
+                        onClick={(event) => {
                           setFocusIndex(index)
+                          if (onOpenDate) {
+                            onOpenDate(day.iso, planAt(event))
+                            return
+                          }
                           setSelected(day.iso)
                         }}
                         onKeyDown={(event) => onDayKeyDown(event, index)}
@@ -474,6 +490,7 @@ export function TripMonthView({
                         <span
                           key={`${bar.id}-${bar.start}`}
                           className="month-bar"
+                          data-plan={bar.id}
                           data-kind={bar.kind}
                           data-continues-before={bar.continuesBefore ? "true" : "false"}
                           data-continues-after={bar.continuesAfter ? "true" : "false"}
@@ -504,7 +521,7 @@ export function TripMonthView({
                             const label = phonePlanLabel(item)
                             const route = label.includes("→") ? `${label.split("→")[0]}→` : ""
                             return (
-                              <span key={item.id} className="month-chip" data-kind={kind}>
+                              <span key={item.id} className="month-chip" data-kind={kind} data-plan={item.id}>
                                 <span className="month-chip__dot" />
                                 <span className="month-chip__kind"><KindMark item={item} /></span>
                                 <span className="month-chip__title">{item.title}</span>

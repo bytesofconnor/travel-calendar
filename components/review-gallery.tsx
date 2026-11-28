@@ -17,7 +17,7 @@ import { ShareTripDialog } from "@/components/share-trip-dialog"
 import { ThemePackPickerMenuItems } from "@/components/theme-pack-menu"
 import { TripHome } from "@/components/trip-home"
 import { TripMonthView } from "@/components/trip-month-view"
-import { TripListBody } from "@/components/trip-list-body"
+import { TripListBody, type DayLand } from "@/components/trip-list-body"
 import { TripsSheet } from "@/components/trips-sheet"
 import { useTripThemePack } from "@/components/use-trip-theme-pack"
 import { AddToCalendarSheet } from "@/components/add-to-calendar-sheet"
@@ -424,6 +424,7 @@ const REVIEW_WEATHER: Record<string, WeatherReading> = Object.fromEntries(
 function TripFrame({
   screen,
   view,
+  preserveScroll,
   onViewChange,
   themePack,
   travelers,
@@ -442,6 +443,7 @@ function TripFrame({
 }: {
   screen: string
   view: "list" | "month"
+  preserveScroll?: boolean
   onViewChange: (view: "list" | "month") => void
   themePack: ThemePackId | null
   travelers: TripMember[]
@@ -467,6 +469,7 @@ function TripFrame({
     <div data-review-ready="true" data-screen={screen} className="contents">
     <TripWorkspace
       mode={view}
+      preserveScroll={preserveScroll}
       tripName={tripName}
       meta={meta}
       onOpenTrips={onOpenTrips}
@@ -630,6 +633,8 @@ export function ReviewGallery({
   const [personId, setPersonId] = useState<string | null>(who)
   const weather = useDayWeather(homePlans, { start: tripStartDate, end: tripEndDate }, REVIEW_WEATHER)
   const [view, setView] = useState<"list" | "month">(screen === "month" || vietnam ? "month" : "list")
+  const [land, setLand] = useState<DayLand | null>(null)
+  const [preserveScroll, setPreserveScroll] = useState(false)
   const [shareOpen, setShareOpen] = useState(screen === "invite")
   const roster = partyMembers(vietnam ? 5 : timing ? 2 : party)
   const activePerson = roster.find((member) => member.userId === personId) ?? null
@@ -802,12 +807,25 @@ export function ReviewGallery({
     setPlanOpen(true)
   }
 
+  function showView(next: "list" | "month") {
+    setPreserveScroll(false)
+    setLand(null)
+    setView(next)
+  }
+
+  function openDay(date: string, itemId?: string) {
+    setPreserveScroll(true)
+    setLand({ date, itemId: itemId ?? null })
+    setView("list")
+  }
+
   return (
     <>
       <TripFrame
         screen={screen}
         view={view}
-        onViewChange={setView}
+        preserveScroll={preserveScroll}
+        onViewChange={showView}
         themePack={themePack}
         travelers={roster}
         meta={coverMeta}
@@ -853,11 +871,13 @@ export function ReviewGallery({
             today={today}
             onEditItem={(item) => openPlan(item)}
             onAddItem={(date) => openPlan(null, date)}
+            onOpenDate={openDay}
             weather={weather}
           />
         ) : (
           <TripListBody
             className="trip-list__story"
+            land={land}
             home={
               showHome ? (
                 <TripHome

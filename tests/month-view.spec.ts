@@ -101,28 +101,25 @@ test("previous and next month", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible()
 })
 
-test("a day opens its plans and an empty day can add that date", async ({ page }) => {
+test("a day opens its plans and an empty day lands on its header", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await openMonth(page)
 
   const tripDay = page.getByRole("gridcell", { name: /Wednesday November 18/ })
   await expect(tripDay).toHaveAttribute("aria-current", "date")
   await tripDay.click()
-  await expect(page.getByRole("heading", { name: "Wednesday, November 18" })).toBeVisible()
-  await page.getByRole("button", { name: /Flight TAP to Lisbon/ }).click()
+  await expect(page.locator("#chapter-2026-11-18")).toBeFocused()
+  await page.getByRole("button", { name: /TAP to Lisbon/ }).click()
   const edit = page.getByRole("dialog")
   await expect(edit).toBeVisible()
   await expect(edit.locator("#plan-title")).toHaveValue("TAP to Lisbon")
   await page.keyboard.press("Escape")
   await expect(edit).toBeHidden()
 
+  await openMonth(page)
   await page.getByRole("gridcell", { name: /Monday November 2, no events/ }).click()
-  await expect(page.getByRole("heading", { name: "Monday, November 2" })).toBeVisible()
-  await page.getByRole("button", { name: "Add something" }).click()
-  const add = page.getByRole("dialog")
-  await expect(add).toBeVisible()
-  await expect(add.locator("#plan-start")).toHaveValue("2026-11-02")
-  await expect(add.getByRole("heading", { name: "Add an activity" })).toBeVisible()
+  await expect(page.locator("#chapter-2026-11-02")).toBeFocused()
+  await expect(page.locator('[data-day-header="2026-11-02"]')).toContainText("Nothing planned")
 })
 
 test("arrow keys move between days", async ({ page }) => {
@@ -235,7 +232,7 @@ test("phone month shows plan titles and a stay bar inside the screen", async ({ 
   await page.keyboard.press("ArrowRight")
   await expect(page.getByRole("gridcell", { name: /Thursday November 19/ })).toBeFocused()
   await page.getByRole("gridcell", { name: /Wednesday November 18/ }).click()
-  await expect(page.getByRole("heading", { name: "Wednesday, November 18" })).toBeVisible()
+  await expect(page.locator("#chapter-2026-11-18")).toBeFocused()
   await expect(page.getByRole("button", { name: /TAP to Lisbon/ })).toBeVisible()
 
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -411,7 +408,6 @@ test("month view keeps contrast in light, dark, and each theme pack", async ({ p
     }
     if (testInfo.project.name === "firefox") continue
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole("gridcell", { name: /Wednesday November 18/ }).click()
     const phoneResults = await new AxeBuilder({ page }).include("[data-month-view]").analyze()
     expect(phoneResults.violations, `${theme.path} 390`).toEqual([])
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -543,32 +539,82 @@ test("a column too narrow for three letters shows a count instead of a fragment"
   expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
 })
 
-test("add something stays above the composer", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "Dock clearance runs once on Chromium")
-  await page.setViewportSize({ width: 390, height: 700 })
+async function dayLanding(page: Page, date: string) {
+  return page.evaluate((iso) => {
+    const scroller = document.querySelector("[data-trip-scroll]")
+    const toolbar = document.querySelector("[data-trip-toolbar]")
+    const header = document.querySelector(`[data-day-header="${iso}"]`)
+    if (!(scroller instanceof HTMLElement) || !(header instanceof HTMLElement)) return null
+    const line =
+      toolbar instanceof HTMLElement && getComputedStyle(toolbar).position === "sticky"
+        ? toolbar.getBoundingClientRect().bottom
+        : scroller.getBoundingClientRect().top
+    const max = scroller.scrollHeight - scroller.clientHeight
+    const top = header.getBoundingClientRect().top
+    return {
+      gap: top - line,
+      atEnd: max > 24 && scroller.scrollTop >= max - 8,
+      focused: document.activeElement === document.getElementById(`chapter-${iso}`),
+    }
+  }, date)
+}
+
+async function expectDayLanded(page: Page, date: string) {
+  await expect(page.locator(`#chapter-${date}`)).toBeFocused()
+  const place = await dayLanding(page, date)
+  expect(place).not.toBeNull()
+  expect(place!.gap).toBeGreaterThanOrEqual(-1)
+  expect(place!.gap).toBeLessThanOrEqual(8)
+  expect(place!.atEnd).toBe(false)
+  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
+  )
+  const again = await dayLanding(page, date)
+  expect(again).not.toBeNull()
+  expect(Math.abs(again!.gap - place!.gap)).toBeLessThanOrEqual(1)
+  expect(again!.atEnd).toBe(false)
+  expect(again!.focused).toBe(true)
+}
+
+test("tapping a month day lands that day under the sticky header", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.emulateMedia({ reducedMotion: width === 390 ? "reduce" : "no-preference" })
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+    await openMonth(page)
+    const day = page.getByRole("gridcell", { name: /Saturday November 21/ })
+    const box = await day.boundingBox()
+    expect(box).not.toBeNull()
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + 14)
+    await expectDayLanded(page, "2026-11-21")
+    await expect(page.getByRole("button", { name: "List", exact: true })).toHaveAttribute("aria-pressed", "true")
+    await expect(page.getByRole("grid", { name: "November 2026" })).toHaveCount(0)
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.setViewportSize({ width: 390, height: 844 })
   await openMonth(page)
-  await page.getByRole("gridcell", { name: /Wednesday November 18/ }).click()
-  const add = page.getByRole("button", { name: "Add something", exact: true })
-  await add.evaluate((element) => {
-    const scroller = element.closest("[data-trip-scroll]")
-    const button = document.querySelector(".add-trip")
-    if (!(scroller instanceof HTMLElement) || !(button instanceof HTMLElement)) return
-    const delta = element.getBoundingClientRect().bottom - (button.getBoundingClientRect().top - 8)
-    if (delta > 0) scroller.scrollTop += delta
+  const chip = page.locator('[data-date="2026-11-19"] .month-chip[data-plan]').first()
+  const chipBox = await chip.boundingBox()
+  expect(chipBox).not.toBeNull()
+  await page.mouse.click(chipBox!.x + chipBox!.width / 2, chipBox!.y + chipBox!.height / 2)
+  await expectDayLanded(page, "2026-11-19")
+  const landed = page.locator(".plan-card--land")
+  await expect(landed).toBeVisible()
+  const motion = await landed.evaluate((element) => getComputedStyle(element).animationName)
+  expect(motion).toBe("none")
+  const seen = await landed.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const view = element.closest("[data-trip-scroll]")?.getBoundingClientRect()
+    if (!view) return false
+    return rect.top >= view.top && rect.bottom <= view.bottom
   })
-  const addBox = await add.boundingBox()
-  const fab = await page.getByRole("button", { name: "Add to the trip" }).boundingBox()
-  expect(addBox?.y ?? 0).toBeGreaterThanOrEqual(0)
-  expect((addBox?.y ?? 0) + (addBox?.height ?? 0)).toBeLessThanOrEqual((fab?.y ?? 0) + 1)
-  const card = page.locator(".month-detail .plan-card").last()
-  const overlap = await card.evaluate((element) => {
-    const button = element.closest(".month-detail")?.querySelector(".month-add")
-    if (!(button instanceof HTMLElement)) return 99
-    const cardRect = element.getBoundingClientRect()
-    const buttonRect = button.getBoundingClientRect()
-    return Math.max(0, Math.min(cardRect.bottom, buttonRect.bottom) - Math.max(cardRect.top, buttonRect.top))
-  })
-  expect(overlap).toBeLessThan(1)
+  expect(seen).toBe(true)
+
+  await openMonth(page)
+  await page.getByRole("gridcell", { name: /Monday November 2, no events/ }).click()
+  await expectDayLanded(page, "2026-11-02")
+  await expect(page.locator('[data-day-header="2026-11-02"]')).toContainText("Nothing planned")
 })
 
 test("text spacing does not overflow the month", async ({ page }, testInfo) => {
@@ -591,59 +637,17 @@ test("tapping a day on a phone reveals its plans and moves focus", async ({ page
   await page.setViewportSize({ width: 390, height: 844 })
   await openMonth(page)
   await page.getByRole("gridcell", { name: /Wednesday November 18/ }).click()
-  const panel = page.locator(".month-detail")
-  await expect(panel).toBeFocused()
-  const revealed = await page.evaluate(() => {
-    const detail = document.querySelector(".month-detail")
-    const scroller = document.querySelector("[data-trip-scroll]")
-    const toolbar = document.querySelector("[data-trip-toolbar]")
-    const card = detail?.querySelector(".plan-card")
-    const add = detail?.querySelector(".month-add")
-    if (
-      !(detail instanceof HTMLElement) ||
-      !(scroller instanceof HTMLElement) ||
-      !(card instanceof HTMLElement) ||
-      !(add instanceof HTMLElement)
-    ) {
-      return null
-    }
-    const stickyToolbar =
-      toolbar instanceof HTMLElement && getComputedStyle(toolbar).position === "sticky"
-    const visibleTop = stickyToolbar
-      ? toolbar.getBoundingClientRect().bottom
-      : scroller.getBoundingClientRect().top
-    const visibleBottom = scroller.getBoundingClientRect().bottom
-    const cardRect = card.getBoundingClientRect()
-    const addRect = add.getBoundingClientRect()
-    const overlap = Math.max(0, Math.min(cardRect.bottom, addRect.bottom) - Math.max(cardRect.top, addRect.top))
-    return { cardTop: cardRect.top, visibleTop, visibleBottom, overlap }
-  })
-  expect(revealed).not.toBeNull()
-  expect(revealed!.cardTop).toBeGreaterThanOrEqual(revealed!.visibleTop - 1)
-  expect(revealed!.cardTop).toBeLessThan(revealed!.visibleBottom)
-  expect(revealed!.overlap).toBeLessThan(1)
+  await expectDayLanded(page, "2026-11-18")
+  await expect(page.getByRole("button", { name: /TAP to Lisbon/ })).toBeVisible()
 
   await page.setViewportSize({ width: 390, height: 700 })
   await page.goto("/review?screen=timing", { waitUntil: "domcontentloaded" })
   await waitUntilInteractive(page)
   await page.getByRole("button", { name: "Month", exact: true }).click()
   await page.getByRole("gridcell", { name: /Saturday June 12/ }).click()
-  const dayPanel = page.locator(".month-detail")
-  await expect(dayPanel).toBeFocused()
-  const airbnb = dayPanel.getByRole("button", { name: /Airbnb/ })
+  await expect(page.locator("#chapter-2027-06-12")).toBeFocused()
+  const airbnb = page.locator("#chapter-2027-06-12").locator("xpath=ancestor::section[1]").getByRole("button", { name: /Airbnb/ })
   await expect(airbnb).toBeVisible()
-  const covered = await airbnb.evaluate((card) => {
-    const add = card.closest(".month-detail")?.querySelector(".month-add")
-    const scroller = document.querySelector("[data-trip-scroll]")
-    if (!(add instanceof HTMLElement) || !(scroller instanceof HTMLElement)) return { overlap: 99, inView: false }
-    const cardRect = card.getBoundingClientRect()
-    const addRect = add.getBoundingClientRect()
-    const overlap = Math.max(0, Math.min(cardRect.bottom, addRect.bottom) - Math.max(cardRect.top, addRect.top))
-    const view = scroller.getBoundingClientRect()
-    return { overlap, inView: cardRect.top < view.bottom && cardRect.bottom > view.top }
-  })
-  expect(covered.inView).toBe(true)
-  expect(covered.overlap).toBeLessThan(1)
 })
 
 test("month view does not animate when motion is reduced", async ({ page }) => {
