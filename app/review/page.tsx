@@ -22,6 +22,7 @@ export default async function ReviewPage({
     party?: string | string[]
     who?: string | string[]
     today?: string | string[]
+    delay?: string | string[]
   }>
 }) {
   if (process.env.UI_REVIEW !== "1") {
@@ -31,6 +32,8 @@ export default async function ReviewPage({
   const params = await searchParams
   const screen = typeof params.screen === "string" ? params.screen : "trip"
   const theme = typeof params.theme === "string" ? params.theme : null
+  const delayRaw = typeof params.delay === "string" ? Number(params.delay) : NaN
+  const loaderDelay = Number.isFinite(delayRaw) && delayRaw >= 0 && delayRaw <= 10_000 ? delayRaw : null
   const partyRaw = typeof params.party === "string" ? Number(params.party) : NaN
   const party = Number.isInteger(partyRaw) && partyRaw >= 1 && partyRaw <= 10 ? partyRaw : null
   const who = typeof params.who === "string" ? params.who : null
@@ -42,5 +45,5 @@ export default async function ReviewPage({
     return <PairTripScreen roomId={room} member={member} />
   }
 
-  return <ReviewGallery screen={screen} theme={theme} party={party} who={who} today={today} actorSwitch />
+  return <ReviewGallery screen={screen} theme={theme} party={party} who={who} today={today} actorSwitch loaderDelay={loaderDelay} />
 }
