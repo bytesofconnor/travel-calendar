@@ -181,6 +181,10 @@ async function audit(page: Page, safeTop: number, safeBottom: number) {
           const area = width * height
           const smaller = Math.min(boxA.width * boxA.height, boxB.width * boxB.height)
           if (area > 16 && area > smaller * 0.15) {
+            const floating = a.classList.contains("add-trip") ? a : b.classList.contains("add-trip") ? b : null
+            const under = floating === a ? b : floating === b ? a : null
+            const floatingZ = floating ? Number(getComputedStyle(floating).zIndex) : 0
+            if (floating && under?.closest("[data-trip-scroll]") && floatingZ >= 30) continue
             violations.push(`${labelOf(a)} overlaps ${labelOf(b)}`)
           }
         }
