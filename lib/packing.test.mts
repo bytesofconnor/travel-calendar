@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { bringLine, bringLineForPlan, packLeft, suggestMustHaves } from "./packing.ts"
+import { bringLine, bringLineForPlan, mustHaveCount, packLeft, suggestMustHaves } from "./packing.ts"
 
 test("a bring line names two items and counts the rest", () => {
   assert.equal(bringLine([]), null)
@@ -18,6 +18,8 @@ test("bring line for a plan skips trip-wide items and items already got", () => 
     { id: "d", label: "Cash", isChecked: false, planId: "market", sortOrder: 3 },
   ]
   assert.equal(bringLineForPlan(items, "beach"), "Swimsuit")
+  assert.equal(mustHaveCount(items, "beach"), 1)
+  assert.equal(mustHaveCount(items, "missing"), 0)
   assert.equal(packLeft(items), 3)
 })
 

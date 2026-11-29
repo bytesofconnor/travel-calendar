@@ -39,7 +39,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import type { Trip, TripItem, TripItemInput, TripMember } from "@/lib/kanban-store"
 import { goIdsForDay, openIdeas, plansWithoutNotes, type IdeaRecord } from "@/lib/ideas"
-import { defaultPlanDate } from "@/lib/plan-form"
+import { composerDate, defaultPlanDate } from "@/lib/plan-form"
+import { readDayInView } from "@/lib/day-in-view"
+import { DaySheet } from "@/components/day-sheet"
 import type { PlanType } from "@/lib/plan-types"
 import { buildTripHome, type GapAction } from "@/lib/trip-home/detect"
 import type { WeatherReading, WeatherUnits } from "@/lib/weather"
@@ -645,6 +647,7 @@ export function ReviewGallery({
   const weather = useDayWeather(homePlans, { start: tripStartDate, end: tripEndDate }, REVIEW_WEATHER)
   const [view, setView] = useState<"list" | "month">(screen === "month" || vietnam ? "month" : "list")
   const [land, setLand] = useState<DayLand | null>(null)
+  const [daySheet, setDaySheet] = useState<{ date: string; planId: string | null } | null>(null)
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [shareOpen, setShareOpen] = useState(screen === "invite")
   const roster = partyMembers(vietnam ? 5 : timing ? 2 : party)
@@ -771,11 +774,20 @@ export function ReviewGallery({
   const fixtureToday = vietnam ? "2027-06-18" : timing ? "2027-06-11" : "2026-11-18"
   const today = todayProp && /^\d{4}-\d{2}-\d{2}$/.test(todayProp) ? todayProp : fixtureToday
 
-  function openAdd() {
+  function openAdd(date?: string) {
+    const explicit = typeof date === "string" ? date.trim() : ""
+    const chosen =
+      explicit ||
+      composerDate({
+        selected: daySheet?.date,
+        visible: readDayInView(),
+        tripStart: tripStartDate,
+        today,
+      })
     setPlacing(null)
     setPlanEdit(null)
     setInitialType(null)
-    setPlanSeed(null)
+    setPlanSeed({ startDate: chosen, endDate: chosen })
     setPlanOpen(true)
   }
 
@@ -822,12 +834,6 @@ export function ReviewGallery({
     setPreserveScroll(false)
     setLand(null)
     setView(next)
-  }
-
-  function openDay(date: string, itemId?: string) {
-    setPreserveScroll(true)
-    setLand({ date, itemId: itemId ?? null })
-    setView("list")
   }
 
   return (
@@ -885,7 +891,8 @@ export function ReviewGallery({
             today={today}
             onEditItem={(item) => openPlan(item)}
             onAddItem={(date) => openPlan(null, date)}
-            onOpenDate={openDay}
+            selectedDate={daySheet?.date ?? null}
+            onSelectDate={(date, planId) => setDaySheet({ date, planId: planId ?? null })}
             weather={weather}
           />
         ) : (
@@ -942,6 +949,23 @@ export function ReviewGallery({
         onSelectTrip={setPickedTripId}
         onCreateTrip={() => setTripsOpen(false)}
         onJoinTrip={() => setTripsOpen(false)}
+      />
+      <DaySheet
+        open={daySheet !== null}
+        date={daySheet?.date ?? tripStartDate}
+        planId={daySheet?.planId}
+        items={visibleItems}
+        tripStart={tripStartDate}
+        tripEnd={tripEndDate}
+        members={roster}
+        mustHaves={packs}
+        weather={weather}
+        onOpenChange={(open) => {
+          if (!open) setDaySheet(null)
+        }}
+        onSelectDate={(date) => setDaySheet({ date, planId: null })}
+        onOpenPlan={(item) => openPlan(item)}
+        onAdd={(date) => openAdd(date)}
       />
       <ItemDialog
         open={planOpen}

@@ -19,7 +19,7 @@ import {
 } from "@/lib/trip-kind"
 import { TravelMark } from "@/components/travel-mark"
 import { LiveWhisper } from "@/components/live-whisper"
-import { bringLineForPlan, type PackRecord } from "@/lib/packing"
+import { bringLineForPlan, mustHaveCount, type PackRecord } from "@/lib/packing"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 
 export interface TripStoryViewProps {
@@ -62,7 +62,7 @@ function TodaySwitch({ label, onClick }: { label: string; onClick: () => void })
   )
 }
 
-function PlanCard({
+export function PlanCard({
   item,
   day,
   dayItems,
@@ -70,6 +70,7 @@ function PlanCard({
   members,
   emphasize,
   land,
+  compact = false,
   mustHaves = [],
   onClick,
 }: {
@@ -80,29 +81,34 @@ function PlanCard({
   members: readonly AttendeeMember[]
   emphasize?: boolean
   land?: boolean
+  compact?: boolean
   mustHaves?: readonly PackRecord[]
   onClick: () => void
 }) {
-  const meta = itemMetaLine(item, kind)
+  const meta = compact ? "" : itemMetaLine(item, kind)
   const label = shownLabel(item)
   const mode = shownMode(item)
   const described = describePlanWhen(item, day, dayItems)
-  const who = whoLine(item.attendeeIds, members)
-  const bring = bringLineForPlan(mustHaves, item.id)
+  const who = compact ? "" : whoLine(item.attendeeIds, members)
+  const bring = compact ? null : bringLineForPlan(mustHaves, item.id)
+  const count = compact ? mustHaveCount(mustHaves, item.id) : 0
+  const mustLine = count > 0 ? `Must-haves · ${count}` : null
   const word = "\u200B"
   const raw = [
     `${label}${word}`,
-    item.authorName ? `${item.authorName}${word}` : "",
-    item.confirmLine ? `${item.confirmLine}${word}` : "",
+    compact || !item.authorName ? "" : `${item.authorName}${word}`,
+    compact || !item.confirmLine ? "" : `${item.confirmLine}${word}`,
     `${item.title}${word}`,
     described.parts.map((part) => `${part.text}${word}`).join(""),
     meta ? `${meta}${word}` : "",
+    mustLine ? `${mustLine}${word}` : "",
   ].join("")
-  const detail = `${label}: ${item.title}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${bring ? `. Bring: ${bring}` : ""}${item.confirmLine ? `. ${item.confirmLine}` : ""}`
+  const detail = `${label}: ${item.title}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${bring ? `. Bring: ${bring}` : ""}${mustLine ? `. ${mustLine}` : ""}${compact || !item.confirmLine ? "" : `. ${item.confirmLine}`}`
   return (
     <button
       type="button"
       onClick={onClick}
+      data-plan-id={item.id}
       aria-label={`${raw}. ${detail}`}
       className={cn(
         "plan-card w-full",
@@ -119,13 +125,13 @@ function PlanCard({
             {mode ? <TravelMark mode={mode} label={label} /> : label}
             {"\u200B"}
           </span>
-          {item.authorName ? (
+          {!compact && item.authorName ? (
             <span className="ml-auto truncate text-[11px] text-muted-foreground">
               {item.authorName}{"\u200B"}
             </span>
           ) : null}
         </span>
-        {item.confirmLine ? (
+        {!compact && item.confirmLine ? (
           <span className="mt-0.5 block truncate text-right text-[11px] text-muted-foreground">
             {item.confirmLine}{"\u200B"}
           </span>
@@ -134,7 +140,8 @@ function PlanCard({
         <PlanWhen item={item} day={day} dayItems={dayItems} />
         {meta ? <span className="plan-card__meta">{meta}{"\u200B"}</span> : null}
         {bring ? <span className="plan-card__meta">Bring: {bring}{"\u200B"}</span> : null}
-        <AttendeeStack attendeeIds={item.attendeeIds} members={members} />
+        {mustLine ? <span className="plan-card__meta">{mustLine}{"\u200B"}</span> : null}
+        {compact ? null : <AttendeeStack attendeeIds={item.attendeeIds} members={members} />}
       </span>
     </button>
   )

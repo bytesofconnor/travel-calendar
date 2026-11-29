@@ -512,6 +512,21 @@ export function saveLabel(type: PlanType, editing: boolean, mode: TravelMode = "
   return "Add note"
 }
 
+export function composerDate(input: {
+  selected?: string | null
+  visible?: string | null
+  tripStart?: string | null
+  today: string
+}): string {
+  const selected = input.selected?.trim()
+  if (selected) return selected
+  const visible = input.visible?.trim()
+  if (visible) return visible
+  const start = input.tripStart?.trim()
+  if (start) return start
+  return input.today.trim()
+}
+
 export function defaultPlanDate(input: {
   tapped?: string | null
   tripStart?: string | null

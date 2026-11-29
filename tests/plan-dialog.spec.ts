@@ -252,7 +252,7 @@ test("weather sits in the day list and the month panel, not the phone day cell",
       el.scrollIntoView({ block: "nearest" })
       if (el instanceof HTMLButtonElement) el.click()
     })
-    const detail = page.locator('[data-day-header="2026-11-18"]')
+    const detail = page.getByRole("dialog", { name: /November 18/ })
     await expect(detail.locator(".weather-chip")).toBeVisible()
     await expect(detail.locator(".weather-chip")).toContainText("°F")
     await scrollBelowSticky(detail.locator(".weather-chip"))

@@ -34,38 +34,25 @@ interface TripMonthViewProps {
   today: string
   onEditItem: (item: TripItem) => void
   onAddItem: (date: string) => void
-  onOpenDate?: (date: string, itemId?: string) => void
+  selectedDate: string | null
+  onSelectDate: (date: string, planId?: string) => void
   weather?: DayWeatherState
   className?: string
 }
 
 function planAt(event: MouseEvent<HTMLButtonElement>): string | undefined {
   if (event.detail === 0) return undefined
-  const hit = document.elementsFromPoint(event.clientX, event.clientY).find((node) => {
-    return node instanceof Element && node.closest("[data-plan]")
-  })
-  if (!(hit instanceof Element)) return undefined
-  const plan = hit.closest("[data-plan]")
-  return plan instanceof HTMLElement ? plan.dataset.plan : undefined
-}
-
-function revealDayPanel(panel: HTMLElement) {
-  const scroller = panel.closest("[data-trip-scroll]")
-  if (!(scroller instanceof HTMLElement)) {
-    panel.scrollIntoView({ block: "start" })
-    return
+  const x = event.clientX
+  const y = event.clientY
+  const nodes = event.currentTarget.closest(".month-grid")?.querySelectorAll<HTMLElement>("[data-plan]")
+  if (!nodes) return undefined
+  for (let index = nodes.length - 1; index >= 0; index -= 1) {
+    const node = nodes[index]
+    const rect = node.getBoundingClientRect()
+    if (rect.width < 1 || rect.height < 1) continue
+    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return node.dataset.plan
   }
-  const toolbar = scroller.querySelector("[data-trip-toolbar]")
-  const sticky =
-    toolbar instanceof HTMLElement && getComputedStyle(toolbar).position === "sticky"
-      ? toolbar.getBoundingClientRect().height
-      : 0
-  const scrollerRect = scroller.getBoundingClientRect()
-  const panelRect = panel.getBoundingClientRect()
-  const visibleTop = scrollerRect.top + sticky + 12
-  const visibleBottom = scrollerRect.bottom - 12
-  if (panelRect.top >= visibleTop - 1 && panelRect.bottom <= visibleBottom + 1) return
-  scroller.scrollTo({ top: scroller.scrollTop + panelRect.top - visibleTop, behavior: "auto" })
+  return undefined
 }
 
 function monthKey(isoDate: string) {
@@ -250,7 +237,8 @@ export function TripMonthView({
   today,
   onEditItem,
   onAddItem,
-  onOpenDate,
+  selectedDate,
+  onSelectDate,
   weather,
   className,
 }: TripMonthViewProps) {
@@ -258,10 +246,8 @@ export function TripMonthView({
   const [month, setMonth] = useState(initialMonth)
   const days = useMemo(() => buildDays(month), [month])
   const [focusIndex, setFocusIndex] = useState(() => focusIndexFor(buildDays(initialMonth), today))
-  const [selected, setSelected] = useState<string | null>(null)
   const moveFocus = useRef(false)
   const focusRef = useRef<HTMLButtonElement | null>(null)
-  const detailRef = useRef<HTMLDivElement | null>(null)
   const scaleRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -292,24 +278,27 @@ export function TripMonthView({
     }
   }, [items, month])
 
+  const [trackedDate, setTrackedDate] = useState<string | null>(null)
+  if (selectedDate !== trackedDate) {
+    setTrackedDate(selectedDate)
+    if (selectedDate) {
+      const key = monthKey(selectedDate)
+      if (key && key !== month) setMonth(key)
+      const index = buildDays(key || month).findIndex((day) => day.iso === selectedDate)
+      if (index >= 0) setFocusIndex(index)
+    }
+  }
+
   useEffect(() => {
     if (!moveFocus.current) return
     moveFocus.current = false
     focusRef.current?.focus()
   }, [focusIndex, month])
 
-  useEffect(() => {
-    const panel = detailRef.current
-    if (!selected || !panel) return
-    revealDayPanel(panel)
-    panel.focus({ preventScroll: true })
-  }, [selected])
-
   function showMonth(nextMonth: string, nextIndex: number, focus: boolean) {
     moveFocus.current = focus
     setMonth(nextMonth)
     setFocusIndex(nextIndex)
-    setSelected(null)
   }
 
   function changeMonth(delta: number) {
@@ -322,7 +311,6 @@ export function TripMonthView({
     const built = buildDays(nextMonth)
     setMonth(nextMonth)
     setFocusIndex(indexForIso(built, iso))
-    setSelected(null)
   }
 
   function onDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -367,8 +355,6 @@ export function TripMonthView({
     setFocusIndex(next)
   }
 
-  const selectedItems = selected ? itemsOnDay(items, selected) : []
-  const selectedParts = selected ? dateParts(selected) : null
   const tripMonth = monthKey(tripStart)
   const todayMonth = monthKey(today)
   const showTripStart = month !== tripMonth && tripMonth !== todayMonth
@@ -428,9 +414,10 @@ export function TripMonthView({
                         key={day.iso}
                         type="button"
                         role="gridcell"
+                        id={`month-day-${day.iso}`}
                         ref={index === focusIndex ? focusRef : undefined}
                         tabIndex={index === focusIndex ? 0 : -1}
-                        aria-selected={selected === day.iso}
+                        aria-selected={selectedDate === day.iso}
                         aria-current={isToday ? "date" : undefined}
                         data-trip={edges.inTrip ? "true" : "false"}
                         data-outside={day.inMonth ? "false" : "true"}
@@ -439,11 +426,7 @@ export function TripMonthView({
                         style={{ gridColumn: column + 1 }}
                         onClick={(event) => {
                           setFocusIndex(index)
-                          if (onOpenDate) {
-                            onOpenDate(day.iso, planAt(event))
-                            return
-                          }
-                          setSelected(day.iso)
+                          onSelectDate(day.iso, planAt(event))
                         }}
                         onKeyDown={(event) => onDayKeyDown(event, index)}
                       >
@@ -547,58 +530,6 @@ export function TripMonthView({
               )
             })}
           </div>
-
-          {selected && selectedParts ? (
-            <div
-              ref={detailRef}
-              className="month-detail"
-              tabIndex={-1}
-              role="region"
-              aria-labelledby="month-detail-title"
-            >
-              <div className="month-detail__body">
-                <h3 className="month-detail__title" id="month-detail-title">
-                  {selectedParts.weekday}, {selectedParts.month} {selectedParts.day}
-                </h3>
-                {weather ? (
-                  <DayWeather date={selected} readings={weather.readings} units={weather.units} />
-                ) : null}
-                {selectedItems.length > 0 ? (
-                  <ul className="month-detail__list">
-                  {selectedItems.map((item) => {
-                    const kind = inferPlanKind(item)
-                    const described = describePlanWhen(item, selected, selectedItems)
-                    const label = shownLabel(item)
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          className={`plan-card plan-card--${kind}`}
-                          aria-label={planAccessibleName(label, item.title, described)}
-                          onClick={() => onEditItem(item)}
-                        >
-                          <span className="plan-card__rail" aria-hidden="true" />
-                          <span className="min-w-0 flex-1">
-                            <span className="plan-card__kind"><KindMark item={item} /></span>
-                            {word}
-                            <span className="plan-card__title">{item.title}</span>
-                            {word}
-                            <PlanWhen item={item} day={selected} dayItems={selectedItems} />
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                  </ul>
-                ) : (
-                  <p className="month-detail__empty">Nothing on this day yet.</p>
-                )}
-              </div>
-              <button type="button" className="month-add" onClick={() => onAddItem(selected)}>
-                Add something
-              </button>
-            </div>
-          ) : null}
         </div>
 
         <MonthAgenda

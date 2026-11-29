@@ -4,6 +4,7 @@ import test from "node:test"
 import {
   autoTitle,
   buildPlan,
+  composerDate,
   defaultPlanDate,
   draftErrors,
   draftTitle,
@@ -234,6 +235,23 @@ test("a short place label still stores the picked place", () => {
   assert.equal(saved?.placeTo?.label, "DCA · Washington National")
   assert.equal(saved?.startTimeZone, "America/Chicago")
   assert.equal(saved?.endTimeZone, "America/New_York")
+})
+
+test("add uses the selected day, then the day in view, then the trip's first day", () => {
+  assert.equal(
+    composerDate({ selected: "2027-06-21", visible: "2027-06-20", tripStart: "2027-06-11", today: "2026-11-29" }),
+    "2027-06-21",
+  )
+  assert.equal(
+    composerDate({ visible: "2027-06-21", tripStart: "2027-06-11", today: "2026-11-29" }),
+    "2027-06-21",
+  )
+  assert.equal(composerDate({ tripStart: "2027-06-11", today: "2026-11-29" }), "2027-06-11")
+  assert.equal(composerDate({ today: "2026-11-29" }), "2026-11-29")
+  assert.equal(
+    composerDate({ selected: "  ", visible: " 2027-06-21 ", tripStart: " 2027-06-11 ", today: " 2026-11-29 " }),
+    "2027-06-21",
+  )
 })
 
 test("a new plan uses the tapped day, or the trip, never today when the trip is ahead", () => {
