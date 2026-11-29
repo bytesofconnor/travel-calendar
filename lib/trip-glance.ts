@@ -102,6 +102,20 @@ function legKey(item: GlancePlan, today: string): string | null {
   return `${date}T${clock}`
 }
 
+export function dayCity<T extends GlancePlan>(items: readonly T[], date: string, start: string, end: string): string {
+  const dayItems = orderDay(
+    items.filter((item) => covers(item, date)),
+    date,
+  )
+  const stay = dayItems.find((item) => homeRole(item) === "stay")
+  const stayed = stay?.location.trim() ?? ""
+  if (stayed) return stayed
+  const first = dayItems[0]?.location.trim() ?? ""
+  if (first) return first
+  const night = tripNights(items, start, end).find((entry) => entry.date === date)
+  return night?.city.trim() ?? ""
+}
+
 export function nightLabel(night: GlanceNight, today?: string): string {
   const place = night.city ? `, ${night.city}` : ""
   const stay = night.booked ? `, ${night.stayTitle}` : ", no stay booked"

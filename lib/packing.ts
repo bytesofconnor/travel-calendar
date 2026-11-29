@@ -31,6 +31,10 @@ export function bringLineForPlan(items: readonly PackRecord[], planId: string) {
   return bringLine(items.filter((item) => item.planId === planId && !item.isChecked).map((item) => item.label))
 }
 
+export function mustHaveCount(items: readonly PackRecord[], planId: string) {
+  return items.filter((item) => item.planId === planId && !item.isChecked && item.label.trim()).length
+}
+
 export function suggestMustHaves({
   type,
   title,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { nightLabel, todayBrief, tripNights, type GlancePlan } from "./trip-glance.ts"
+import { dayCity, nightLabel, todayBrief, tripNights, type GlancePlan } from "./trip-glance.ts"
 
 function plan(partial: GlancePlan): GlancePlan {
   return partial
@@ -177,4 +177,35 @@ test("a filtered-out stay leaves the night unbooked", () => {
   const nights = tripNights([lunch, museum], "2027-06-11", "2027-06-14")
   assert.equal(nightLabel(nights[0]!), "Night 1 of 3, no stay booked")
   assert.equal(nightLabel(nights[1]!), "Night 2 of 3, Washington DC, no stay booked")
+})
+
+test("a day names the stay, then the plan, then the city you carried", () => {
+  assert.equal(dayCity([flight, stay, lunch], "2027-06-11", "2027-06-11", "2027-06-14"), "Washington DC")
+  assert.equal(dayCity([lunch], "2027-06-12", "2027-06-11", "2027-06-14"), "Washington DC")
+  assert.equal(
+    dayCity([{ ...stay, endDate: "2027-06-11" }], "2027-06-12", "2027-06-11", "2027-06-14"),
+    "Washington DC",
+  )
+  assert.equal(dayCity([], "2027-06-12", "2027-06-11", "2027-06-14"), "")
+  assert.equal(
+    dayCity(
+      [plan({ id: "hop", title: "SFO to LIS", startDate: "2027-06-12", endDate: "2027-06-12", location: "SFO", locationTo: "LIS", planType: "flight" })],
+      "2027-06-12",
+      "2027-06-11",
+      "2027-06-14",
+    ),
+    "SFO",
+  )
+  assert.equal(
+    dayCity(
+      [plan({ id: "hop", title: "SFO to LIS", startDate: "2027-06-12", endDate: "2027-06-12", location: "SFO", locationTo: "LIS", planType: "flight" })],
+      "2027-06-13",
+      "2027-06-11",
+      "2027-06-14",
+    ),
+    "LIS",
+  )
+  assert.equal(dayCity([], "2027-06-10", "2027-06-11", "2027-06-14"), "")
+  assert.equal(dayCity([], "2027-06-12", "2027-06-11", "2027-06-14"), "")
+  assert.notEqual(dayCity([], "2027-06-12", "2027-06-11", "2027-06-14"), "Nothing planned")
 })
