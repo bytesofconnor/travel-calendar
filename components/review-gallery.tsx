@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Calendar, Ellipsis } from "lucide-react"
 
 import type { Id } from "@/convex/_generated/dataModel"
@@ -16,6 +16,7 @@ import { PaywallScreen } from "@/components/paywall-screen"
 import { ShareTripDialog } from "@/components/share-trip-dialog"
 import { ThemePackPickerMenuItems } from "@/components/theme-pack-menu"
 import { TripHome } from "@/components/trip-home"
+import { TripLoader } from "@/components/trip-loader"
 import { TripMonthView } from "@/components/trip-month-view"
 import { TripListBody, type DayLand } from "@/components/trip-list-body"
 import { TripsSheet } from "@/components/trips-sheet"
@@ -587,6 +588,7 @@ export function ReviewGallery({
   who = null,
   today: todayProp = null,
   actorSwitch = false,
+  loaderDelay = null,
 }: {
   screen: string
   theme: string | null
@@ -594,9 +596,14 @@ export function ReviewGallery({
   who?: string | null
   today?: string | null
   actorSwitch?: boolean
+  loaderDelay?: number | null
 }) {
   const themePack = parseThemePack(theme)
   useTripThemePack(themePack)
+  useEffect(() => {
+    if (screen !== "loading") return
+    document.documentElement.dataset.uiReady = "true"
+  }, [screen])
   const [tripName, setTripName] = useState("Lisbon with you")
   const [tripStart, setTripStart] = useState("2026-11-18")
   const [tripEnd, setTripEnd] = useState("2026-11-24")
@@ -759,6 +766,14 @@ export function ReviewGallery({
           onBackToTrips={() => {}}
           onSignOut={() => {}}
         />
+      </div>
+    )
+  }
+
+  if (screen === "loading") {
+    return (
+      <div data-review-ready="true" data-screen={screen}>
+        <TripLoader revealAfterMs={loaderDelay ?? undefined} />
       </div>
     )
   }

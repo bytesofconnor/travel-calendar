@@ -6,12 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import {
   Calendar,
   Ellipsis,
-  Heart,
   Image as ImageIcon,
   Loader2,
   LogOut,
   Pencil,
-  Plane,
 } from "lucide-react"
 
 import { api } from "@/convex/_generated/api"
@@ -77,6 +75,7 @@ import { TripHome } from "./trip-home"
 import { TripMonthView } from "./trip-month-view"
 import { DaySheet } from "./day-sheet"
 import { TripListBody, type DayLand } from "./trip-list-body"
+import { TripLoader } from "./trip-loader"
 import { TripsSheet } from "./trips-sheet"
 
 const LAST_TRIP_KEY = "travel-calendar:last-trip-id"
@@ -155,26 +154,8 @@ function authErrorMessage(error: unknown, fallback: string) {
   return publicError(error, fallback)
 }
 
-function LoadingJourney({ label = "Loading your trip", detail = "Pulling plans, notes, and packing lists together." }: { label?: string; detail?: string }) {
-  return (
-    <PageShell className="relative flex h-dvh items-center justify-center overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.05),_transparent_38%),radial-gradient(circle_at_bottom,_rgba(96,165,250,0.08),_transparent_30%)]" />
-      <div className="page-inset page-inset--read relative flex flex-col items-center text-center">
-        <div className="loading-journey" aria-hidden="true">
-          <div className="loading-journey__trail" />
-          <div className="loading-journey__trail loading-journey__trail--glow" />
-          <div className="loading-journey__destination">
-            <Heart className="h-4 w-4 fill-current" />
-          </div>
-          <div className="loading-journey__plane">
-            <Plane className="h-4 w-4" />
-          </div>
-        </div>
-        <div className="mt-6 text-base font-medium tracking-tight text-foreground">{label}</div>
-        <p className="measure mt-2 text-sm leading-6 text-muted-foreground">{detail}</p>
-      </div>
-    </PageShell>
-  )
+function LoadingJourney({ label = "Loading your trip", detail }: { label?: string; detail?: string }) {
+  return <TripLoader label={label} detail={detail} />
 }
 
 export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who }: ConvexTripCalendarAppProps) {
@@ -1105,7 +1086,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   )
 
   if (authLoading) {
-    return <LoadingJourney label="Checking sign-in" detail="Connecting to Convex Auth…" />
+    return <LoadingJourney label="Checking sign-in" />
   }
 
   if (!isAuthenticated) {
@@ -1134,7 +1115,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }
 
   if (me === undefined || access === undefined) {
-    return <LoadingJourney label="Loading your trips" detail="Opening your calendar…" />
+    return <LoadingJourney label="Loading your trips" detail="Opening your calendar" />
   }
 
   if (access.required && !access.granted && me) {

@@ -2775,46 +2775,49 @@
     content: none;
   }
 
-  .loading-journey {
-    position: relative;
-    width: 12rem;
+  .compass-loader {
+    width: 4.5rem;
     height: 4.5rem;
+    overflow: visible;
+    color: var(--foreground);
+    --compass-accent: oklch(0.46 0.13 var(--h-together, 40));
   }
 
-  .loading-journey__trail {
-    position: absolute;
-    left: 1.1rem;
-    right: 1.5rem;
-    top: 2.35rem;
-    height: 1px;
-    border-radius: 9999px;
-    background: linear-gradient(90deg, transparent 0%, rgb(148 163 184 / 0.12) 18%, rgb(148 163 184 / 0.4) 50%, rgb(148 163 184 / 0.12) 82%, transparent 100%);
+  .dark .compass-loader {
+    --compass-accent: oklch(0.8 0.11 var(--h-together, 40));
   }
 
-  .loading-journey__trail--glow {
-    height: 10px;
-    top: 2.05rem;
-    background: radial-gradient(circle, rgb(96 165 250 / 0.2) 0%, transparent 72%);
-    filter: blur(8px);
-  }
-
-  .loading-journey__plane {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    color: rgb(191 219 254 / 0.95);
-    filter: drop-shadow(0 6px 18px rgb(59 130 246 / 0.28));
+  .compass-loader__rose,
+  .compass-loader__needle {
+    transform-box: fill-box;
     transform-origin: center;
-    animation: loading-plane 2400ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
-  .loading-journey__destination {
-    position: absolute;
-    right: 0.15rem;
-    top: 1.5rem;
-    color: rgb(251 113 133 / 0.95);
-    filter: drop-shadow(0 0 16px rgb(251 113 133 / 0.28));
-    animation: loading-heart 1600ms ease-in-out infinite;
+  @media (forced-colors: active) {
+    .compass-loader {
+      --compass-accent: CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .compass-loader__rose,
+    .compass-loader__needle {
+      will-change: transform;
+    }
+
+    .compass-loader__rose {
+      animation: compass-rose-spin 18s linear infinite;
+    }
+
+    .compass-loader__needle {
+      animation: compass-needle 3.4s cubic-bezier(0.16, 0.8, 0.2, 1) infinite;
+    }
+
+    .compass-loader__ring {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: compass-ring-draw 0.75s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    }
   }
 
   .landing-shell {
@@ -4037,41 +4040,34 @@
   }
 }
 
-@keyframes loading-plane {
-  0% {
-    transform: translate(0.55rem, 0.95rem) rotate(-12deg) scale(0.94);
-    opacity: 0.22;
-  }
-
-  18% {
-    opacity: 1;
-  }
-
-  50% {
-    transform: translate(5.6rem, -0.35rem) rotate(-2deg) scale(1);
-    opacity: 1;
-  }
-
-  82% {
-    opacity: 1;
-  }
-
-  100% {
-    transform: translate(9.8rem, 0.95rem) rotate(8deg) scale(0.96);
-    opacity: 0.28;
+@keyframes compass-rose-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@keyframes loading-heart {
-  0%,
-  100% {
-    transform: scale(0.92);
-    opacity: 0.72;
+@keyframes compass-needle {
+  0% {
+    transform: rotate(-34deg);
   }
 
-  50% {
-    transform: scale(1.08);
-    opacity: 1;
+  46% {
+    transform: rotate(7deg);
+  }
+
+  64% {
+    transform: rotate(-2.5deg);
+  }
+
+  78%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes compass-ring-draw {
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
