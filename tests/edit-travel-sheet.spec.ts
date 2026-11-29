@@ -141,7 +141,17 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
         if (cardInBand) break
       }
       scroller.scrollTop = maxScroll
-      const last = cards.at(-1)?.getBoundingClientRect()
+      const home = scroller.querySelector(".trip-home")?.getBoundingClientRect()
+      const restingBottom = home?.bottom ?? 0
+      let cardClear = false
+      for (let top = 0; top <= maxScroll && !cardClear; top += 24) {
+        scroller.scrollTop = top
+        for (const card of cards) {
+          const rect = card.getBoundingClientRect()
+          if (rect.height < 44 || rect.height > window.innerHeight * 0.75) continue
+          if (rect.top >= 8 && rect.bottom <= buttonRect.top - 4) cardClear = true
+        }
+      }
       const filter = `${glass.backdropFilter} ${glass.getPropertyValue("-webkit-backdrop-filter")}`
       const mask = `${glass.maskImage} ${glass.getPropertyValue("-webkit-mask-image")}`
       const laid = {
@@ -153,8 +163,8 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
         background: glass.backgroundColor,
         image: glass.backgroundImage,
         paper: getComputedStyle(document.documentElement).getPropertyValue("--background").trim(),
-        lastCardBottom: last?.bottom ?? 0,
-        lastCardTop: last?.top ?? 0,
+        restingBottom,
+        cardClear,
         buttonTop: buttonRect.top,
         buttonZ: getComputedStyle(button).zIndex,
         glassZ: glass.zIndex,
@@ -192,8 +202,9 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
     expect(laid?.glassTop ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) - 48)
     expect(laid?.scrollerBottom ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
     expect(laid?.cardInBand, `${width}`).toBe(true)
-    expect(laid?.lastCardTop ?? 0, `${width}`).toBeGreaterThan(0)
-    expect(laid?.lastCardBottom ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) + 1)
+    expect(laid?.cardClear, `${width}`).toBe(true)
+    expect(laid?.restingBottom ?? 0, `${width}`).toBeGreaterThan(80)
+    expect(laid?.restingBottom ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) + 1)
     expect(Number(laid?.buttonZ), `${width}`).toBeGreaterThan(Number(laid?.glassZ))
     expect(laid?.pageOverflow ?? 1, `${width}`).toBeLessThanOrEqual(0)
     expect(laid?.scrollerOverflow ?? 1, `${width}`).toBeLessThanOrEqual(1)

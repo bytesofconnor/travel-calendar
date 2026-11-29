@@ -305,27 +305,39 @@
     min-height: 0;
     flex: 1;
     flex-direction: column;
+    /* Room so the last list block can rest above the 56px add button. */
+    --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
   }
 
-  /* End the scrollport above the add button so a plan cannot sit under it.
-     The month grid is a flex child with min-height 0; its own padding is what
-     actually scrolls the day detail clear of that edge. */
+  /* Month ends its scrollport above the add button. The month grid is a
+     flex child with min-height 0; its own padding clears the day detail.
+     List overrides the margin and scrolls under the glass. */
   .page-frame__column--add .story-scroll {
     margin-bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
   }
 
-  /* The list scrolls under a frosted edge. The zone is 72px plus the safe
-     area, fades in from the top, and does not take a new bar of height.
-     Without backdrop-filter this stays a plain fade into the page. */
+  .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
+    margin-bottom: 0;
+    scroll-padding-bottom: var(--list-edge-clear);
+  }
+
+  .page-frame__column--add:has([data-story-mode="list"]) .story-scroll :focus-visible {
+    scroll-margin-bottom: var(--list-edge-clear);
+  }
+
+  /* One glass layer from 72px above the add button to the viewport edge,
+     including the safe area. The button paints above it. The mask fade is
+     that 72px lead-in; the rest, beside and below the button, stays frosted.
+     Without backdrop-filter this is a plain fade into the page. */
   .page-frame__column--add:has([data-story-mode="list"])::after {
     content: "";
     position: absolute;
     z-index: 20;
     right: 0;
+    bottom: 0;
     left: 0;
-    height: calc(72px + min(var(--safe-bottom), 5rem));
+    height: calc(72px + 56px + 1rem + min(var(--safe-bottom), 5rem));
     pointer-events: none;
-    bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
     background: linear-gradient(to bottom, transparent, var(--background));
   }
 
@@ -334,8 +346,8 @@
       background: color-mix(in oklab, var(--background) 55%, transparent);
       -webkit-backdrop-filter: blur(18px) saturate(160%);
       backdrop-filter: blur(18px) saturate(160%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 58%);
-      mask-image: linear-gradient(to bottom, transparent, #000 58%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 72px);
+      mask-image: linear-gradient(to bottom, transparent, #000 72px);
     }
   }
 
@@ -358,7 +370,7 @@
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
-    padding-bottom: calc(72px + min(var(--safe-bottom), 5rem));
+    padding-bottom: var(--list-edge-clear);
   }
 
   .page-frame__column--add .month-view {
