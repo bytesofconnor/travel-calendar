@@ -48,7 +48,8 @@ import {
 } from "@/lib/trip-kind"
 import { formatTripDateRange } from "@/lib/format-dates"
 import { goIdsForDay, openIdeas, plansWithoutNotes, type IdeaRecord } from "@/lib/ideas"
-import { defaultPlanDate, guessPlanType, tripPlaceHint } from "@/lib/plan-form"
+import { composerDate, defaultPlanDate, guessPlanType, tripPlaceHint } from "@/lib/plan-form"
+import { readDayInView } from "@/lib/day-in-view"
 import type { PlanType } from "@/lib/plan-types"
 import { filterItems, writeWho } from "@/lib/person-filter"
 import { addedPlanMessage, firstName, travelerLabel } from "@/lib/travelers"
@@ -74,6 +75,7 @@ import { MustHaveLink, MustHaveSheet } from "./pack-sheet"
 import { packLeft } from "@/lib/packing"
 import { TripHome } from "./trip-home"
 import { TripMonthView } from "./trip-month-view"
+import { DaySheet } from "./day-sheet"
 import { TripListBody, type DayLand } from "./trip-list-body"
 import { TripsSheet } from "./trips-sheet"
 
@@ -250,6 +252,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [storyMode, setStoryMode] = useState<"list" | "month">("list")
   const [storyModeReady, setStoryModeReady] = useState(false)
   const [land, setLand] = useState<DayLand | null>(null)
+  const [daySheet, setDaySheet] = useState<{ date: string; planId: string | null } | null>(null)
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [peek, setPeek] = useState<"must" | null>(null)
   const [tripsOpen, setTripsOpen] = useState(false)
@@ -825,13 +828,15 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }
 
   function openCapture(kind?: CaptureKind, date?: string, text?: string) {
-    const baseDate = defaultPlanDate({
-      tapped: date,
-      tripStart: trip?.startDate,
-      tripEnd: trip?.endDate,
-      plans: datedItems,
-      today,
-    })
+    const explicit = date?.trim()
+    const baseDate = explicit
+      ? explicit
+      : composerDate({
+          selected: daySheet?.date,
+          visible: readDayInView(),
+          tripStart: trip?.startDate,
+          today,
+        })
     const typed = kind ?? (text?.trim() ? guessPlanType(text) : null)
     setPlacingIdea(null)
     setEditItem(null)
@@ -1359,11 +1364,8 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
             today={today}
             onEditItem={openEditItem}
             onAddItem={(date) => openCapture(undefined, date)}
-            onOpenDate={(date, itemId) => {
-              setPreserveScroll(true)
-              setLand({ date, itemId: itemId ?? null })
-              setStoryMode("list")
-            }}
+            selectedDate={daySheet?.date ?? null}
+            onSelectDate={(date, planId) => setDaySheet({ date, planId: planId ?? null })}
             weather={weather}
           />
         ) : (
@@ -1454,6 +1456,24 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
           setCreateJoinMode("join")
           setShowCreateJoin(true)
         }}
+      />
+
+      <DaySheet
+        open={daySheet !== null}
+        date={daySheet?.date ?? trip.startDate}
+        planId={daySheet?.planId}
+        items={visibleItems}
+        tripStart={trip.startDate}
+        tripEnd={trip.endDate}
+        members={members}
+        mustHaves={packingItems}
+        weather={weather}
+        onOpenChange={(open) => {
+          if (!open) setDaySheet(null)
+        }}
+        onSelectDate={(date) => setDaySheet({ date, planId: null })}
+        onOpenPlan={openEditItem}
+        onAdd={(date) => openCapture(undefined, date)}
       />
 
       <ItemDialog

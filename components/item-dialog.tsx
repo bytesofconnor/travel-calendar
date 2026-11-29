@@ -102,7 +102,7 @@ export function ItemDialog({
   useLayoutEffect(() => {
     if (!open) return
     const current = document.activeElement
-    if (current instanceof HTMLElement && !current.closest("[data-slot=dialog-content]")) {
+    if (current instanceof HTMLElement && !current.closest("[data-plan-dialog]")) {
       returnFocus.current = current
     }
   }, [open])
@@ -216,6 +216,7 @@ export function ItemDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        data-plan-dialog=""
         className="plan-sheet top-auto right-0 bottom-0 left-0 flex min-h-0 w-full min-w-0 max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-t-xl border-border bg-card p-0 sm:rounded-xl"
         onCloseAutoFocus={(event) => {
           const target = returnFocus.current
