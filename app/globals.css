@@ -326,9 +326,9 @@
   }
 
   /* One glass layer from 72px above the add button to the viewport edge,
-     including the safe area. The button paints above it. The mask fade is
-     that 72px lead-in; the rest, beside and below the button, stays frosted.
-     Without backdrop-filter this is a plain fade into the page. */
+     including the safe area. The button paints above it. The fill stays
+     light and the mask never goes fully opaque, so a card beside the
+     button still reads. Without backdrop-filter this is a plain fade. */
   .page-frame__column--add:has([data-story-mode="list"])::after {
     content: "";
     position: absolute;
@@ -343,11 +343,11 @@
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .page-frame__column--add:has([data-story-mode="list"])::after {
-      background: color-mix(in oklab, var(--background) 55%, transparent);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 72px);
-      mask-image: linear-gradient(to bottom, transparent, #000 72px);
+      background: color-mix(in oklab, var(--background) 28%, transparent);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+      backdrop-filter: blur(10px) saturate(140%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.45) 36%, rgb(0 0 0 / 0.82) 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.45) 36%, rgb(0 0 0 / 0.82) 100%);
     }
   }
 
@@ -905,6 +905,49 @@
 
     .trip-list[data-pane] .trip-list__rail {
       order: 2;
+    }
+  }
+
+  .story-lead {
+    padding-top: 0.5rem;
+  }
+
+  .day-header {
+    padding-top: 1.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .day-section {
+    padding-bottom: 0.25rem;
+  }
+
+  /* Phone rhythm: 8px between the chrome rows, 12px on each side of the
+     divider, 16px from a night card or a plan card to the next day label.
+     The first plan stays as high as that scale allows. */
+  @media (max-width: 767px) {
+    .trip-list {
+      gap: 0;
+      padding-top: var(--layout-space-sm);
+    }
+
+    .trip-list__rail {
+      margin-top: 1rem;
+    }
+
+    .story-lead {
+      padding-top: 0;
+    }
+
+    .trip-nights__track {
+      padding: 0;
+    }
+
+    .day-header {
+      padding-top: 1rem;
+    }
+
+    .day-section {
+      padding-bottom: 0;
     }
   }
 
@@ -1977,6 +2020,13 @@
       order: 1;
     }
 
+    .story-chrome {
+      row-gap: var(--layout-space-xs);
+      column-gap: var(--layout-space-xs);
+      padding-top: 0;
+      padding-bottom: var(--layout-space-sm);
+    }
+
     .story-chrome > .story-chrome__travelers {
       order: 3;
       flex-wrap: nowrap;
@@ -2038,11 +2088,6 @@
         padding-inline: 0;
         letter-spacing: -0.02em;
       }
-    }
-
-    .story-chrome {
-      gap: 0;
-      padding-block: 0;
     }
 
     .story-segment.mara-segment {
