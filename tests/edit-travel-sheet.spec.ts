@@ -99,10 +99,10 @@ test("edit travel and edit stay fit a phone", async ({ page }) => {
   expect(overnight.bodyScrollW).toBeLessThanOrEqual(overnight.bodyClientW)
 })
 
-test("the list scrolls under a glass edge", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+test("the list scrolls under a glass edge", async ({ page, browserName }) => {
   await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
+
   const read = () =>
     page.evaluate(() => {
       const column = document.querySelector(".page-frame__column--add")
@@ -111,15 +111,40 @@ test("the list scrolls under a glass edge", async ({ page }) => {
       if (!(column instanceof HTMLElement) || !(scroller instanceof HTMLElement) || !(button instanceof HTMLElement)) {
         return null
       }
-      scroller.scrollTop = scroller.scrollHeight
       const glass = getComputedStyle(column, "::after")
-      const buttonRect = button.getBoundingClientRect()
+      const columnRect = column.getBoundingClientRect()
       const scrollerRect = scroller.getBoundingClientRect()
+      const buttonRect = button.getBoundingClientRect()
       const height = Number.parseFloat(glass.height)
-      const home = scroller.querySelector(".trip-home")
+      const glassBottomInset = Number.parseFloat(glass.bottom)
+      const glassTop = columnRect.bottom - glassBottomInset - height
+      const glassBottomEdge = columnRect.bottom - glassBottomInset
+      const cards = [...scroller.querySelectorAll(".plan-card")]
+      let cardInBand = false
+      const maxScroll = scroller.scrollHeight - scroller.clientHeight
+      const saved = scroller.scrollTop
+      for (let top = 0; top <= maxScroll; top += 24) {
+        scroller.scrollTop = top
+        for (const card of cards) {
+          const rect = card.getBoundingClientRect()
+          const visibleTop = Math.max(rect.top, scrollerRect.top)
+          const visibleBottom = Math.min(rect.bottom, scrollerRect.bottom)
+          const inBand =
+            visibleBottom > buttonRect.top + 8 &&
+            visibleTop < glassBottomEdge - 4 &&
+            rect.left < buttonRect.left - 8
+          if (inBand) {
+            cardInBand = true
+            break
+          }
+        }
+        if (cardInBand) break
+      }
+      scroller.scrollTop = maxScroll
+      const last = cards.at(-1)?.getBoundingClientRect()
       const filter = `${glass.backdropFilter} ${glass.getPropertyValue("-webkit-backdrop-filter")}`
       const mask = `${glass.maskImage} ${glass.getPropertyValue("-webkit-mask-image")}`
-      return {
+      const laid = {
         content: glass.content,
         events: glass.pointerEvents,
         height,
@@ -127,35 +152,117 @@ test("the list scrolls under a glass edge", async ({ page }) => {
         mask,
         background: glass.backgroundColor,
         image: glass.backgroundImage,
-        lastCardBottom: home?.getBoundingClientRect().bottom ?? 0,
+        paper: getComputedStyle(document.documentElement).getPropertyValue("--background").trim(),
+        lastCardBottom: last?.bottom ?? 0,
+        lastCardTop: last?.top ?? 0,
         buttonTop: buttonRect.top,
-        glassTop: scrollerRect.bottom - height,
         buttonZ: getComputedStyle(button).zIndex,
         glassZ: glass.zIndex,
+        glassTop,
+        glassBottomEdge,
+        columnBottom: columnRect.bottom,
+        columnWidth: columnRect.width,
+        glassLeft: glass.left,
+        glassRight: glass.right,
+        scrollerBottom: scrollerRect.bottom,
+        cardInBand,
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        scrollerOverflow: scroller.scrollWidth - scroller.clientWidth,
       }
+      scroller.scrollTop = saved
+      return laid
     })
-  const laid = await read()
-  expect(laid).not.toBeNull()
-  expect(laid?.content).not.toBe("none")
-  expect(laid?.events).toBe("none")
-  expect(laid?.height ?? 0).toBeGreaterThanOrEqual(72)
-  expect(laid?.height ?? 0).toBeLessThanOrEqual(72 + 80)
-  expect(laid?.filter ?? "").toMatch(/blur\(18px\)/)
-  expect(laid?.filter ?? "").toMatch(/saturate\((1\.6|160%)\)/)
-  expect(laid?.mask ?? "").toContain("gradient")
-  expect(laid?.image).toBe("none")
-  expect(laid?.background ?? "").toMatch(/0\.[2-7]/)
-  expect(laid?.lastCardBottom ?? 0).toBeGreaterThan(120)
-  expect(laid?.lastCardBottom ?? 9999).toBeLessThanOrEqual((laid?.glassTop ?? 0) + 1)
-  expect(laid?.lastCardBottom ?? 9999).toBeLessThanOrEqual((laid?.buttonTop ?? 0) + 1)
-  expect(Number(laid?.buttonZ)).toBeGreaterThan(Number(laid?.glassZ))
 
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    const laid = await read()
+    expect(laid, `${width}`).not.toBeNull()
+    expect(laid?.content, `${width}`).not.toBe("none")
+    expect(laid?.events, `${width}`).toBe("none")
+    expect(laid?.height ?? 0, `${width}`).toBeGreaterThanOrEqual(72 + 56)
+    expect(laid?.height ?? 0, `${width}`).toBeLessThanOrEqual(72 + 56 + 16 + 80)
+    expect(laid?.filter ?? "", `${width}`).toMatch(/blur\(18px\)/)
+    expect(laid?.filter ?? "", `${width}`).toMatch(/saturate\((1\.6|160%)\)/)
+    expect(laid?.mask ?? "", `${width}`).toContain("gradient")
+    expect(laid?.image, `${width}`).toBe("none")
+    expect(laid?.background ?? "", `${width}`).toMatch(/0\.[2-7]/)
+    expect(laid?.glassLeft, `${width}`).toBe("0px")
+    expect(laid?.glassRight, `${width}`).toBe("0px")
+    expect(laid?.glassBottomEdge ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
+    expect(laid?.glassTop ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) - 48)
+    expect(laid?.scrollerBottom ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
+    expect(laid?.cardInBand, `${width}`).toBe(true)
+    expect(laid?.lastCardTop ?? 0, `${width}`).toBeGreaterThan(0)
+    expect(laid?.lastCardBottom ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) + 1)
+    expect(Number(laid?.buttonZ), `${width}`).toBeGreaterThan(Number(laid?.glassZ))
+    expect(laid?.pageOverflow ?? 1, `${width}`).toBeLessThanOrEqual(0)
+    expect(laid?.scrollerOverflow ?? 1, `${width}`).toBeLessThanOrEqual(1)
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const light = await read()
   await page.evaluate(() => document.documentElement.classList.add("dark"))
   const dark = await read()
-  expect(dark?.background).not.toBe(laid?.background)
+  expect(dark?.background).not.toBe(light?.background)
+  expect(dark?.paper).not.toBe(light?.paper)
   expect(dark?.filter ?? "").toMatch(/blur\(18px\)/)
 
+  const themes = ["golden-hour", "dusk-rose", "coastal-infra", "sage-coast"] as const
+  const papers = new Set<string>([light?.paper ?? ""])
+  for (const theme of themes) {
+    await page.evaluate((name) => {
+      document.documentElement.dataset.theme = name
+    }, theme)
+    const themed = await read()
+    expect(themed?.filter ?? "", theme).toMatch(/blur\(18px\)/)
+    expect(themed?.background ?? "", theme).toMatch(/0\.[2-7]/)
+    papers.add(themed?.paper ?? "")
+  }
+  expect(papers.size).toBe(5)
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.theme
+    document.documentElement.classList.remove("dark")
+  })
+
+  if (browserName === "chromium") {
+    const client = await page.context().newCDPSession(page)
+    await client.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+    })
+    const reduced = await page.evaluate(() => {
+      const glass = getComputedStyle(document.querySelector(".page-frame__column--add")!, "::after")
+      return {
+        filter: `${glass.backdropFilter} ${glass.getPropertyValue("-webkit-backdrop-filter")}`,
+        image: glass.backgroundImage,
+        mask: `${glass.maskImage} ${glass.getPropertyValue("-webkit-mask-image")}`,
+        content: glass.content,
+      }
+    })
+    expect(reduced.content).not.toBe("none")
+    expect(reduced.filter).not.toMatch(/blur/)
+    expect(reduced.image).toContain("gradient")
+    expect(reduced.mask).not.toContain("gradient")
+    await client.send("Emulation.setEmulatedMedia", { features: [] })
+  }
+
+  await page.goto("/review?screen=month", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
+  const month = await page.evaluate(() => {
+    const column = document.querySelector(".page-frame__column--add")
+    const scroller = document.querySelector("[data-trip-scroll]")
+    if (!(column instanceof HTMLElement) || !(scroller instanceof HTMLElement)) return null
+    const glass = getComputedStyle(column, "::after")
+    return {
+      content: glass.content,
+      marginBottom: getComputedStyle(scroller).marginBottom,
+    }
+  })
+  expect(month?.content).toBe("none")
+  expect(Number.parseFloat(month?.marginBottom ?? "0")).toBeGreaterThan(56)
+
   await page.emulateMedia({ forcedColors: "active" })
+  await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   const forced = await page.evaluate(() => getComputedStyle(document.querySelector(".page-frame__column--add")!, "::after").content)
   expect(forced).toBe("none")
 })
