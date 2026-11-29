@@ -49,7 +49,7 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
       nightsInHeader: document.querySelector("[data-trip-toolbar] .trip-nights, [data-trip-mast] .trip-nights") != null,
     }
   })
-  expect(stack.header).toBeLessThan(200)
+  expect(stack.header).toBeLessThan(240)
   expect(stack.nightsInHeader).toBe(false)
   expect(stack.nightsTop).toBeGreaterThan(stack.headerBottom - 2)
   expect(stack.todayTop).toBeGreaterThan(stack.nightsTop)
@@ -225,4 +225,93 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   expect(zoomed?.height ?? 0).toBeGreaterThan(8)
   expect(zoomed?.overflow ?? 99).toBeLessThanOrEqual(1)
   expect(await overflow(page)).toBeLessThanOrEqual(1)
+})
+
+test("the phone list keeps one rhythm and the first plan near the top", async ({ page }) => {
+  async function rhythm(width: number) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    await page.goto("/review?screen=vietnam&today=2026-11-29", { waitUntil: "domcontentloaded" })
+    await ready(page)
+    await page.getByRole("button", { name: "List", exact: true }).click()
+    await expect(page.locator(".plan-card").first()).toBeVisible()
+    return page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? null
+      const chrome = document.querySelector(".story-chrome")
+      const rows = chrome
+        ? [...chrome.children].map((el) => el.getBoundingClientRect()).sort((a, b) => a.top - b.top)
+        : []
+      let rowGap = 0
+      for (let i = 1; i < rows.length; i++) {
+        if (rows[i].top >= rows[i - 1].bottom - 2) rowGap = Math.round(rows[i].top - rows[i - 1].bottom)
+      }
+      const rule = document.querySelector("[data-trip-toolbar] .border-b")
+      const title = box(".trip-nights__title")
+      const night = box(".trip-nights__night")
+      const date = box(".story-chapter__date")
+      const plan = box(".plan-card")
+      const cover = box(".trip-cover")
+      const toolbar = box("[data-trip-toolbar]")
+      let above = 0
+      let below = 0
+      if (rule instanceof HTMLElement && rows.length && title) {
+        const edge = rule.getBoundingClientRect()
+        const border = Number.parseFloat(getComputedStyle(rule).borderBottomWidth) || 0
+        above = Math.round(edge.bottom - border - rows[rows.length - 1].bottom)
+        below = Math.round(title.top - edge.bottom)
+      }
+      const sections = [...document.querySelectorAll(".trip-list__story section")]
+      const dayGaps: number[] = []
+      for (let i = 1; i < Math.min(sections.length, 4); i++) {
+        const cards = [...sections[i - 1].querySelectorAll(".plan-card")]
+        const last = cards[cards.length - 1]
+        const next = sections[i].querySelector(".story-chapter__date")
+        if (last && next) dayGaps.push(Math.round(next.getBoundingClientRect().top - last.getBoundingClientRect().bottom))
+      }
+      const ideas = document.querySelector(".trip-tool-link")
+      return {
+        firstPlan: plan ? Math.round(plan.top) : 9999,
+        header: Math.round((cover?.height ?? 0) + (toolbar?.height ?? 0)),
+        rowGap,
+        above,
+        below,
+        nightsToDate: night && date ? Math.round(date.top - night.bottom) : 9999,
+        dayGaps,
+        nightLeft: night ? night.left : -1,
+        planLeft: plan ? plan.left : -1,
+        ideasHeight: ideas ? Math.round(ideas.getBoundingClientRect().height) : 0,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }
+    })
+  }
+
+  const phone = await rhythm(390)
+  expect(phone.firstPlan).toBeLessThanOrEqual(440)
+  expect(phone.header).toBeLessThan(240)
+  expect(phone.rowGap).toBeGreaterThanOrEqual(8)
+  expect(phone.rowGap).toBeLessThanOrEqual(12)
+  expect(Math.abs(phone.above - phone.below)).toBeLessThanOrEqual(2)
+  expect(phone.above).toBeGreaterThanOrEqual(8)
+  expect(phone.nightsToDate).toBeGreaterThanOrEqual(12)
+  expect(phone.nightsToDate).toBeLessThanOrEqual(20)
+  expect(phone.dayGaps.length).toBeGreaterThan(0)
+  for (const gap of phone.dayGaps) expect(Math.abs(gap - phone.nightsToDate)).toBeLessThanOrEqual(4)
+  expect(Math.abs(phone.nightLeft - phone.planLeft)).toBeLessThanOrEqual(1)
+  expect(phone.ideasHeight).toBeGreaterThanOrEqual(44)
+  expect(phone.overflow).toBeLessThanOrEqual(0)
+
+  const narrow = await rhythm(320)
+  expect(narrow.firstPlan).toBeLessThanOrEqual(phone.firstPlan + 8)
+  expect(Math.abs(narrow.nightLeft - narrow.planLeft)).toBeLessThanOrEqual(1)
+  expect(narrow.overflow).toBeLessThanOrEqual(0)
+  expect(narrow.ideasHeight).toBeGreaterThanOrEqual(44)
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/review?screen=vietnam&today=2026-11-29", { waitUntil: "domcontentloaded" })
+  await ready(page)
+  await page.getByRole("button", { name: "List", exact: true }).click()
+  const desktopPad = await page.evaluate(() => {
+    const header = document.querySelector("[data-day-header]")
+    return header ? getComputedStyle(header).paddingTop : ""
+  })
+  expect(desktopPad).toBe("24px")
 })

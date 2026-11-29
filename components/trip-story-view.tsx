@@ -329,7 +329,7 @@ export function TripStoryView({
 
   return (
     <div className={cn("flex min-h-full flex-col", className)}>
-      <div className="pt-2">
+      <div className="story-lead">
         {onShowToday ? <TodaySwitch label="Today" onClick={onShowToday} /> : null}
         <LiveWhisper items={items} currentUserId={currentUserId} />
       </div>
@@ -341,10 +341,10 @@ export function TripStoryView({
         return (
           <section
             key={chapter.date}
-            className="pb-1"
+            className="day-section"
             aria-labelledby={`chapter-date-${chapter.date} chapter-${chapter.date}`}
           >
-            <header className="pb-3 pt-6" data-day-header={chapter.date}>
+            <header className="day-header" data-day-header={chapter.date}>
               <p id={`chapter-date-${chapter.date}`} className="story-chapter__date">
                 {formatChapterDate(chapter.date)}
               </p>

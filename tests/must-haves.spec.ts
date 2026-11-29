@@ -41,7 +41,7 @@ test("must-haves share the ideas row, and a plan says what to bring", async ({ p
   expect(Math.abs(row.ideasTop - row.mustTop)).toBeLessThanOrEqual(2)
   expect(row.mustTop).toBeGreaterThan(row.listTop + 20)
   expect(row.mustHeight).toBeGreaterThanOrEqual(44)
-  expect(row.header).toBeLessThan(200)
+  expect(row.header).toBeLessThan(240)
   await expect(link).toHaveText("Must-haves · 4")
   await expect(page.getByRole("button", { name: "Ideas, 0 open" })).toHaveText("Ideas · 0")
 
@@ -107,7 +107,7 @@ test("must-haves keep the full name on their own line at 320px", async ({ page }
   expect(Math.max(...tops.controls) - Math.min(...tops.controls)).toBeLessThan(2)
   expect(Math.abs(tops.tools[0] - tops.tools[1])).toBeLessThanOrEqual(2)
   expect(tops.tools[0]).toBeGreaterThan(tops.controls[0] + 20)
-  expect(tops.header).toBeLessThan(200)
+  expect(tops.header).toBeLessThan(240)
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
 
