@@ -99,7 +99,7 @@ test("today respects the person filter", async ({ page }) => {
   await expect(today.getByRole("button", { name: /Activity: Time Out Market/ })).toBeVisible()
   await expect(today.locator(".plan-when__tag", { hasText: "All day" })).toBeVisible()
   await page.getByRole("button", { name: "Mom, show their plans" }).click()
-  await expect(page.getByText("Showing Mom's plans")).toBeVisible()
+  await expect(page.getByText("Mom's plans ·")).toBeVisible()
   await expect(today.getByRole("button", { name: /Activity: Time Out Market/ })).toHaveCount(0)
   await expect(today.getByRole("button", { name: /Stay: Alfama apartment/ })).toBeVisible()
   await expect(today.getByText(/Sleep here tonight · Alfama, Lisbon · Alfama apartment/)).toBeVisible()

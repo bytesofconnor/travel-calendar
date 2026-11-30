@@ -10,15 +10,12 @@ export function PersonFilter({
   onClear: () => void
 }) {
   return (
-    <div className="person-filter" data-person-filter="" aria-live="polite">
+    <div className="person-filter" data-person-filter="" role="status">
       <p className="person-filter__line">
-        <span className="person-filter__who">Showing {name}&apos;s plans</span>
-        <span className="person-filter__count">
-          {count} of {total}
-        </span>
+        {name}&apos;s plans · {count} of {total}
       </p>
       <button type="button" className="person-filter__clear" onClick={onClear}>
-        Clear filter
+        Show everyone
       </button>
     </div>
   )
