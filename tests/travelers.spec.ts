@@ -24,8 +24,8 @@ test("header labels fit 1, 2, 3, and 5 travelers", async ({ page }) => {
       party: 5,
       label: "you + 4 others",
       name: "5 travelers: you, Caitlin, Alex, Sam, Jordan. you + 4 others",
-      faces: 4,
-      extra: "+1",
+      faces: 5,
+      extra: null,
     },
   ] as const
 
@@ -34,11 +34,19 @@ test("header labels fit 1, 2, 3, and 5 travelers", async ({ page }) => {
     await expect(stack).toHaveAccessibleName(item.name)
     await expect(stack).toContainText(item.label)
     const faces = page.locator("[data-travelers] [data-traveler-face]")
-    await expect(faces).toHaveCount(item.faces)
-    if (item.extra) {
-      await expect(page.locator("[data-travelers] [data-traveler-extra]")).toHaveText(item.extra)
+    const extra = page.locator("[data-travelers] [data-traveler-extra]")
+    const narrow = (page.viewportSize()?.width ?? 1280) < 360
+    if (item.party > 3 && narrow) {
+      const count = await faces.count()
+      expect(count).toBeGreaterThan(0)
+      expect(count).toBeLessThan(item.faces)
+      await expect(extra).toHaveText(`+${item.faces - count}`)
+    } else if (item.extra) {
+      await expect(faces).toHaveCount(item.faces)
+      await expect(extra).toHaveText(item.extra)
     } else {
-      await expect(page.locator("[data-travelers] [data-traveler-extra]")).toHaveCount(0)
+      await expect(faces).toHaveCount(item.faces)
+      await expect(extra).toHaveCount(0)
     }
     await expect(page.getByText(item.label).first()).toBeVisible()
   }

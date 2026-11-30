@@ -36,7 +36,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={pressed}
             onClick={() => onChange(option.value)}
-            className="mara-segment__btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="mara-segment__btn"
           >
             {option.label}
           </button>

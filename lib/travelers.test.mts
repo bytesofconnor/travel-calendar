@@ -28,11 +28,11 @@ test("the header label fits one person, a pair, three people, and a larger group
   assert.equal(travelerLabel(party(5), "you"), "you + 4 others")
 })
 
-test("the stack names everyone and keeps four faces", () => {
+test("the stack names everyone", () => {
   assert.equal(travelerAccessibleName(party(1), "you"), "1 traveler: you")
   assert.equal(travelerAccessibleName(party(5), "you"), "5 travelers: you, Caitlin, Alex, Sam, Jordan")
-  assert.equal(travelerFaces(party(5), "you").shown.length, 4)
-  assert.equal(travelerFaces(party(5), "you").extra, 1)
+  assert.equal(travelerFaces(party(5), "you").shown.length, 5)
+  assert.equal(travelerFaces(party(5), "you").extra, 0)
   assert.equal(travelerFaces(party(3), "you").extra, 0)
 })
 

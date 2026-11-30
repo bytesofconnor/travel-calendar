@@ -36,7 +36,6 @@ export function AudienceToggle({
       label="Whose plans"
       value={value}
       onChange={onChange}
-      className="audience-segment"
       options={[
         { value: "mine", label: "Mine" },
         { value: "everyone", label: "Everyone" },
@@ -54,15 +53,24 @@ export function OthersCount({ count, onShow }: { count: number; onShow: () => vo
   )
 }
 
-export function OtherFaces({ names }: { names: readonly string[] }) {
-  if (names.length === 0) return null
-  const shown = names.slice(0, 3)
-  const extra = names.length - shown.length
+export type FaceMark = {
+  name: string
+  hue?: number
+}
+
+export function OtherFaces({ people }: { people: readonly FaceMark[] }) {
+  if (people.length === 0) return null
+  const shown = people.slice(0, 3)
+  const extra = people.length - shown.length
   return (
     <span className="audience-faces" aria-hidden="true">
-      {shown.map((name, index) => (
-        <span key={`${name}-${index}`} className="audience-face">
-          {faceInitials(name)}
+      {shown.map((person, index) => (
+        <span
+          key={`${person.name}-${index}`}
+          className="audience-face"
+          data-hue={person.hue === undefined ? undefined : person.hue}
+        >
+          {faceInitials(person.name)}
         </span>
       ))}
       {extra > 0 ? <span className="audience-extra">+{extra}</span> : null}

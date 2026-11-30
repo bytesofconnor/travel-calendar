@@ -59,13 +59,8 @@ test("an overnight SFO to LIS flight spends the departure night in the air", () 
   const gapIds = home.gaps.map((gap) => gap.id)
   assert.equal(gapIds.includes("night:2027-04-02"), false)
   assert.equal(gapIds.includes("night:2027-04-03"), false)
-  assert.ok(gapIds.includes("arrival:flight_out"))
-  assert.ok(gapIds.includes("departure:flight_out"))
-  const arrival = home.gaps.find((gap) => gap.id === "arrival:flight_out")
-  assert.equal(arrival?.action.flow, "transport")
-  assert.equal(arrival?.action.startDate, "2027-04-03")
-  assert.equal(arrival?.action.location, "LIS")
-  assert.equal(arrival?.action.locationTo, "Lisbon")
+  assert.equal(home.gaps.some((gap) => gap.id.startsWith("arrival:") || gap.id.startsWith("departure:")), false)
+  assert.equal(home.gaps.some((gap) => /ride/i.test(gap.title)), false)
 })
 
 test("a train with no ride in the title still covers the airport", () => {
@@ -80,7 +75,7 @@ test("a train with no ride in the title still covers the airport", () => {
     locationTo: "SFO",
   }
   const home = ids([overnight, train, stay], { startDate: "2027-04-02", endDate: "2027-04-08" })
-  assert.equal(home.gaps.some((gap) => gap.id === "departure:flight_out"), false)
+  assert.equal(home.gaps.some((gap) => gap.id.startsWith("departure:") || gap.id.startsWith("arrival:")), false)
   assert.equal(home.upcoming.find((item) => item.id === "ride_sfo")?.mark, "Train")
   assert.equal(home.upcoming.find((item) => item.id === "ride_sfo")?.kind, "transport")
 })
@@ -152,14 +147,10 @@ test("a short connection does not ask for a ride at the layover airport", () => 
     ],
     { startDate: "2027-04-06", endDate: "2027-04-07" },
   )
-  const gapIds = home.gaps.map((gap) => gap.id)
-  assert.equal(gapIds.includes("arrival:to_cdg"), false)
-  assert.equal(gapIds.includes("departure:to_fco"), false)
-  assert.ok(gapIds.includes("departure:to_cdg"))
-  assert.ok(gapIds.includes("arrival:to_fco"))
+  assert.equal(home.gaps.some((gap) => gap.id.startsWith("arrival:") || gap.id.startsWith("departure:")), false)
 })
 
-test("a long layover still needs a ride off the airport and back", () => {
+test("a long layover does not ask for a ride", () => {
   const home = ids(
     [
       {
@@ -189,37 +180,8 @@ test("a long layover still needs a ride off the airport and back", () => {
     ],
     { startDate: "2027-04-06", endDate: "2027-04-07" },
   )
-  const gapIds = home.gaps.map((gap) => gap.id)
-  assert.ok(gapIds.includes("arrival:land_cdg"))
-  assert.ok(gapIds.includes("departure:leave_cdg"))
-})
-
-test("a ride just after midnight still covers a late arrival", () => {
-  const home = ids(
-    [
-      {
-        ...overnight,
-        endTime: "22:30",
-      },
-      {
-        id: "late_ride",
-        title: "Taxi",
-        startDate: "2027-04-04",
-        endDate: "2027-04-04",
-        location: "LIS",
-        locationTo: "Lisbon",
-        startTime: "00:20",
-        endTime: "01:00",
-        startTimeZone: "Europe/Lisbon",
-        endTimeZone: "Europe/Lisbon",
-      },
-    ],
-    { startDate: "2027-04-02", endDate: "2027-04-04" },
-  )
-  assert.equal(
-    home.gaps.some((gap) => gap.id === "arrival:flight_out"),
-    false,
-  )
+  assert.equal(home.gaps.some((gap) => /ride/i.test(gap.title)), false)
+  assert.equal(home.gaps.some((gap) => gap.kind === "uncovered-night"), true)
 })
 
 test("a multi-city trip flags the night between Lisbon and Paris", () => {
@@ -523,8 +485,7 @@ test("an untimed flight that lands the next day keeps that night in the air", ()
     { startDate: "2027-04-02", endDate: "2027-04-04" },
   )
   assert.equal(home.gaps.some((gap) => gap.id === "night:2027-04-02"), false)
-  assert.ok(home.gaps.some((gap) => gap.id === "arrival:untimed"))
-  assert.equal(home.gaps.find((gap) => gap.id === "departure:untimed")?.title, "No ride to SFO")
+  assert.equal(home.gaps.some((gap) => gap.id.startsWith("arrival:") || gap.id.startsWith("departure:")), false)
 })
 
 test("a trip with no plans is not covered, and a backwards range is not covered", () => {

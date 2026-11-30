@@ -58,6 +58,7 @@ export function PairTripScreen({ roomId, member }: { roomId: string; member: "ow
   const [editItem, setEditItem] = useState<TripItem | null>(null)
   const [initialInput, setInitialInput] = useState<Partial<TripItemInput> | null>(null)
   const [initialType, setInitialType] = useState<PlanType | null>(null)
+  const [planView, setPlanView] = useState<"detail" | "edit">("edit")
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
@@ -119,6 +120,7 @@ export function PairTripScreen({ roomId, member }: { roomId: string; member: "ow
   function openCapture(kind?: CaptureKind, text?: string) {
     const baseDate = trip.startDate
     const typed = kind ?? (text?.trim() ? guessPlanType(text) : null)
+    setPlanView("edit")
     setEditItem(null)
     setInitialType(typed)
     setInitialInput({
@@ -204,6 +206,7 @@ export function PairTripScreen({ roomId, member }: { roomId: string; member: "ow
             tripStart={view.trip.startDate}
             tripEnd={view.trip.endDate}
             onEditItem={(item) => {
+              setPlanView("detail")
               setEditItem(item)
               setInitialInput(null)
               setInitialType(null)
@@ -244,6 +247,7 @@ export function PairTripScreen({ roomId, member }: { roomId: string; member: "ow
         editItem={editItem}
         initialInput={initialInput}
         initialType={initialType}
+        initialView={planView}
         placeHint="Lisbon"
         currentUserName={member === "owner" ? "Avery" : "Blair"}
         isSaving={isSaving}

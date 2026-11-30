@@ -37,13 +37,7 @@ export type GapAction = {
   itemId?: string
 }
 
-export type GapKind =
-  | "uncovered-night"
-  | "missing-arrival-transport"
-  | "missing-departure-transport"
-  | "conflict"
-  | "empty-day"
-  | "stay-flight-mismatch"
+export type GapKind = "uncovered-night" | "conflict" | "empty-day" | "stay-flight-mismatch"
 
 export type TripGap = {
   id: string
@@ -65,7 +59,7 @@ export type UpcomingItem = {
   startDate: string
   location: string
   locationTo?: string
-  faces?: readonly string[]
+  faces?: readonly { name: string; hue?: number }[]
 }
 
 export type TripHomeModel = {
@@ -83,7 +77,6 @@ export function isGapId(value: string): boolean {
 }
 const HOUR = 3_600_000
 const CONNECTION = 8 * HOUR
-const RIDE_WINDOW = 6 * HOUR
 const OVERLAP = 15 * 60_000
 
 const CITIES: Record<string, { label: string; names: string[] }> = {
@@ -528,23 +521,6 @@ function dayTouched(span: Span, day: string): boolean {
   return span.startDate <= day && day <= span.endDate
 }
 
-function rideMatches(transport: Span, airport: string, direction: "from" | "to", whenCivil: string, whenInstant: number): boolean {
-  const directional = Boolean(transport.locationTo)
-  const fromOk = airportsMatch(transport.origin, airport)
-  const toOk = airportsMatch(transport.destination, airport)
-  const directionOk = direction === "from" ? fromOk : directional ? toOk : false
-  if (!directionOk) return false
-  if (transport.departCivil === whenCivil || transport.arriveCivil === whenCivil) return true
-  if (!transport.timed) return false
-  return Math.abs(transport.startInstant - whenInstant) <= RIDE_WINDOW
-}
-
-function placeRideMatches(transport: Span, airport: string, whenCivil: string): boolean {
-  if (transport.locationTo) return false
-  if (!airportsMatch(transport.origin, airport)) return false
-  return transport.departCivil === whenCivil || transport.startDate === whenCivil
-}
-
 function countdownFor(start: number, now: number, zone: string): string {
   const delta = start - now
   if (delta <= 0) return "Now"
@@ -605,7 +581,6 @@ export function buildTripHome(input: {
   const tripNights = validRange ? nightsOf(input.trip.startDate, input.trip.endDate) : []
   const flights = spans.filter((span) => span.role === "flight")
   const stays = spans.filter((span) => span.role === "stay")
-  const transports = spans.filter((span) => span.role === "transport")
   const journeys = buildJourneys(flights)
   const nights = nightMap(tripNights, journeys)
   const gaps: TripGap[] = []
@@ -620,71 +595,6 @@ export function buildTripHome(input: {
       holes.push({ night, where, location: where })
     }
     gaps.push(...collapseNightGaps(holes))
-
-    for (const journey of journeys) {
-      const arrivalAirport = journey.arrive.destination
-      const departureAirport = journey.depart.origin
-      const arrivalClaims = transports.some(
-        (transport) =>
-          rideMatches(transport, arrivalAirport, "from", journey.arrive.arriveCivil, journey.arrive.endInstant) ||
-          (placeRideMatches(transport, arrivalAirport, journey.arrive.arriveCivil) &&
-            !journeys.some(
-              (other) =>
-                other !== journey &&
-                other.depart.departCivil === journey.arrive.arriveCivil &&
-                airportsMatch(other.depart.origin, arrivalAirport),
-            )),
-      )
-      if (!arrivalClaims) {
-        const code = journey.arrive.destinationCode ?? arrivalAirport
-        const city = cityOf(arrivalAirport)?.label ?? ""
-        gaps.push({
-          id: gapId(`arrival:${journey.arrive.id}`),
-          kind: "missing-arrival-transport",
-          title: `No ride from ${code}`,
-          detail: `${journey.arrive.title} lands ${prettyDate(journey.arrive.arriveCivil)} and nothing gets you from the airport.`,
-          action: actionOf({
-            flow: "transport",
-            label: "Add ride",
-            title: `Ride from ${code}`,
-            startDate: journey.arrive.arriveCivil,
-            endDate: journey.arrive.arriveCivil,
-            location: code,
-            locationTo: city && city !== code ? city : undefined,
-          }),
-        })
-      }
-      const departureClaims = transports.some(
-        (transport) =>
-          rideMatches(transport, departureAirport, "to", journey.depart.departCivil, journey.depart.startInstant) ||
-          (placeRideMatches(transport, departureAirport, journey.depart.departCivil) &&
-            !journeys.some(
-              (other) =>
-                other !== journey &&
-                other.arrive.arriveCivil === journey.depart.departCivil &&
-                airportsMatch(other.arrive.destination, departureAirport),
-            )),
-      )
-      if (!departureClaims) {
-        const code = journey.depart.originCode ?? departureAirport
-        const city = cityOf(departureAirport)?.label ?? ""
-        gaps.push({
-          id: gapId(`departure:${journey.depart.id}`),
-          kind: "missing-departure-transport",
-          title: `No ride to ${code}`,
-          detail: `${journey.depart.title} leaves ${prettyDate(journey.depart.departCivil)} and nothing gets you to the airport.`,
-          action: actionOf({
-            flow: "transport",
-            label: "Add ride",
-            title: `Ride to ${code}`,
-            startDate: journey.depart.departCivil,
-            endDate: journey.depart.departCivil,
-            location: city && city !== code ? city : "",
-            locationTo: code,
-          }),
-        })
-      }
-    }
 
     for (let index = 0; index < stays.length; index += 1) {
       for (let other = index + 1; other < stays.length; other += 1) {
@@ -830,11 +740,9 @@ export function buildTripHome(input: {
 
   const rank: Record<GapKind, number> = {
     "uncovered-night": 1,
-    "missing-arrival-transport": 2,
-    "missing-departure-transport": 3,
-    conflict: 4,
-    "stay-flight-mismatch": 5,
-    "empty-day": 6,
+    conflict: 2,
+    "stay-flight-mismatch": 3,
+    "empty-day": 4,
   }
   gaps.sort((a, b) => rank[a.kind] - rank[b.kind] || a.id.localeCompare(b.id))
 

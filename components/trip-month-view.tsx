@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 
-import { OtherFaces } from "@/components/audience-toggle"
+import { OtherFaces, type FaceMark } from "@/components/audience-toggle"
 import type { AttendeeMember } from "@/components/attendee-faces"
 import { whoLine } from "@/components/attendee-faces"
 import { PlanWhen } from "@/components/plan-when"
@@ -11,6 +11,7 @@ import { includesViewer } from "@/lib/audience"
 import type { TripItem } from "@/lib/kanban-store"
 import { itemsOnDay, phonePlanLabel, stayBarsForWeek, tripEdges, type MonthDayCell } from "@/lib/month-layout"
 import { describePlanWhen } from "@/lib/plan-when"
+import { hueFor } from "@/lib/person-hue"
 import { inferPlanKind, shownLabel, shownMode, type PlanKind } from "@/lib/trip-kind"
 import { TravelMark } from "@/components/travel-mark"
 import { cn } from "@/lib/utils"
@@ -268,12 +269,12 @@ export function TripMonthView({
   function peopleOn(item: TripItem) {
     return forOthers(item) ? whoLine(item.attendeeIds, members) : ""
   }
-  function namesFor(item: TripItem | undefined) {
+  function namesFor(item: TripItem | undefined): FaceMark[] {
     if (!item || !forOthers(item)) return []
     const attendance = resolveAttendance(item.attendeeIds, memberIds)
     return attendance.includedIds.flatMap((id) => {
       const member = members.find((entry) => entry.userId === id)
-      return member ? [member.displayName] : []
+      return member ? [{ name: member.displayName, hue: hueFor(member.userId, members) }] : []
     })
   }
   function phrase(item: TripItem) {
@@ -518,7 +519,7 @@ export function TripMonthView({
                           style={{ gridColumn: `${bar.start + 1} / ${bar.end + 2}`, gridRow: bar.lane + 1 }}
                         >
                           {bar.continuesBefore ? null : <span className="month-bar__kind">Stay</span>}
-                          <OtherFaces names={namesFor(items.find((item) => item.id === bar.id))} />
+                          <OtherFaces people={namesFor(items.find((item) => item.id === bar.id))} />
                           <span className="month-bar__title">{bar.title}</span>
                         </span>
                       ))}
@@ -550,7 +551,7 @@ export function TripMonthView({
                                 data-plan={item.id}
                                 data-for={forOthers(item) ? "others" : undefined}
                               >
-                                <OtherFaces names={namesFor(item)} />
+                                <OtherFaces people={namesFor(item)} />
                                 <span className="month-chip__dot" />
                                 <span className="month-chip__kind"><KindMark item={item} /></span>
                                 <span className="month-chip__title">{item.title}</span>
@@ -613,7 +614,7 @@ function MonthAgenda({
   weather?: DayWeatherState
   onEditItem: (item: TripItem) => void
   onAddItem: (date: string) => void
-  othersNames: (item: TripItem) => string[]
+  othersNames: (item: TripItem) => FaceMark[]
 }) {
   const weeks = Array.from({ length: 6 }, (_, week) => days.slice(week * 7, week * 7 + 7))
   return (
@@ -644,7 +645,8 @@ function MonthAgenda({
                         const kind: PlanKind = inferPlanKind(item)
                         const described = describePlanWhen(item, day.iso, dayItems)
                         const label = shownLabel(item)
-                        const people = othersNames(item)
+                        const faces = othersNames(item)
+                        const people = faces.map((face) => face.name)
                         const named = planAccessibleName(label, item.title, described)
                         return (
                           <li key={item.id}>
@@ -656,7 +658,7 @@ function MonthAgenda({
                               aria-label={people.length > 0 ? `${named}. ${people.join(", ")}. Not you` : named}
                               onClick={() => onEditItem(item)}
                             >
-                              <OtherFaces names={people} />
+                              <OtherFaces people={faces} />
                               <span className="month-agenda__kind"><KindMark item={item} /></span>
                               {word}
                               <span className="month-agenda__title">{item.title}</span>

@@ -40,10 +40,10 @@ test("a range of uncovered nights is one claim, and the claim says who is handli
   await page.getByRole("button", { name: "List", exact: true }).click()
   const gap = "No stay in Hanoi · Jun 19–22 · 4 nights"
   await expect(page.getByText(gap)).toBeVisible()
-  await expect(page.getByText("I'll handle it means you're taking this on.")).toBeVisible()
-  await page.getByRole("button", { name: `I'll handle it: ${gap}` }).click()
-  await expect(page.getByText("You're handling this").first()).toBeVisible()
-  await expect(page.getByRole("button", { name: `Undo handling ${gap}` })).toBeVisible()
+  await expect(page.getByText("I'm on it puts your face on this.")).toBeVisible()
+  await page.getByRole("button", { name: `I'm on it: ${gap}` }).click()
+  await expect(page.getByText("You're on it").first()).toBeVisible()
+  await expect(page.getByRole("button", { name: `Undo: ${gap}` })).toBeVisible()
   await expect(page.getByRole("button", { name: /I'll take it/ })).toHaveCount(0)
 })
 
@@ -78,9 +78,10 @@ test("a header face filters list and month without moving the toolbar", async ({
 })
 
 test("the fifth traveler is a filter behind the extra faces", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
   await page.goto("/review?screen=trip&party=5", { waitUntil: "domcontentloaded" })
-  await expect(page.locator("[data-traveler-face]")).toHaveCount(4)
-  await page.getByRole("button", { name: "1 more traveler" }).click()
+  await expect(page.locator("[data-traveler-extra]")).toBeVisible()
+  await page.getByRole("button", { name: /more traveler/ }).click()
   const jordan = page.getByRole("button", { name: "Jordan, show their plans" })
   await expect(jordan).toBeVisible()
   await jordan.click()

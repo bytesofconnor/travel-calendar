@@ -600,7 +600,7 @@ const toolRegistry = [
   {
     name: "gaps_list",
     description:
-      "List what's next and the holes on a trip: uncovered nights, missing airport rides, conflicts, empty days, and stays that miss the flights. Includes who claimed each hole. Requires lifetime access and host.",
+      "List what's next and the holes on a trip: uncovered nights, conflicts, empty days, and stays that miss the flights. Includes who claimed each hole. Requires lifetime access and host.",
     inputSchema: toolSchema(
       {
         tripId: tripIdField,
