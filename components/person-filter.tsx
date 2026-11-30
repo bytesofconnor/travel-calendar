@@ -18,7 +18,7 @@ export function PersonFilter({
         </span>
       </p>
       <button type="button" className="person-filter__clear" onClick={onClear}>
-        Show everyone
+        Clear filter
       </button>
     </div>
   )

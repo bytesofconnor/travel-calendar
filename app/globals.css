@@ -1467,6 +1467,13 @@
   .trip-home__hero[data-kind="stay"] { border-left-color: var(--kind-stay); }
   .trip-home__hero[data-kind="place"] { border-left-color: var(--kind-place); }
   .trip-home__hero[data-kind="transport"] { border-left-color: var(--kind-flight); }
+  .trip-home__hero[data-for="others"],
+  .trip-home__row[data-for="others"] {
+    border-style: dashed;
+    border-color: var(--foreground);
+    color: var(--foreground);
+  }
+  .trip-home__hero[data-for="others"] { border-left-color: var(--foreground); }
 
   .trip-home__copy {
     display: flex;
@@ -1511,6 +1518,13 @@
   .trip-home__quiet,
   .story-chapter__note {
     max-width: var(--layout-measure);
+  }
+
+  .trip-home__meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
   }
 
   .trip-home__countdown {
@@ -2151,6 +2165,158 @@
     box-shadow: 0 0 0 1px var(--border), 0 1px 2px oklch(0.2 0.02 255 / 0.06);
   }
 
+  .audience-segment.mara-segment {
+    width: auto;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(2, auto);
+    border: 1px solid var(--foreground);
+    background: var(--background);
+    padding: 0.125rem;
+    border-radius: 0.65rem;
+  }
+
+  .audience-segment .mara-segment__btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.15rem 0.45rem;
+    color: var(--foreground);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    border-radius: 0.45rem;
+    box-shadow: none;
+  }
+
+  .audience-segment .mara-segment__btn[aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: none;
+  }
+
+  .audience-segment .mara-segment__btn:focus-visible {
+    outline: 2px solid var(--foreground) !important;
+    outline-offset: 2px !important;
+  }
+
+  .audience-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0.25rem 0 0;
+    padding: 0 0.15rem;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .audience-more:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+
+  .audience-faces {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    margin-right: 0.2rem;
+  }
+
+  .audience-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    margin-left: -0.3rem;
+    border: 1px solid var(--background);
+    border-radius: 999px;
+    background: var(--foreground);
+    color: var(--background);
+    font-size: 0.5625rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .audience-faces .audience-face:first-child {
+    margin-left: 0;
+  }
+
+  .audience-extra {
+    margin-left: 0.2rem;
+    color: var(--foreground);
+    font-size: 0.6875rem;
+    font-weight: 700;
+  }
+
+  .plan-card--others {
+    border-style: dashed;
+    border-color: var(--foreground);
+    background: var(--card);
+  }
+
+  .plan-card--others .plan-card__title,
+  .plan-card--others .plan-card__meta,
+  .plan-card--others .plan-card__kind,
+  .plan-card--others span.text-muted-foreground {
+    color: var(--foreground);
+  }
+
+  .month-chip[data-for="others"],
+  .month-bar[data-for="others"],
+  .month-agenda__event[data-for="others"] {
+    border-style: dashed;
+    border-color: var(--foreground);
+    color: var(--foreground);
+    background: var(--background);
+  }
+
+  .month-chip[data-for="others"] .month-chip__title,
+  .month-chip[data-for="others"] .month-chip__short,
+  .month-chip[data-for="others"] .month-chip__route,
+  .month-bar[data-for="others"] .month-bar__title,
+  .month-agenda__event[data-for="others"] .month-agenda__title {
+    color: var(--foreground);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .audience-segment .mara-segment__btn,
+    .plan-card--others {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .plan-card--others,
+    .month-chip[data-for="others"],
+    .month-bar[data-for="others"],
+    .month-agenda__event[data-for="others"],
+    .audience-segment.mara-segment {
+      border-color: CanvasText;
+      color: CanvasText;
+      background: Canvas;
+    }
+
+    .audience-segment .mara-segment__btn[aria-pressed="true"] {
+      background: CanvasText;
+      color: Canvas;
+      forced-color-adjust: none;
+    }
+
+    .audience-face {
+      background: CanvasText;
+      color: Canvas;
+      forced-color-adjust: none;
+    }
+  }
+
   .story-display {
     font-family: var(--font-display);
     font-weight: 700;
@@ -2268,6 +2434,16 @@
   }
   .plan-card--now .plan-card__kind {
     color: var(--foreground);
+  }
+
+  .plan-card--others .plan-card__rail {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--foreground),
+      var(--foreground) 2px,
+      var(--card) 2px,
+      var(--card) 4px
+    );
   }
 
   .plan-card--emphasize {
@@ -4030,6 +4206,12 @@
       background: var(--background);
       padding: 0 var(--chip-pad);
       align-items: center;
+    }
+
+    .month-chip[data-for="others"] {
+      border-left-style: dashed;
+      border-left-color: var(--foreground);
+      color: var(--foreground);
     }
 
     .month-bar {

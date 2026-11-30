@@ -3,6 +3,7 @@
 import { Moon } from "lucide-react"
 
 import { AttendeeStack, whoLine, type AttendeeMember } from "@/components/attendee-faces"
+import { includesViewer } from "@/lib/audience"
 import { PlanWhen } from "@/components/plan-when"
 import { cn } from "@/lib/utils"
 import type { TripItem } from "@/lib/kanban-store"
@@ -40,6 +41,7 @@ export interface TripStoryViewProps {
   onInvite: () => void
   weather?: DayWeatherState
   filterName?: string
+  markOthers?: boolean
   className?: string
   onShowTrip?: () => void
   onShowToday?: () => void
@@ -72,6 +74,8 @@ export function PlanCard({
   land,
   compact = false,
   mustHaves = [],
+  viewerId,
+  markOthers = false,
   onClick,
 }: {
   item: TripItem
@@ -83,13 +87,22 @@ export function PlanCard({
   land?: boolean
   compact?: boolean
   mustHaves?: readonly PackRecord[]
+  viewerId?: string
+  markOthers?: boolean
   onClick: () => void
 }) {
   const meta = compact ? "" : itemMetaLine(item, kind)
   const label = shownLabel(item)
   const mode = shownMode(item)
   const described = describePlanWhen(item, day, dayItems)
-  const who = compact ? "" : whoLine(item.attendeeIds, members)
+  const who = whoLine(item.attendeeIds, members)
+  const others =
+    Boolean(markOthers) &&
+    !includesViewer(
+      item.attendeeIds,
+      viewerId,
+      members.map((member) => member.userId),
+    )
   const bring = compact ? null : bringLineForPlan(mustHaves, item.id)
   const count = compact ? mustHaveCount(mustHaves, item.id) : 0
   const mustLine = count > 0 ? `Must-haves · ${count}` : null
@@ -103,16 +116,18 @@ export function PlanCard({
     meta ? `${meta}${word}` : "",
     mustLine ? `${mustLine}${word}` : "",
   ].join("")
-  const detail = `${label}: ${item.title}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${bring ? `. Bring: ${bring}` : ""}${mustLine ? `. ${mustLine}` : ""}${compact || !item.confirmLine ? "" : `. ${item.confirmLine}`}`
+  const detail = `${label}: ${item.title}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${others ? ". Not you" : ""}${bring ? `. Bring: ${bring}` : ""}${mustLine ? `. ${mustLine}` : ""}${compact || !item.confirmLine ? "" : `. ${item.confirmLine}`}`
   return (
     <button
       type="button"
       onClick={onClick}
       data-plan-id={item.id}
+      data-for={others ? "others" : undefined}
       aria-label={`${raw}. ${detail}`}
       className={cn(
         "plan-card w-full",
         `plan-card--${kind}`,
+        others && "plan-card--others",
         emphasize && "plan-card--emphasize",
         land && "plan-card--land",
       )}
@@ -141,7 +156,7 @@ export function PlanCard({
         {meta ? <span className="plan-card__meta">{meta}{"\u200B"}</span> : null}
         {bring ? <span className="plan-card__meta">Bring: {bring}{"\u200B"}</span> : null}
         {mustLine ? <span className="plan-card__meta">{mustLine}{"\u200B"}</span> : null}
-        {compact ? null : <AttendeeStack attendeeIds={item.attendeeIds} members={members} />}
+        {compact && !others ? null : <AttendeeStack attendeeIds={item.attendeeIds} members={members} />}
       </span>
     </button>
   )
@@ -164,6 +179,7 @@ export function TripStoryView({
   onInvite,
   weather,
   filterName,
+  markOthers = false,
   className,
   onShowTrip,
   onShowToday,
@@ -239,6 +255,8 @@ export function TripStoryView({
                   members={members}
                   emphasize={index === 0 || item.id === emphasizeItemId}
                   mustHaves={mustHaves}
+                  viewerId={currentUserId}
+                  markOthers={markOthers}
                   onClick={() => onEditItem(item)}
                 />
               </div>
@@ -370,6 +388,8 @@ export function TripStoryView({
                       emphasize={item.id === emphasizeItemId}
                       land={chapter.date === landDate && item.id === landItemId}
                       mustHaves={mustHaves}
+                      viewerId={currentUserId}
+                      markOthers={markOthers}
                       onClick={() => onEditItem(item)}
                     />
                   </div>

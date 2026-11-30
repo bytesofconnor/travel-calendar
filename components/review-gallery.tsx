@@ -15,7 +15,7 @@ import { ItemDialog } from "@/components/item-dialog"
 import { PaywallScreen } from "@/components/paywall-screen"
 import { ShareTripDialog } from "@/components/share-trip-dialog"
 import { ThemePackPickerMenuItems } from "@/components/theme-pack-menu"
-import { TripHome } from "@/components/trip-home"
+import { noteOthers, TripHome } from "@/components/trip-home"
 import { TripLoader } from "@/components/trip-loader"
 import { TripMonthView } from "@/components/trip-month-view"
 import { TripListBody, type DayLand } from "@/components/trip-list-body"
@@ -24,11 +24,14 @@ import { useTripThemePack } from "@/components/use-trip-theme-pack"
 import { AddToCalendarSheet } from "@/components/add-to-calendar-sheet"
 import { SaveErrorBanner } from "@/components/save-error-banner"
 import { Button } from "@/components/ui/button"
+import { OthersCount, useAudience } from "@/components/audience-toggle"
 import { PersonFilter } from "@/components/person-filter"
 import { IdeasLink, IdeasSheet } from "@/components/ideas-sheet"
 import { MustHaveLink, MustHaveSheet } from "@/components/pack-sheet"
 import { packLeft, type PackRecord } from "@/lib/packing"
 import { StoryChrome } from "@/components/story-chrome"
+import { hiddenFromViewer, plansForAudience, type Audience } from "@/lib/audience"
+import { itemsOnDay } from "@/lib/month-layout"
 import { filterItems, writeWho } from "@/lib/person-filter"
 import { firstName, travelerLabel } from "@/lib/travelers"
 import {
@@ -135,6 +138,45 @@ const items: TripItem[] = [
     authorName: "Alex",
     confirmLine: "Alex proposed · waiting on Connor",
     attendeeIds: [USER_ID, "user_alex"],
+  },
+  {
+    id: "item_tiles",
+    tripId: TRIP_ID,
+    title: "Tile museum",
+    startDate: "2026-11-20",
+    endDate: "2026-11-20",
+    location: "Azulejo",
+    createdBy: "user_alex",
+    createdAt: "2026-11-04T12:00:00.000Z",
+    updatedAt: "2026-11-04T12:00:00.000Z",
+    authorName: "Alex",
+    attendeeIds: ["user_alex"],
+  },
+  {
+    id: "item_fado",
+    tripId: TRIP_ID,
+    title: "Fado night",
+    startDate: "2026-11-21",
+    endDate: "2026-11-21",
+    location: "Alfama",
+    createdBy: "user_mom",
+    createdAt: "2026-11-04T13:00:00.000Z",
+    updatedAt: "2026-11-04T13:00:00.000Z",
+    authorName: "Mom",
+    attendeeIds: ["user_alex", "user_mom"],
+  },
+  {
+    id: "item_pastel",
+    tripId: TRIP_ID,
+    title: "Pastel run",
+    startDate: "2026-11-22",
+    endDate: "2026-11-22",
+    location: "Belem",
+    createdBy: "user_dad",
+    createdAt: "2026-11-04T14:00:00.000Z",
+    updatedAt: "2026-11-04T14:00:00.000Z",
+    authorName: "Dad",
+    attendeeIds: ["user_alex", "user_dad"],
   },
 ]
 
@@ -444,6 +486,8 @@ function TripFrame({
   onOpenTrips,
   tripsOpen,
   tools,
+  audience,
+  onAudience,
   children,
 }: {
   screen: string
@@ -463,6 +507,8 @@ function TripFrame({
   onOpenTrips: () => void
   tripsOpen: boolean
   tools?: ReactNode
+  audience: Audience
+  onAudience: (audience: Audience) => void
   children: ReactNode
 }) {
   const [menuOpen, setMenuOpen] = useState(screen === "theme")
@@ -489,6 +535,8 @@ function TripFrame({
                     onOpenMembers={onOpenMembers}
                     selectedUserId={selectedUserId}
                     onSelectPerson={onSelectPerson}
+                    audience={audience}
+                    onAudience={onAudience}
                     tools={tools}
                     menu={
                       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -651,6 +699,7 @@ export function ReviewGallery({
   const [tripsOpen, setTripsOpen] = useState(screen === "trips")
   const [pickedTripId, setPickedTripId] = useState<string | null>(null)
   const [personId, setPersonId] = useState<string | null>(who)
+  const { audience, choose: chooseAudience } = useAudience(TRIP_ID)
   const weather = useDayWeather(homePlans, { start: tripStartDate, end: tripEndDate }, REVIEW_WEATHER)
   const [view, setView] = useState<"list" | "month">(screen === "month" || vietnam ? "month" : "list")
   const [land, setLand] = useState<DayLand | null>(null)
@@ -659,9 +708,17 @@ export function ReviewGallery({
   const [shareOpen, setShareOpen] = useState(screen === "invite")
   const roster = partyMembers(vietnam ? 5 : timing ? 2 : party)
   const activePerson = roster.find((member) => member.userId === personId) ?? null
-  const visibleItems = plansWithoutNotes(
-    filterItems(catalog, activePerson?.userId ?? null, roster.map((member) => member.userId)),
-  )
+  const memberIds = roster.map((member) => member.userId)
+  const datedCatalog = plansWithoutNotes(catalog)
+  const visibleItems = activePerson
+    ? filterItems(datedCatalog, activePerson.userId, memberIds)
+    : plansForAudience(datedCatalog, audience, USER_ID, memberIds)
+  const hiddenCount = activePerson ? 0 : hiddenFromViewer(datedCatalog, USER_ID, memberIds)
+  function showEveryone() {
+    chooseAudience("everyone")
+    setPersonId(null)
+    writeWho(null)
+  }
   const shownIdeas = openIdeas(
     ideas,
     catalog.map((item) => ({
@@ -866,6 +923,12 @@ export function ReviewGallery({
         onUnits={weather.choose}
         onOpenMembers={() => setShareOpen(true)}
         selectedUserId={activePerson?.userId ?? null}
+        audience={audience}
+        onAudience={(next) => {
+          chooseAudience(next)
+          setPersonId(null)
+          writeWho(null)
+        }}
         onSelectPerson={(userId) => {
           setPersonId((current) => {
             const next = current === userId ? null : userId
@@ -887,6 +950,7 @@ export function ReviewGallery({
           </>
         }
       >
+        <OthersCount count={audience === "mine" && !activePerson ? hiddenCount : 0} onShow={showEveryone} />
         {activePerson ? (
           <PersonFilter
             name={firstName(activePerson.displayName)}
@@ -909,16 +973,30 @@ export function ReviewGallery({
             selectedDate={daySheet?.date ?? null}
             onSelectDate={(date, planId) => setDaySheet({ date, planId: planId ?? null })}
             weather={weather}
+            members={roster}
+            viewerId={USER_ID}
+            markOthers={audience === "everyone" && !activePerson}
           />
         ) : (
           <TripListBody
             className="trip-list__story"
             land={land}
+            nightItems={datedCatalog}
+            markOthers={audience === "everyone" && !activePerson}
             home={
               showHome ? (
                 <TripHome
                   className="trip-list__rail"
-                  model={home}
+                  model={{
+                    ...home,
+                    upcoming: noteOthers(
+                      home.upcoming.filter((item) => visibleItems.some((plan) => plan.id === item.id)),
+                      datedCatalog,
+                      roster,
+                      USER_ID,
+                      audience === "everyone" && !activePerson,
+                    ),
+                  }}
                   members={roster}
                   claims={claims}
                   currentUserId={USER_ID}
@@ -975,6 +1053,14 @@ export function ReviewGallery({
         members={roster}
         mustHaves={packs}
         weather={weather}
+        viewerId={USER_ID}
+        markOthers={audience === "everyone" && !activePerson}
+        othersOnDay={
+          daySheet && audience === "mine" && !activePerson
+            ? hiddenFromViewer(itemsOnDay(datedCatalog, daySheet.date), USER_ID, memberIds)
+            : 0
+        }
+        onShowEveryone={showEveryone}
         onOpenChange={(open) => {
           if (!open) setDaySheet(null)
         }}

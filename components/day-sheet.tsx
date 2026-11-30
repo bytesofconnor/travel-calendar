@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from "react"
 
+import { OthersCount } from "@/components/audience-toggle"
 import { PlanCard } from "@/components/trip-story-view"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 import type { AttendeeMember } from "@/components/attendee-faces"
@@ -42,6 +43,10 @@ interface DaySheetProps {
   onSelectDate: (date: string) => void
   onOpenPlan: (item: TripItem) => void
   onAdd: (date: string) => void
+  viewerId?: string
+  markOthers?: boolean
+  othersOnDay?: number
+  onShowEveryone?: () => void
 }
 
 function shiftIso(iso: string, delta: number) {
@@ -80,6 +85,10 @@ export function DaySheet({
   onSelectDate,
   onOpenPlan,
   onAdd,
+  viewerId,
+  markOthers = false,
+  othersOnDay = 0,
+  onShowEveryone,
 }: DaySheetProps) {
   const savedScroll = useRef<number | null>(null)
   const focusDate = useRef(date)
@@ -216,6 +225,8 @@ export function DaySheet({
                     members={members}
                     mustHaves={mustHaves}
                     compact
+                    viewerId={viewerId}
+                    markOthers={markOthers}
                     onClick={() => onOpenPlan(item)}
                   />
                 </div>
@@ -224,6 +235,7 @@ export function DaySheet({
           ) : (
             <p className="day-sheet__empty">Nothing on this day yet.</p>
           )}
+          {onShowEveryone ? <OthersCount count={othersOnDay} onShow={onShowEveryone} /> : null}
         </div>
         <div className="day-sheet__footer">
           <button type="button" className="day-sheet__add" onClick={() => onAdd(date)}>

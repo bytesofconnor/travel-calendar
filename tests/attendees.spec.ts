@@ -38,6 +38,7 @@ test("a member can include or exclude faces on a plan", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save", exact: true }).click()
   await expect(dialog).toBeHidden()
   await page.getByRole("button", { name: "Full trip", exact: true }).click()
+  await page.getByRole("button", { name: "Everyone", exact: true }).click()
 
   const card = page.getByRole("button", { name: /Activity: Time Out Market/ })
   await expect(card.locator("span.h-6.w-6")).toHaveCount(2)
