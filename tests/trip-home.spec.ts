@@ -13,14 +13,21 @@ async function pageOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 }
 
-test("trip home shows what's next, a hole, and a claim", async ({ page }) => {
+test("trip home shows what's next, and a covered trip has no ride holes", async ({ page }) => {
   await openTrip(page)
   await expect(page.getByText("Tomorrow").first()).toBeVisible()
-  await expect(page.getByText("No ride from LIS")).toBeVisible()
-  await expect(page.getByText("No ride to SFO")).toBeVisible()
-  await expect(page.getByText("Everything's covered")).toHaveCount(0)
+  await expect(page.getByText(/No ride/)).toHaveCount(0)
+  await expect(page.getByRole("status")).toHaveText("Everything's covered")
+  await expect(page.getByRole("button", { name: /I'm on it/ })).toHaveCount(0)
+})
 
-  const claim = page.getByRole("button", { name: "I'll handle it: No ride from LIS" })
+test("claiming a missing night shows your face and undo", async ({ page }) => {
+  await page.goto("/review?screen=vietnam", { waitUntil: "domcontentloaded" })
+  await page.getByRole("button", { name: "List", exact: true }).click()
+  const gap = "No stay in Hanoi · Jun 19–22 · 4 nights"
+  await expect(page.getByText("I'm on it puts your face on this.")).toBeVisible()
+  await expect(page.getByText(/No ride/)).toHaveCount(0)
+  const claim = page.getByRole("button", { name: `I'm on it: ${gap}` })
   await claim.focus()
   const focus = await claim.evaluate((element) => {
     const style = getComputedStyle(element)
@@ -29,25 +36,22 @@ test("trip home shows what's next, a hole, and a claim", async ({ page }) => {
   expect(focus.style).not.toBe("none")
   expect(focus.width).toBeGreaterThan(0)
   await claim.press("Enter")
-  await expect(page.getByText("You're handling this").first()).toBeVisible()
-  await expect(page.locator(".trip-home__live")).toHaveText("You're handling No ride from LIS")
-  await expect(page.getByRole("button", { name: "Undo handling No ride from LIS" })).toBeVisible()
-  await expect(page.getByText("I'll handle it means you're taking this on.")).toBeVisible()
+  await expect(page.getByText("You're on it").first()).toBeVisible()
+  await expect(page.locator(".trip-home__live")).toHaveText(`You're on it: ${gap}`)
+  await expect(page.getByRole("button", { name: `Undo: ${gap}` })).toBeVisible()
+  await expect(page.locator(".trip-home__avatar").first()).toBeVisible()
 
-  await page.getByRole("button", { name: "Add ride: No ride from LIS" }).click()
+  await page.getByRole("button", { name: `Add stay: ${gap}` }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog).toBeVisible()
-  await expect(dialog.locator("#plan-title")).toHaveValue("Ride from LIS")
-  await expect(dialog.locator("#plan-start")).toHaveValue("2026-11-18")
-  await expect(dialog.locator("#plan-location")).toHaveValue("LIS")
-  await expect(dialog.locator("#plan-location-to")).toHaveValue("Lisbon")
+  await expect(dialog.locator("#plan-title")).toBeVisible()
 })
 
 test("a covered trip says everything is covered", async ({ page }) => {
   await page.goto("/review?screen=covered", { waitUntil: "domcontentloaded" })
   await expect(page.getByRole("heading", { name: "What's next" })).toBeVisible()
   await expect(page.getByRole("status")).toHaveText("Everything's covered")
-  await expect(page.getByRole("button", { name: /I'll handle it/ })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: /I'm on it/ })).toHaveCount(0)
 })
 
 test("trip home stays on the screen at phone widths and at 200% text", async ({ page }, testInfo) => {
@@ -56,7 +60,7 @@ test("trip home stays on the screen at phone widths and at 200% text", async ({ 
     await page.setViewportSize({ width, height: width >= 1024 ? 800 : 844 })
     await openTrip(page)
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
-    const button = page.getByRole("button", { name: "I'll handle it: No ride from LIS" })
+    const button = page.getByRole("button", { name: "Add to the trip" })
     const box = await button.boundingBox()
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)

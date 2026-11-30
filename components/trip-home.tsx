@@ -90,7 +90,7 @@ export function TripHome({
 
   function claim(gap: TripGap, claimed: boolean) {
     onClaim(gap.id, claimed)
-    setLive(claimed ? `You're handling ${gap.title}` : `Undid ${gap.title}`)
+    setLive(claimed ? `You're on it: ${gap.title}` : `Undid ${gap.title}`)
   }
 
   return (
@@ -152,7 +152,7 @@ export function TripHome({
         <h2 className="trip-home__kicker">What&apos;s missing</h2>
         {model.gaps.length > 0 ? (
           <p className="trip-home__hint">
-            I&apos;ll handle it means you&apos;re taking this on. Everyone on the trip sees your name. It doesn&apos;t add the plan.
+            I&apos;m on it puts your face on this. It doesn&apos;t add the plan.
           </p>
         ) : null}
         {model.covered ? (
@@ -182,7 +182,7 @@ export function TripHome({
                           initial(holder?.displayName ?? holderName)
                         )}
                       </span>
-                      <span>{mine ? "You're handling this" : `${holderName}'s handling this`}</span>
+                      <span>{mine ? "You're on it" : `${holderName} is on it`}</span>
                     </p>
                   ) : null}
                   <div className="trip-home__actions">
@@ -199,7 +199,7 @@ export function TripHome({
                         type="button"
                         className="trip-home__btn trip-home__btn--ghost"
                         onClick={() => claim(gap, false)}
-                        aria-label={`Undo handling ${gap.title}`}
+                        aria-label={`Undo: ${gap.title}`}
                       >
                         Undo
                       </button>
@@ -208,9 +208,9 @@ export function TripHome({
                         type="button"
                         className="trip-home__btn trip-home__btn--ghost"
                         onClick={() => claim(gap, true)}
-                        aria-label={`I'll handle it: ${gap.title}`}
+                        aria-label={`I'm on it: ${gap.title}`}
                       >
-                        I&apos;ll handle it
+                        I&apos;m on it
                       </button>
                     )}
                   </div>

@@ -40,10 +40,10 @@ test("a range of uncovered nights is one claim, and the claim says who is handli
   await page.getByRole("button", { name: "List", exact: true }).click()
   const gap = "No stay in Hanoi · Jun 19–22 · 4 nights"
   await expect(page.getByText(gap)).toBeVisible()
-  await expect(page.getByText("I'll handle it means you're taking this on.")).toBeVisible()
-  await page.getByRole("button", { name: `I'll handle it: ${gap}` }).click()
-  await expect(page.getByText("You're handling this").first()).toBeVisible()
-  await expect(page.getByRole("button", { name: `Undo handling ${gap}` })).toBeVisible()
+  await expect(page.getByText("I'm on it puts your face on this.")).toBeVisible()
+  await page.getByRole("button", { name: `I'm on it: ${gap}` }).click()
+  await expect(page.getByText("You're on it").first()).toBeVisible()
+  await expect(page.getByRole("button", { name: `Undo: ${gap}` })).toBeVisible()
   await expect(page.getByRole("button", { name: /I'll take it/ })).toHaveCount(0)
 })
 

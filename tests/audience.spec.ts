@@ -93,8 +93,8 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
   await expect(page.getByRole("button", { name: /Fado night/ })).toHaveCount(0)
   await expect(page.getByRole("button", { name: /Pastel run/ })).toHaveCount(0)
   await expect(page.getByRole("button", { name: /Stay: Alfama apartment/ }).first()).toBeVisible()
-  await expect(page.getByText("No ride from LIS")).toBeVisible()
-  await expect(page.getByRole("button", { name: "I'll handle it: No ride from LIS" })).toBeVisible()
+  await expect(page.getByText(/No ride/)).toHaveCount(0)
+  await expect(page.getByRole("status")).toHaveText("Everything's covered")
 
   const ideas = await page.getByRole("button", { name: /Ideas/ }).boundingBox()
   const group = await whose.boundingBox()

@@ -808,7 +808,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         delete next[gapId]
         return next
       })
-      clearSaveRetry(); setErrorMessage(publicError(error, "Couldn't update who's handling this."))
+      clearSaveRetry(); setErrorMessage(publicError(error, "Couldn't update who's on it."))
     }
   }
 
