@@ -41,8 +41,8 @@ test("a member can include or exclude faces on a plan", async ({ page }) => {
   await page.getByRole("button", { name: "Everyone", exact: true }).click()
 
   const card = page.getByRole("button", { name: /Activity: Time Out Market/ })
-  await expect(card.locator("span.h-6.w-6")).toHaveCount(2)
-  await expect(card).toHaveAttribute("aria-label", /Alex and Mom/)
+  await expect(card.locator(".avatar")).toHaveCount(2)
+  await expect(card).toHaveAttribute("aria-label", /Going: Alex and Mom/)
 })
 
 test("a new plan starts as Everyone", async ({ page }) => {
@@ -54,15 +54,18 @@ test("a new plan starts as Everyone", async ({ page }) => {
   }
 })
 
-test("the trip calendar shows faces only when someone is left out", async ({ page }) => {
+test("every plan card names who's going, including a plan for everyone", async ({ page }) => {
   await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
   await page.getByRole("button", { name: "Full trip", exact: true }).click()
   const dinner = page.getByRole("button", { name: /Activity: Time Out Market/ })
-  await expect(dinner).toHaveAttribute("aria-label", /Connor and Alex/)
+  await expect(dinner).toHaveAttribute("aria-label", /Going: Connor and Alex/)
+  await expect(dinner.locator(".avatar")).toHaveCount(2)
   const stay = page.getByRole("button", { name: /Stay: Alfama apartment/ }).first()
-  await expect(stay).not.toHaveAttribute("aria-label", /Connor and Alex/)
-  await expect(dinner.locator("span.h-6.w-6")).toHaveCount(2)
-  await expect(stay.locator("span.h-6.w-6")).toHaveCount(0)
+  await expect(stay).toHaveAttribute("aria-label", /Going: Connor, Alex, Mom, and Dad/)
+  await expect(stay.locator(".avatar")).toHaveCount(4)
+  const flight = page.getByRole("button", { name: /Flight: TAP to Lisbon/ })
+  await expect(flight).toHaveAttribute("aria-label", /Going: Connor, Alex, Mom, and Dad/)
+  await expect(flight.locator(".avatar")).toHaveCount(4)
 })
 
 test("who's in keeps contrast in light, dark, and each theme pack", async ({ page }, testInfo) => {

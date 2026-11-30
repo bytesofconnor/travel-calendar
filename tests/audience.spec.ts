@@ -125,7 +125,7 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
   await expect(tile).toHaveAttribute("data-for", "others")
   await expect(tile).toHaveAttribute("aria-label", /Alex/)
   await expect(tile).toHaveAttribute("aria-label", /Not you/)
-  await expect(tile.locator(".audience-face, span.h-6")).not.toHaveCount(0)
+  await expect(tile.locator(".avatar")).not.toHaveCount(0)
   const title = await tile.locator(".plan-card__title").evaluate((element) => {
     const style = getComputedStyle(element)
     return { color: style.color, opacity: style.opacity }
@@ -162,7 +162,7 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
   await day.click()
   const sheet = page.getByRole("dialog", { name: /November 20/ })
   await expect(sheet.getByRole("button", { name: /Tile museum/ })).toHaveAttribute("data-for", "others")
-  await expect(sheet.locator(".audience-face, span.h-6").first()).toBeVisible()
+  await expect(sheet.locator(".avatar").first()).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
 

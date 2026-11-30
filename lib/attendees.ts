@@ -83,6 +83,23 @@ function nameList(names: readonly string[]): string {
   return `${names.slice(0, -1).join(", ")}, or ${names[names.length - 1]}`
 }
 
+export function goingLine(
+  stored: readonly string[] | undefined,
+  members: readonly { userId: string; displayName: string }[],
+): string {
+  if (members.length === 0) return ""
+  const attendance = resolveAttendance(
+    stored,
+    members.map((member) => member.userId),
+  )
+  const names = attendance.includedIds.flatMap((id) => {
+    const member = members.find((entry) => entry.userId === id)
+    return member?.displayName ? [member.displayName] : []
+  })
+  if (names.length === 0) return ""
+  return `Going: ${attendanceLabel(names, false)}`
+}
+
 export function attendanceLabel(names: readonly string[], everyone: boolean): string {
   if (everyone || names.length === 0) return "Everyone"
   if (names.length === 1) return names[0] ?? "Everyone"

@@ -2,7 +2,8 @@
 
 import { Moon } from "lucide-react"
 
-import { AttendeeStack, whoLine, type AttendeeMember } from "@/components/attendee-faces"
+import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
+import { goingLine } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
 import { PlanWhen } from "@/components/plan-when"
 import { cn } from "@/lib/utils"
@@ -95,7 +96,7 @@ export function PlanCard({
   const label = shownLabel(item)
   const mode = shownMode(item)
   const described = describePlanWhen(item, day, dayItems)
-  const who = whoLine(item.attendeeIds, members)
+  const who = goingLine(item.attendeeIds, members)
   const others =
     Boolean(markOthers) &&
     !includesViewer(
@@ -134,13 +135,15 @@ export function PlanCard({
     >
       <span className="plan-card__rail" aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           {/* Zero-width spaces keep adjacent text as separate words in the accessible name. */}
-          <span className="plan-card__kind">
+          <span className="plan-card__kind shrink-0">
             {mode ? <TravelMark mode={mode} label={label} /> : label}
             {"\u200B"}
           </span>
-          {!compact && item.authorName ? (
+          {compact ? (
+            <AttendeeStack attendeeIds={item.attendeeIds} members={members} inline />
+          ) : item.authorName ? (
             <span className="ml-auto truncate text-[11px] text-muted-foreground">
               {item.authorName}{"\u200B"}
             </span>
@@ -156,7 +159,7 @@ export function PlanCard({
         {meta ? <span className="plan-card__meta">{meta}{"\u200B"}</span> : null}
         {bring ? <span className="plan-card__meta">Bring: {bring}{"\u200B"}</span> : null}
         {mustLine ? <span className="plan-card__meta">{mustLine}{"\u200B"}</span> : null}
-        {compact && !others ? null : <AttendeeStack attendeeIds={item.attendeeIds} members={members} />}
+        {compact ? null : <AttendeeStack attendeeIds={item.attendeeIds} members={members} />}
       </span>
     </button>
   )

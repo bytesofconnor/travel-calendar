@@ -41,7 +41,7 @@ test("claiming a missing night shows your face and undo", async ({ page }) => {
   await expect(page.getByText("You're on it").first()).toBeVisible()
   await expect(page.locator(".trip-home__live")).toHaveText(`You're on it: ${gap}`)
   await expect(page.getByRole("button", { name: `Undo: ${gap}` })).toBeVisible()
-  await expect(page.locator(".trip-home__avatar").first()).toBeVisible()
+  await expect(page.locator(".trip-home__who .avatar").first()).toBeVisible()
 
   await page.getByRole("button", { name: `Add stay: ${gap}` }).click()
   const dialog = page.getByRole("dialog")

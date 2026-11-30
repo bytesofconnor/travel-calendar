@@ -37,6 +37,7 @@ async function expectStayWords(card: Locator, words: string[]) {
 
 test("a range of uncovered nights is one claim, and the claim says who is handling it", async ({ page }) => {
   await page.goto("/review?screen=vietnam", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await page.getByRole("button", { name: "List", exact: true }).click()
   const gap = "No stay in Hanoi · Jun 19–22 · 4 nights"
   await expect(page.getByText(gap)).toBeVisible()
