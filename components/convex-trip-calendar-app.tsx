@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { EditTripDialog } from "./edit-trip-dialog"
+import { OthersCount, useAudience } from "./audience-toggle"
 import { PersonFilter } from "./person-filter"
 import { StoryChrome } from "./story-chrome"
 import {
@@ -49,7 +50,9 @@ import { goIdsForDay, openIdeas, plansWithoutNotes, type IdeaRecord } from "@/li
 import { composerDate, defaultPlanDate, guessPlanType, tripPlaceHint } from "@/lib/plan-form"
 import { readDayInView } from "@/lib/day-in-view"
 import type { PlanType } from "@/lib/plan-types"
+import { hiddenFromViewer, plansForAudience } from "@/lib/audience"
 import { filterItems, writeWho } from "@/lib/person-filter"
+import { itemsOnDay } from "@/lib/month-layout"
 import { addedPlanMessage, firstName, travelerLabel } from "@/lib/travelers"
 import { oauthRedirectTo } from "@/lib/oauth-redirect"
 import { parseThemePack } from "@/lib/theme-packs"
@@ -71,7 +74,7 @@ import { ShareTripDialog } from "./share-trip-dialog"
 import { IdeasLink, IdeasSheet } from "./ideas-sheet"
 import { MustHaveLink, MustHaveSheet } from "./pack-sheet"
 import { packLeft } from "@/lib/packing"
-import { TripHome } from "./trip-home"
+import { noteOthers, TripHome } from "./trip-home"
 import { TripMonthView } from "./trip-month-view"
 import { DaySheet } from "./day-sheet"
 import { TripListBody, type DayLand } from "./trip-list-body"
@@ -250,6 +253,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }))
   const [claimDraft, setClaimDraft] = useState<Record<string, string | null>>({})
   const [personId, setPersonId] = useState<string | null>(who ?? null)
+  const { audience, choose: chooseAudience } = useAudience(activeTripId)
 
   const allTrips = useMemo(() => (tripsQuery ?? []).map(mapTrip), [tripsQuery])
   const paywalled = Boolean(access && access.required && !access.granted)
@@ -1209,11 +1213,16 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     .filter((part): part is string => Boolean(part))
     .join(" · ")
   const activePerson = members.find((member) => member.userId === personId) ?? null
-  const visibleItems = filterItems(
-    datedItems,
-    activePerson?.userId ?? null,
-    members.map((member) => member.userId),
-  )
+  const memberIds = members.map((member) => member.userId)
+  const visibleItems = activePerson
+    ? filterItems(datedItems, activePerson.userId, memberIds)
+    : plansForAudience(datedItems, audience, userId, memberIds)
+  const hiddenCount = activePerson ? 0 : hiddenFromViewer(datedItems, userId, memberIds)
+  function showEveryone() {
+    chooseAudience("everyone")
+    setPersonId(null)
+    writeWho(null)
+  }
   function choosePerson(nextUserId: string) {
     setPersonId((current) => {
       const next = current === nextUserId ? null : nextUserId
@@ -1246,6 +1255,12 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                       onOpenMembers={() => setShareOpen(true)}
                       selectedUserId={activePerson?.userId ?? null}
                       onSelectPerson={choosePerson}
+                      audience={audience}
+                      onAudience={(next) => {
+                        chooseAudience(next)
+                        setPersonId(null)
+                        writeWho(null)
+                      }}
                       tools={
                         <>
                           <IdeasLink ref={ideasLinkRef} count={ideaList.length} onClick={() => setIdeasOpen(true)} />
@@ -1326,6 +1341,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         composer={<AddTripButton onAdd={() => openCapture()} />}
       >
         {confirmQueue}
+        <OthersCount count={audience === "mine" && !activePerson ? hiddenCount : 0} onShow={showEveryone} />
         {activePerson ? (
           <PersonFilter
             name={firstName(activePerson.displayName)}
@@ -1348,16 +1364,30 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
             selectedDate={daySheet?.date ?? null}
             onSelectDate={(date, planId) => setDaySheet({ date, planId: planId ?? null })}
             weather={weather}
+            members={members}
+            viewerId={userId}
+            markOthers={audience === "everyone" && !activePerson}
           />
         ) : (
           <TripListBody
             className="trip-list__story"
             land={land}
+            nightItems={datedItems}
+            markOthers={audience === "everyone" && !activePerson}
             home={
               homeModel ? (
                 <TripHome
                   className="trip-list__rail"
-                  model={homeModel}
+                  model={{
+                    ...homeModel,
+                    upcoming: noteOthers(
+                      homeModel.upcoming.filter((item) => visibleItems.some((plan) => plan.id === item.id)),
+                      datedItems,
+                      members,
+                      userId,
+                      audience === "everyone" && !activePerson,
+                    ),
+                  }}
                   members={members}
                   claims={homeClaims}
                   currentUserId={userId}
@@ -1449,6 +1479,14 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         members={members}
         mustHaves={packingItems}
         weather={weather}
+        viewerId={userId}
+        markOthers={audience === "everyone" && !activePerson}
+        othersOnDay={
+          daySheet && audience === "mine" && !activePerson
+            ? hiddenFromViewer(itemsOnDay(datedItems, daySheet.date), userId, memberIds)
+            : 0
+        }
+        onShowEveryone={showEveryone}
         onOpenChange={(open) => {
           if (!open) setDaySheet(null)
         }}

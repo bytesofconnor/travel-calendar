@@ -3,8 +3,10 @@
 import { useEffect, type ReactNode } from "react"
 import { UserPlus } from "lucide-react"
 
+import { AudienceToggle } from "@/components/audience-toggle"
 import { SegmentedControl } from "@/components/ds"
 import { TravelerStack } from "@/components/traveler-stack"
+import type { Audience } from "@/lib/audience"
 import type { TravelerName } from "@/lib/travelers"
 
 export function StoryChrome({
@@ -18,6 +20,8 @@ export function StoryChrome({
   onSelectPerson,
   menu,
   tools,
+  audience,
+  onAudience,
 }: {
   mode: "list" | "month"
   onModeChange: (mode: "list" | "month") => void
@@ -29,6 +33,8 @@ export function StoryChrome({
   onSelectPerson?: (userId: string) => void
   menu: ReactNode
   tools?: ReactNode
+  audience?: Audience
+  onAudience?: (audience: Audience) => void
 }) {
   useEffect(() => {
     document.documentElement.dataset.uiReady = "true"
@@ -46,7 +52,12 @@ export function StoryChrome({
           { value: "month", label: "Month" },
         ]}
       />
-      {tools ? <div className="story-chrome__tools">{tools}</div> : null}
+      {tools || onAudience ? (
+        <div className="story-chrome__tools">
+          {audience && onAudience ? <AudienceToggle value={audience} onChange={onAudience} /> : null}
+          {tools}
+        </div>
+      ) : null}
       <div className="story-chrome__cluster ml-auto flex shrink-0 items-center gap-1.5 max-[430px]:gap-1">
         <button
           type="button"

@@ -65,6 +65,7 @@ export type UpcomingItem = {
   startDate: string
   location: string
   locationTo?: string
+  faces?: readonly string[]
 }
 
 export type TripHomeModel = {

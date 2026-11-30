@@ -3,7 +3,10 @@
 import { useState } from "react"
 
 import type { GapAction, TripGap, TripHomeModel, UpcomingItem } from "@/lib/trip-home/detect"
+import { resolveAttendance } from "@/lib/attendees"
+import { includesViewer } from "@/lib/audience"
 import { initial } from "@/lib/trip-kind"
+import { OtherFaces } from "@/components/audience-toggle"
 import { TravelMark } from "@/components/travel-mark"
 import { readTravelMode } from "@/lib/travel-mode"
 import { firstName } from "@/lib/travelers"
@@ -39,6 +42,37 @@ function UpcomingMark({ item }: { item: UpcomingItem }) {
   return <TravelMark mode={mode} label={item.mark} />
 }
 
+export function noteOthers<T extends { id: string }>(
+  upcoming: readonly T[],
+  plans: readonly { id: string; attendeeIds?: readonly string[] | undefined }[],
+  members: readonly TripHomeMember[],
+  viewerId: string | null | undefined,
+  mark: boolean,
+): (T & { faces?: readonly string[] })[] {
+  if (!mark) return upcoming.map((item) => item)
+  const memberIds = members.map((member) => member.userId)
+  return upcoming.map((item) => {
+    const plan = plans.find((entry) => entry.id === item.id)
+    if (!plan || includesViewer(plan.attendeeIds, viewerId, memberIds)) return item
+    const attendance = resolveAttendance(plan.attendeeIds, memberIds)
+    const faces = attendance.includedIds.flatMap((id) => {
+      const member = members.find((entry) => entry.userId === id)
+      return member ? [member.displayName] : []
+    })
+    return faces.length > 0 ? { ...item, faces } : item
+  })
+}
+
+function OthersNote({ names }: { names: readonly string[] | undefined }) {
+  if (!names || names.length === 0) return null
+  return (
+    <>
+      <OtherFaces names={names} />
+      <span className="sr-only">{`${names.join(", ")}. Not you`}</span>
+    </>
+  )
+}
+
 export function TripHome({
   model,
   members,
@@ -72,6 +106,7 @@ export function TripHome({
               type="button"
               className="trip-home__hero"
               data-kind={next.kind}
+              data-for={next.faces?.length ? "others" : undefined}
               onClick={() => onOpenItem(next.id)}
             >
               <span className="trip-home__copy">
@@ -79,6 +114,7 @@ export function TripHome({
                 <span className="trip-home__name">{next.title}</span>
                 <span className="trip-home__when">{next.whenLabel}</span>
               </span>
+              <OthersNote names={next.faces} />
               <span className="trip-home__countdown">{next.countdown}</span>
             </button>
             {weather ? (
@@ -88,12 +124,20 @@ export function TripHome({
               <ol className="trip-home__list">
                 {rest.map((item) => (
                   <li key={item.id}>
-                    <button type="button" className="trip-home__row" onClick={() => onOpenItem(item.id)}>
+                    <button
+                      type="button"
+                      className="trip-home__row"
+                      data-for={item.faces?.length ? "others" : undefined}
+                      onClick={() => onOpenItem(item.id)}
+                    >
                       <span className="trip-home__copy">
                         <span className="trip-home__kind"><UpcomingMark item={item} /></span>
                         <span className="trip-home__name">{item.title}</span>
                       </span>
-                      <span className="trip-home__countdown">{item.countdown}</span>
+                      <span className="trip-home__meta">
+                        <OthersNote names={item.faces} />
+                        <span className="trip-home__countdown">{item.countdown}</span>
+                      </span>
                     </button>
                   </li>
                 ))}

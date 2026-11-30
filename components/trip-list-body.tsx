@@ -52,10 +52,12 @@ function placeDay(header: HTMLElement) {
 export function TripListBody({
   home,
   land = null,
+  nightItems,
   ...story
 }: Omit<TripStoryViewProps, "mode" | "onShowTrip" | "onShowToday" | "pinnedDate" | "landDate" | "landItemId"> & {
   home?: ReactNode
   land?: DayLand | null
+  nightItems?: TripStoryViewProps["items"]
 }) {
   const inTrip = isDateInTrip(story.today, story.tripStart, story.tripEnd)
   const [pane, setPane] = useState<"today" | "all">(land ? "all" : inTrip ? "today" : "all")
@@ -64,8 +66,8 @@ export function TripListBody({
   const landedKey = useRef<string | null>(null)
   const shown = inTrip ? pane : "all"
   const nights = useMemo(
-    () => tripNights(story.items, story.tripStart, story.tripEnd),
-    [story.items, story.tripEnd, story.tripStart],
+    () => tripNights(nightItems ?? story.items, story.tripStart, story.tripEnd),
+    [nightItems, story.items, story.tripEnd, story.tripStart],
   )
 
   useEffect(() => {
