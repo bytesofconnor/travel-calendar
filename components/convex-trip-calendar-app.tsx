@@ -241,6 +241,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [peek, setPeek] = useState<"must" | null>(null)
   const [tripsOpen, setTripsOpen] = useState(false)
   const [itemDialogOpen, setItemDialogOpen] = useState(false)
+  const [planView, setPlanView] = useState<"detail" | "edit">("edit")
   const [editItem, setEditItem] = useState<TripItem | null>(null)
   const [defaultItemDate, setDefaultItemDate] = useState<string | null>(null)
   const [initialItemInput, setInitialItemInput] = useState<Partial<TripItemInput> | null>(null)
@@ -274,6 +275,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       displayName: member.displayName,
       email: me && member.userId === me._id ? me.email : null,
       image: member.image ?? null,
+      joinedAt: member.joinedAt,
     }))
   }, [bundle, me])
 
@@ -774,7 +776,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     if (action.itemId) {
       const item = items.find((entry) => entry.id === action.itemId)
       if (item) {
-        openEditItem(item)
+        openEditItem(item, "edit")
         return
       }
     }
@@ -788,6 +790,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       location: action.location,
       locationTo: action.locationTo,
     })
+    setPlanView("edit")
     setItemDialogOpen(true)
   }
 
@@ -832,15 +835,17 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       startDate: baseDate,
       endDate: baseDate,
     })
+    setPlanView("edit")
     setItemDialogOpen(true)
   }
 
-  function openEditItem(item: TripItem) {
+  function openEditItem(item: TripItem, view: "detail" | "edit" = "detail") {
     setPlacingIdea(null)
     setEditItem(item)
     setDefaultItemDate(item.startDate)
     setInitialItemInput(null)
     setInitialType(null)
+    setPlanView(view)
     setItemDialogOpen(true)
   }
 
@@ -1505,6 +1510,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         editItem={editItem}
         initialInput={initialItemInput}
         initialType={initialType}
+        initialView={planView}
         placeHint={tripPlaceHint(trip.name)}
         units={weather.units}
         currentUserName={currentMember?.displayName ?? guessDisplayName(me)}

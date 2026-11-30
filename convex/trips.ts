@@ -73,6 +73,7 @@ const memberValidator = v.object({
   role: v.union(v.literal("owner"), v.literal("editor")),
   displayName: v.string(),
   image: v.optional(v.string()),
+  joinedAt: v.optional(v.number()),
 })
 
 const gapClaimValidator = v.object({

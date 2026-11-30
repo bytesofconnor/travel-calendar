@@ -16,7 +16,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { resolveAttendance } from "@/lib/attendees"
+import { faceInitials, resolveAttendance } from "@/lib/attendees"
+import { hueFor } from "@/lib/person-hue"
+import { formatChapterDate, shownLabel } from "@/lib/trip-kind"
 import { TIME_ZONE_CHOICES, airportTimeZone, timeZoneLabel } from "@/lib/calendar/airports"
 import {
   buildPlan,
@@ -60,6 +62,7 @@ interface ItemDialogProps {
   isSaving?: boolean
   isDeleting?: boolean
   mustHaves?: readonly MustDraft[]
+  initialView?: "detail" | "edit"
   onSave: (input: TripItemInput, existingItem?: TripItem, mustHaves?: MustDraft[]) => Promise<void> | void
   onDelete: (itemId: string) => Promise<void> | void
 }
@@ -78,6 +81,7 @@ export function ItemDialog({
   isSaving = false,
   isDeleting = false,
   mustHaves = [],
+  initialView = "edit",
   onSave,
   onDelete,
 }: ItemDialogProps) {
@@ -95,6 +99,13 @@ export function ItemDialog({
   const [typeLocked, setTypeLocked] = useState(false)
   const [haves, setHaves] = useState<MustDraft[]>([])
   const [haveText, setHaveText] = useState("")
+  const [view, setView] = useState<"detail" | "edit" | "delete">(initialView)
+  const phaseKey = `${open ? "open" : "closed"}:${editItem?.id ?? ""}:${initialView}`
+  const [phase, setPhase] = useState(phaseKey)
+  if (phase !== phaseKey) {
+    setPhase(phaseKey)
+    setView(editItem && initialView === "detail" ? "detail" : "edit")
+  }
   const mustSeed = mustHaves.map((item) => `${item.id ?? ""}\t${item.label}`).join("\n")
   const { units: weatherUnits } = useWeatherUnits(units)
   const hint = stayPlaceholder(placeHint)
@@ -225,11 +236,17 @@ export function ItemDialog({
           target.focus()
         }}
         onOpenAutoFocus={(event) => {
-          if (editItem) return
           event.preventDefault()
+          if (editItem) {
+            if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
+            return
+          }
           captureRef.current?.focus()
         }}
       >
+        {view === "detail" && editItem ? (
+          <PlanDetail item={editItem} members={members} onEdit={() => setView("edit")} />
+        ) : (
         <PlacePopoverProvider>
         <form onSubmit={(event) => void onSubmit(event)} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <DialogHeader className="min-h-12 shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
@@ -635,24 +652,61 @@ export function ItemDialog({
 
           <div data-dialog-footer="" className="sticky bottom-0 z-10 flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
             {editItem ? (
-              <Button
-                type="button"
-                size="lg"
-                variant="ghost"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => {
-                  if (isDeleting || isSaving) return
-                  void Promise.resolve(onDelete(editItem.id)).then(() => onOpenChange(false))
-                }}
-              >
-                <Trash2 className="h-4 w-4" />
-                Delete
-              </Button>
+              view === "delete" ? (
+                <div className="flex min-w-0 flex-wrap items-center gap-1">
+                  <span className="px-1 text-sm font-medium text-foreground">Delete this plan?</span>
+                  <Button type="button" size="lg" variant="ghost" className="h-auto min-h-11 px-3 font-medium text-foreground" onClick={() => setView("edit")}>
+                    Keep
+                  </Button>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="ghost"
+                    className="h-auto min-h-11 px-3 font-medium text-foreground"
+                    onClick={() => {
+                      if (isDeleting || isSaving) return
+                      void Promise.resolve(onDelete(editItem.id)).then(() => onOpenChange(false))
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="ghost"
+                  className="h-auto min-h-11 px-3 font-medium text-foreground"
+                  onClick={() => {
+                    if (isDeleting || isSaving) return
+                    setView("delete")
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete
+                </Button>
+              )
             ) : (
               <span />
             )}
             <div className="flex min-w-0 max-w-full flex-1 flex-wrap justify-end gap-2">
-              <Button type="button" size="lg" variant="ghost" className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal px-3" onClick={() => onOpenChange(false)}>
+              <Button
+                type="button"
+                size="lg"
+                variant="ghost"
+                className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal px-3"
+                onClick={() => {
+                  if (view === "delete") {
+                    setView("edit")
+                    return
+                  }
+                  if (editItem) {
+                    setView("detail")
+                    return
+                  }
+                  onOpenChange(false)
+                }}
+              >
                 Cancel
               </Button>
               <Button type="submit" size="lg" className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal rounded-full px-4" aria-busy={isSaving}>
@@ -662,8 +716,95 @@ export function ItemDialog({
           </div>
         </form>
         </PlacePopoverProvider>
+        )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function detailWhen(item: TripItem): string {
+  const start = formatChapterDate(item.startDate)
+  const end = item.endDate && item.endDate !== item.startDate ? formatChapterDate(item.endDate) : ""
+  const clock = [item.startTime, item.endTime].filter(Boolean).join("–")
+  const dates = end ? `${start} to ${end}` : start
+  return clock ? `${dates} · ${clock}` : `${dates} · All day`
+}
+
+function PlanDetail({
+  item,
+  members,
+  onEdit,
+}: {
+  item: TripItem
+  members: readonly AttendeeMember[]
+  onEdit: () => void
+}) {
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0
+  }, [])
+  const memberIds = members.map((member) => member.userId)
+  const attendance = resolveAttendance(item.attendeeIds, memberIds)
+  const people = attendance.includedIds.flatMap((id) => {
+    const member = members.find((entry) => entry.userId === id)
+    return member ? [member] : []
+  })
+  const who =
+    members.length === 0
+      ? ""
+      : attendance.everyone
+        ? "Everyone"
+        : people.map((member) => member.displayName).join(", ")
+  const place = [item.location, item.locationTo].filter(Boolean).join(" → ")
+  const link = item.link?.url
+  const rows = [
+    ["Type", shownLabel(item)],
+    ["When", detailWhen(item)],
+    place ? ["Place", place] : null,
+    item.notes ? ["Notes", item.notes] : null,
+    item.address ? ["Address", item.address] : null,
+    link ? ["Link", item.link?.label ? `${item.link.label}: ${link}` : link] : null,
+    who ? ["Who's going", who] : null,
+    item.authorName ? ["Added by", item.authorName] : null,
+  ].filter((row): row is [string, string] => row !== null)
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <DialogHeader className="min-h-12 shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
+        <DialogTitle className="text-base font-semibold leading-none tracking-tight text-foreground">{item.title}</DialogTitle>
+      </DialogHeader>
+      <div ref={scroller} className="plan-sheet__body flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-3">
+        <dl className="grid gap-3">
+          {rows.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-sm font-semibold text-foreground">{label}</dt>
+              <dd className="mt-0.5 text-base break-words text-foreground">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {people.length > 0 ? (
+          <ul className="flex flex-wrap gap-2" aria-label="Who's going">
+            {people.map((member) => (
+              <li key={member.userId} className="flex min-h-11 items-center gap-2">
+                <span
+                  data-person={member.userId}
+                  data-hue={hueFor(member.userId, members)}
+                  className="plan-face inline-flex size-8 items-center justify-center rounded-full border-2 bg-background text-xs font-bold text-foreground"
+                >
+                  {faceInitials(member.displayName)}
+                </span>
+                <span className="text-sm font-semibold text-foreground">{member.displayName}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <div className="flex shrink-0 justify-end border-t border-border px-3 py-2">
+        <Button type="button" size="lg" className="h-auto min-h-11 rounded-full px-4" onClick={onEdit}>
+          Edit
+        </Button>
+      </div>
+    </div>
   )
 }
 

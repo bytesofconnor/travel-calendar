@@ -78,9 +78,10 @@ test("a header face filters list and month without moving the toolbar", async ({
 })
 
 test("the fifth traveler is a filter behind the extra faces", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
   await page.goto("/review?screen=trip&party=5", { waitUntil: "domcontentloaded" })
-  await expect(page.locator("[data-traveler-face]")).toHaveCount(4)
-  await page.getByRole("button", { name: "1 more traveler" }).click()
+  await expect(page.locator("[data-traveler-extra]")).toBeVisible()
+  await page.getByRole("button", { name: /more traveler/ }).click()
   const jordan = page.getByRole("button", { name: "Jordan, show their plans" })
   await expect(jordan).toBeVisible()
   await jordan.click()

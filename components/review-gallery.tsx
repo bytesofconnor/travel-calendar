@@ -691,6 +691,7 @@ export function ReviewGallery({
   )
   const [claims, setClaims] = useState<Array<{ gapId: string; userId: string; displayName: string }>>([])
   const [planOpen, setPlanOpen] = useState(screen === "add" || screen === "edit" || screen === "edit-flight" || screen === "edit-stay")
+  const [planView, setPlanView] = useState<"detail" | "edit">("edit")
   const [planSeed, setPlanSeed] = useState<Partial<TripItemInput> | null>(null)
   const [planEdit, setPlanEdit] = useState<TripItem | null>(
     screen === "edit" ? editItem : screen === "edit-flight" ? items[0] : screen === "edit-stay" ? items[1] : null,
@@ -859,6 +860,7 @@ export function ReviewGallery({
     setPlacing(null)
     setPlanEdit(null)
     setInitialType(null)
+    setPlanView("edit")
     setPlanSeed({ startDate: chosen, endDate: chosen })
     setPlanOpen(true)
   }
@@ -869,11 +871,13 @@ export function ReviewGallery({
       setPlanSeed(null)
       setPlanEdit(item)
       setInitialType(null)
+      setPlanView("detail")
       setPlanOpen(true)
       return
     }
     setPlanEdit(null)
     setInitialType(null)
+    setPlanView("edit")
     setPlanSeed(date ? { startDate: date, endDate: date } : null)
     setPlanOpen(true)
   }
@@ -886,11 +890,13 @@ export function ReviewGallery({
         setPlanEdit(item)
         setPlanSeed(null)
         setInitialType(null)
+        setPlanView("edit")
         setPlanOpen(true)
         return
       }
     }
     setPlanEdit(null)
+    setPlanView("edit")
     setInitialType(action.flow === "stay" ? "stay" : action.flow === "place" ? "place" : "flight")
     setPlanSeed({
       title: action.title,
@@ -1086,6 +1092,7 @@ export function ReviewGallery({
         editItem={planEdit}
         initialInput={planSeed}
         initialType={initialType}
+        initialView={planView}
         placeHint={party === 5 ? "Vietnam" : "Lisbon"}
         units={weather.units}
         currentUserName={roster.find((member) => member.userId === actorId)?.displayName ?? "Connor"}

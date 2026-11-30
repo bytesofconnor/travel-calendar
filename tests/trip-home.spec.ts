@@ -28,7 +28,9 @@ test("claiming a missing night shows your face and undo", async ({ page }) => {
   await expect(page.getByText("I'm on it puts your face on this.")).toBeVisible()
   await expect(page.getByText(/No ride/)).toHaveCount(0)
   const claim = page.getByRole("button", { name: `I'm on it: ${gap}` })
-  await claim.focus()
+  await claim.evaluate((element) => {
+    if (element instanceof HTMLElement) element.focus({ focusVisible: true })
+  })
   const focus = await claim.evaluate((element) => {
     const style = getComputedStyle(element)
     return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) }

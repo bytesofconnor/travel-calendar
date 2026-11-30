@@ -9,11 +9,13 @@ import {
   resolveAttendance,
   toggleMember,
 } from "@/lib/attendees"
+import { hueFor } from "@/lib/person-hue"
 
 export type AttendeeMember = {
   userId: string
   displayName: string
   image?: string | null
+  joinedAt?: number
 }
 
 function portraitStyle(image: string | null | undefined): { backgroundImage: string } | undefined {
@@ -93,7 +95,9 @@ export function AttendeeStack({
       {shown.map((member, index) => (
         <span
           key={member.userId}
-          className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-card bg-foreground text-[10px] font-semibold leading-none text-background"
+          data-person={member.userId}
+          data-hue={hueFor(member.userId, members)}
+          className="plan-face relative inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-foreground text-[10px] font-semibold leading-none text-background"
           style={{ marginLeft: index === 0 ? 0 : "-0.4rem" }}
         >
           <Face member={member} />
@@ -152,7 +156,11 @@ export function AttendeeToggles({
               onClick={() => onChange(toggleMember(attendeeIds, memberIds, member.userId))}
               className="who-face"
             >
-              <span className={`who-face__portrait ${included ? "who-face__portrait--in" : "who-face__portrait--out"}`}>
+              <span
+                data-person={member.userId}
+                data-hue={hueFor(member.userId, members)}
+                className={`who-face__portrait ${included ? "who-face__portrait--in" : "who-face__portrait--out"}`}
+              >
                 <Face member={member} />
                 <span className={`who-face__mark ${included ? "who-face__mark--in" : "who-face__mark--out"}`}>
                   {included ? <Check className="size-[10px]" strokeWidth={3} aria-hidden="true" /> : null}

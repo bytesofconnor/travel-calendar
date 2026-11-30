@@ -3,9 +3,8 @@ import { attendanceLabel, resolveAttendance } from "./attendees.ts"
 export type TravelerName = {
   userId: string
   displayName: string
+  joinedAt?: number
 }
-
-const FACE_LIMIT = 4
 
 export function firstName(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -51,8 +50,7 @@ export function travelerFaces<T extends TravelerName>(
   currentUserId?: string,
 ): { shown: T[]; extra: number } {
   const ordered = orderTravelers(members, currentUserId)
-  const shown = ordered.slice(0, FACE_LIMIT)
-  return { shown, extra: Math.max(0, ordered.length - shown.length) }
+  return { shown: ordered, extra: 0 }
 }
 
 export function addPlanTitle(

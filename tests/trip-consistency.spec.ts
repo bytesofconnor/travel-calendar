@@ -70,6 +70,7 @@ test("member B sees member A's trip edits live and after reload", async ({ brows
 
     await owner.getByRole("button", { name: /Activity: Time Out Market/ }).click()
     const editPlan = owner.getByRole("dialog")
+    await editPlan.getByRole("button", { name: "Edit", exact: true }).click()
     await editPlan.getByLabel("Where").fill("Market hall")
     await editPlan.getByRole("button", { name: "Save", exact: true }).click()
     await expect(editPlan).toBeHidden()
@@ -89,6 +90,8 @@ test("member B sees member A's trip edits live and after reload", async ({ brows
 
     await owner.getByRole("button", { name: /Activity: Time Out Market/ }).click()
     const deleting = owner.getByRole("dialog")
+    await deleting.getByRole("button", { name: "Edit", exact: true }).click()
+    await deleting.getByRole("button", { name: "Delete" }).click()
     await deleting.getByRole("button", { name: "Delete" }).click()
     await expect(deleting).toBeHidden()
     await expect(partner.getByRole("button", { name: /Activity: Time Out Market/ })).toHaveCount(0)

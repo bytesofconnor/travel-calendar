@@ -5,8 +5,9 @@ import { useState } from "react"
 import type { GapAction, TripGap, TripHomeModel, UpcomingItem } from "@/lib/trip-home/detect"
 import { resolveAttendance } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
+import { hueFor } from "@/lib/person-hue"
 import { initial } from "@/lib/trip-kind"
-import { OtherFaces } from "@/components/audience-toggle"
+import { OtherFaces, type FaceMark } from "@/components/audience-toggle"
 import { TravelMark } from "@/components/travel-mark"
 import { readTravelMode } from "@/lib/travel-mode"
 import { firstName } from "@/lib/travelers"
@@ -16,6 +17,7 @@ export type TripHomeMember = {
   userId: string
   displayName: string
   image?: string | null
+  joinedAt?: number
 }
 
 export type TripHomeClaim = {
@@ -48,7 +50,7 @@ export function noteOthers<T extends { id: string }>(
   members: readonly TripHomeMember[],
   viewerId: string | null | undefined,
   mark: boolean,
-): (T & { faces?: readonly string[] })[] {
+): (T & { faces?: readonly FaceMark[] })[] {
   if (!mark) return upcoming.map((item) => item)
   const memberIds = members.map((member) => member.userId)
   return upcoming.map((item) => {
@@ -57,18 +59,18 @@ export function noteOthers<T extends { id: string }>(
     const attendance = resolveAttendance(plan.attendeeIds, memberIds)
     const faces = attendance.includedIds.flatMap((id) => {
       const member = members.find((entry) => entry.userId === id)
-      return member ? [member.displayName] : []
+      return member ? [{ name: member.displayName, hue: hueFor(member.userId, members) }] : []
     })
     return faces.length > 0 ? { ...item, faces } : item
   })
 }
 
-function OthersNote({ names }: { names: readonly string[] | undefined }) {
-  if (!names || names.length === 0) return null
+function OthersNote({ people }: { people: readonly FaceMark[] | undefined }) {
+  if (!people || people.length === 0) return null
   return (
     <>
-      <OtherFaces names={names} />
-      <span className="sr-only">{`${names.join(", ")}. Not you`}</span>
+      <OtherFaces people={people} />
+      <span className="sr-only">{`${people.map((person) => person.name).join(", ")}. Not you`}</span>
     </>
   )
 }
@@ -114,7 +116,7 @@ export function TripHome({
                 <span className="trip-home__name">{next.title}</span>
                 <span className="trip-home__when">{next.whenLabel}</span>
               </span>
-              <OthersNote names={next.faces} />
+              <OthersNote people={next.faces} />
               <span className="trip-home__countdown">{next.countdown}</span>
             </button>
             {weather ? (
@@ -135,7 +137,7 @@ export function TripHome({
                         <span className="trip-home__name">{item.title}</span>
                       </span>
                       <span className="trip-home__meta">
-                        <OthersNote names={item.faces} />
+                        <OthersNote people={item.faces} />
                         <span className="trip-home__countdown">{item.countdown}</span>
                       </span>
                     </button>
@@ -172,7 +174,11 @@ export function TripHome({
                   <p className="trip-home__detail">{gap.detail}</p>
                   {claimRow ? (
                     <p className="trip-home__who">
-                      <span className="trip-home__avatar" aria-hidden="true">
+                      <span
+                        className="trip-home__avatar"
+                        aria-hidden="true"
+                        data-hue={claimRow ? hueFor(claimRow.userId, members) : undefined}
+                      >
                         {holder?.image ? (
                           <span
                             className="trip-home__avatar-photo"
@@ -182,7 +188,7 @@ export function TripHome({
                           initial(holder?.displayName ?? holderName)
                         )}
                       </span>
-                      <span>{mine ? "You're on it" : `${holderName} is on it`}</span>
+                      <span>{mine ? "You're on it" : `${holderName}'s on it`}</span>
                     </p>
                   ) : null}
                   <div className="trip-home__actions">

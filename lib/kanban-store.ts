@@ -30,6 +30,7 @@ export interface TripMember {
   displayName: string
   email?: string | null
   image?: string | null
+  joinedAt?: number
 }
 
 export interface TripItem {

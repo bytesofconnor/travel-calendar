@@ -73,6 +73,7 @@ test("an existing flight still opens as a flight", async ({ page }) => {
   await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
   await page.getByRole("button", { name: /Flight: TAP to Lisbon/ }).click()
   const dialog = page.getByRole("dialog")
+  await dialog.getByRole("button", { name: "Edit", exact: true }).click()
   await expect(dialog.getByRole("heading", { name: "Edit flight" })).toBeVisible()
   await expect(dialog.getByRole("radio", { name: "Flight" })).toHaveAttribute("aria-checked", "true")
   await expect(dialog.getByLabel("From")).toHaveValue("SFO")

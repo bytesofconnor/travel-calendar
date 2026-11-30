@@ -123,6 +123,7 @@ test("a typed route becomes a flight and a legacy flight opens as a flight", asy
   await page.keyboard.press("Escape")
 
   await page.getByRole("button", { name: /Flight: TAP to Lisbon/ }).click()
+  await dialog.getByRole("button", { name: "Edit", exact: true }).click()
   await expect(dialog.getByRole("heading", { name: "Edit flight" })).toBeVisible()
   await expect(dialog.getByLabel("From")).toHaveValue("SFO")
   await expect(dialog.getByLabel("To", { exact: true })).toHaveValue("LIS")

@@ -24,8 +24,8 @@ test("header labels fit 1, 2, 3, and 5 travelers", async ({ page }) => {
       party: 5,
       label: "you + 4 others",
       name: "5 travelers: you, Caitlin, Alex, Sam, Jordan. you + 4 others",
-      faces: 4,
-      extra: "+1",
+      faces: 5,
+      extra: null,
     },
   ] as const
 

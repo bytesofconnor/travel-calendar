@@ -59,7 +59,7 @@ export type UpcomingItem = {
   startDate: string
   location: string
   locationTo?: string
-  faces?: readonly string[]
+  faces?: readonly { name: string; hue?: number }[]
 }
 
 export type TripHomeModel = {

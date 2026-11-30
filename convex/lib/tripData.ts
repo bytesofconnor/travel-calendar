@@ -190,7 +190,8 @@ export async function getTripBundleForUser(
     .collect()
 
   const membersOut = []
-  for (const member of members) {
+  const byJoin = [...members].sort((left, right) => left._creationTime - right._creationTime)
+  for (const member of byJoin) {
     const user = await ctx.db.get(member.userId)
     const image = user && typeof user.image === "string" && user.image ? user.image : undefined
     membersOut.push({
@@ -199,6 +200,7 @@ export async function getTripBundleForUser(
       userId: member.userId,
       role: member.role,
       displayName: member.displayName,
+      joinedAt: member._creationTime,
       ...(image ? { image } : {}),
     })
   }

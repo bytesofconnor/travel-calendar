@@ -46,7 +46,6 @@ export function StoryChrome({
         label="Calendar view"
         value={mode}
         onChange={onModeChange}
-        className="story-segment"
         options={[
           { value: "list", label: "List" },
           { value: "month", label: "Month" },
