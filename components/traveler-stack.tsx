@@ -110,6 +110,7 @@ export function TravelerStack({
     const pressed = selectedUserId === person.userId
     const you = person.userId === currentUserId
     const given = firstName(person.displayName)
+    const state = pressed ? "showing their plans" : "show their plans"
     return (
       <button
         key={person.userId}
@@ -117,16 +118,16 @@ export function TravelerStack({
         data-traveler-face={extraFace ? undefined : ""}
         data-person={person.userId}
         aria-pressed={pressed}
-        aria-label={`${given}, ${pressed ? "showing their plans" : "show their plans"}`}
+        aria-current={pressed ? "true" : undefined}
+        aria-label={you ? `${given}, you, ${state}` : `${given}, ${state}`}
         onClick={() => {
           onSelectPerson?.(person.userId)
           setExtraOpen(false)
         }}
         data-hue={hueFor(person.userId, travelers)}
-        className={`traveler-face ${you ? "traveler-face--you" : "traveler-face--other"} ${pressed ? "traveler-face--pressed" : ""}`}
+        className={`traveler-face ${you ? "traveler-face--you" : "traveler-face--other"} ${pressed ? "traveler-face--selected" : ""}`}
       >
-        {initial(person.displayName)}
-        {pressed ? <span className="traveler-face__dot" aria-hidden="true" /> : null}
+        <span className="traveler-face__initial">{initial(person.displayName)}</span>
       </button>
     )
   }
@@ -151,7 +152,7 @@ export function TravelerStack({
                 data-hue={hueFor(person.userId, travelers)}
                 className={`traveler-face ${person.userId === currentUserId ? "traveler-face--you" : "traveler-face--other"}`}
               >
-                {initial(person.displayName)}
+                <span className="traveler-face__initial">{initial(person.displayName)}</span>
               </span>
             )}
           </span>
@@ -163,7 +164,7 @@ export function TravelerStack({
                 <button
                   type="button"
                   data-traveler-extra=""
-                  className={`traveler-face traveler-face--other ${overflowPressed ? "traveler-face--pressed" : ""}`}
+                  className={`traveler-face traveler-face--other ${overflowPressed ? "traveler-face--selected" : ""}`}
                   aria-expanded={extraOpen}
                   aria-controls={extraId}
                   aria-label={`${extra} more ${extra === 1 ? "traveler" : "travelers"}`}

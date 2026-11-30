@@ -33,6 +33,7 @@ import { StoryChrome } from "@/components/story-chrome"
 import { hiddenFromViewer, plansForAudience, type Audience } from "@/lib/audience"
 import { itemsOnDay } from "@/lib/month-layout"
 import { filterItems, writeWho } from "@/lib/person-filter"
+import { chooseFace, planScope, scopeAudience, selectedUser, type PlanScope } from "@/lib/plan-scope"
 import { firstName, travelerLabel } from "@/lib/travelers"
 import {
   DropdownMenu,
@@ -107,7 +108,8 @@ const items: TripItem[] = [
     id: "item_stay",
     tripId: TRIP_ID,
     title: "Alfama apartment",
-    notes: "Keys in the lockbox",
+    notes: "Keys in the lockbox. Door notes at https://www.airbnb.com/h/alfama-lockbox",
+    link: { label: "Link", url: "https://www.airbnb.com/rooms/1234567890?check_in=2026-11-18&adults=2" },
     startDate: "2026-11-18",
     endDate: "2026-11-24",
     location: "Alfama, Lisbon",
@@ -507,7 +509,7 @@ function TripFrame({
   onOpenTrips: () => void
   tripsOpen: boolean
   tools?: ReactNode
-  audience: Audience
+  audience: Audience | null
   onAudience: (audience: Audience) => void
   children: ReactNode
 }) {
@@ -708,17 +710,28 @@ export function ReviewGallery({
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [shareOpen, setShareOpen] = useState(screen === "invite")
   const roster = partyMembers(vietnam ? 5 : timing ? 2 : party)
-  const activePerson = roster.find((member) => member.userId === personId) ?? null
   const memberIds = roster.map((member) => member.userId)
+  const knownPerson = personId && roster.some((member) => member.userId === personId) ? personId : null
+  const scope = planScope(audience, knownPerson, USER_ID)
+  const activePerson = scope.kind === "person" ? roster.find((member) => member.userId === scope.userId) ?? null : null
   const datedCatalog = plansWithoutNotes(catalog)
-  const visibleItems = activePerson
-    ? filterItems(datedCatalog, activePerson.userId, memberIds)
-    : plansForAudience(datedCatalog, audience, USER_ID, memberIds)
-  const hiddenCount = activePerson ? 0 : hiddenFromViewer(datedCatalog, USER_ID, memberIds)
-  function showEveryone() {
-    chooseAudience("everyone")
+  const visibleItems =
+    scope.kind === "person" && activePerson
+      ? filterItems(datedCatalog, activePerson.userId, memberIds)
+      : plansForAudience(datedCatalog, scope.kind === "everyone" ? "everyone" : "mine", USER_ID, memberIds)
+  const hiddenCount = scope.kind === "mine" ? hiddenFromViewer(datedCatalog, USER_ID, memberIds) : 0
+  function commit(next: PlanScope) {
+    if (next.kind === "person") {
+      setPersonId(next.userId)
+      writeWho(next.userId)
+      return
+    }
+    chooseAudience(next.kind)
     setPersonId(null)
     writeWho(null)
+  }
+  function showEveryone() {
+    commit({ kind: "everyone" })
   }
   const shownIdeas = openIdeas(
     ideas,
@@ -928,20 +941,10 @@ export function ReviewGallery({
         units={weather.units}
         onUnits={weather.choose}
         onOpenMembers={() => setShareOpen(true)}
-        selectedUserId={activePerson?.userId ?? null}
-        audience={audience}
-        onAudience={(next) => {
-          chooseAudience(next)
-          setPersonId(null)
-          writeWho(null)
-        }}
-        onSelectPerson={(userId) => {
-          setPersonId((current) => {
-            const next = current === userId ? null : userId
-            writeWho(next)
-            return next
-          })
-        }}
+        selectedUserId={selectedUser(scope, USER_ID)}
+        audience={scopeAudience(scope)}
+        onAudience={(next) => commit({ kind: next })}
+        onSelectPerson={(userId) => commit(chooseFace(scope, userId, USER_ID))}
         onAdd={openAdd}
         onOpenTrips={() => setTripsOpen(true)}
         tripsOpen={tripsOpen}
@@ -956,16 +959,13 @@ export function ReviewGallery({
           </>
         }
       >
-        <OthersCount count={audience === "mine" && !activePerson ? hiddenCount : 0} onShow={showEveryone} />
+        <OthersCount count={scope.kind === "mine" ? hiddenCount : 0} onShow={showEveryone} />
         {activePerson ? (
           <PersonFilter
             name={firstName(activePerson.displayName)}
             count={visibleItems.length}
             total={catalog.length}
-            onClear={() => {
-              setPersonId(null)
-              writeWho(null)
-            }}
+            onClear={showEveryone}
           />
         ) : null}
         {view === "month" ? (
@@ -981,14 +981,14 @@ export function ReviewGallery({
             weather={weather}
             members={roster}
             viewerId={USER_ID}
-            markOthers={audience === "everyone" && !activePerson}
+            markOthers={scope.kind === "everyone"}
           />
         ) : (
           <TripListBody
             className="trip-list__story"
             land={land}
             nightItems={datedCatalog}
-            markOthers={audience === "everyone" && !activePerson}
+            markOthers={scope.kind === "everyone"}
             home={
               showHome ? (
                 <TripHome
@@ -1000,7 +1000,7 @@ export function ReviewGallery({
                       datedCatalog,
                       roster,
                       USER_ID,
-                      audience === "everyone" && !activePerson,
+                      scope.kind === "everyone",
                     ),
                   }}
                   members={roster}
@@ -1060,9 +1060,9 @@ export function ReviewGallery({
         mustHaves={packs}
         weather={weather}
         viewerId={USER_ID}
-        markOthers={audience === "everyone" && !activePerson}
+        markOthers={scope.kind === "everyone"}
         othersOnDay={
-          daySheet && audience === "mine" && !activePerson
+          daySheet && scope.kind === "mine"
             ? hiddenFromViewer(itemsOnDay(datedCatalog, daySheet.date), USER_ID, memberIds)
             : 0
         }

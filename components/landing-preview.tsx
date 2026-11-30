@@ -10,7 +10,9 @@ export function LandingPreview() {
         <p className="landing-preview__dates">Nov 18 – 24</p>
       </div>
       <div className="landing-preview__people">
-        <span className="traveler-face traveler-face--you">C</span>
+        <span className="traveler-face traveler-face--you">
+          <span className="traveler-face__initial">C</span>
+        </span>
         <span className="traveler-face traveler-face--other">A</span>
         <span className="traveler-face traveler-face--other">M</span>
         <span className="landing-preview__who">you + 2</span>

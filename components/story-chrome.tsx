@@ -33,7 +33,7 @@ export function StoryChrome({
   onSelectPerson?: (userId: string) => void
   menu: ReactNode
   tools?: ReactNode
-  audience?: Audience
+  audience?: Audience | null
   onAudience?: (audience: Audience) => void
 }) {
   useEffect(() => {
@@ -53,7 +53,7 @@ export function StoryChrome({
       />
       {tools || onAudience ? (
         <div className="story-chrome__tools">
-          {audience && onAudience ? <AudienceToggle value={audience} onChange={onAudience} /> : null}
+          {onAudience ? <AudienceToggle value={audience ?? null} onChange={onAudience} /> : null}
           {tools}
         </div>
       ) : null}

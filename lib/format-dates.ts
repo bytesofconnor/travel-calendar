@@ -15,6 +15,17 @@ export function defaultTripDates(spanDays = 7) {
   }
 }
 
+export function formatPlanDay(iso: string): string {
+  const date = new Date(`${iso}T12:00:00`)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+}
+
+export function formatPlanSpan(startDate: string, endDate: string): string {
+  if (!endDate || endDate === startDate) return formatPlanDay(startDate)
+  return `${formatPlanDay(startDate)} – ${formatPlanDay(endDate)}`
+}
+
 export function formatTripDateRange(startDate: string, endDate: string) {
   const start = new Date(`${startDate}T12:00:00`)
   const end = new Date(`${endDate}T12:00:00`)

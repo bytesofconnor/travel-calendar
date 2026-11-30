@@ -52,6 +52,7 @@ import { readDayInView } from "@/lib/day-in-view"
 import type { PlanType } from "@/lib/plan-types"
 import { hiddenFromViewer, plansForAudience } from "@/lib/audience"
 import { filterItems, writeWho } from "@/lib/person-filter"
+import { chooseFace, planScope, scopeAudience, selectedUser, type PlanScope } from "@/lib/plan-scope"
 import { itemsOnDay } from "@/lib/month-layout"
 import { addedPlanMessage, firstName, travelerLabel } from "@/lib/travelers"
 import { oauthRedirectTo } from "@/lib/oauth-redirect"
@@ -1217,23 +1218,30 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   ]
     .filter((part): part is string => Boolean(part))
     .join(" · ")
-  const activePerson = members.find((member) => member.userId === personId) ?? null
   const memberIds = members.map((member) => member.userId)
-  const visibleItems = activePerson
-    ? filterItems(datedItems, activePerson.userId, memberIds)
-    : plansForAudience(datedItems, audience, userId, memberIds)
-  const hiddenCount = activePerson ? 0 : hiddenFromViewer(datedItems, userId, memberIds)
-  function showEveryone() {
-    chooseAudience("everyone")
+  const knownPerson = personId && members.some((member) => member.userId === personId) ? personId : null
+  const scope = planScope(audience, knownPerson, userId)
+  const activePerson = scope.kind === "person" ? members.find((member) => member.userId === scope.userId) ?? null : null
+  const visibleItems =
+    scope.kind === "person" && activePerson
+      ? filterItems(datedItems, activePerson.userId, memberIds)
+      : plansForAudience(datedItems, scope.kind === "everyone" ? "everyone" : "mine", userId, memberIds)
+  const hiddenCount = scope.kind === "mine" ? hiddenFromViewer(datedItems, userId, memberIds) : 0
+  function commit(next: PlanScope) {
+    if (next.kind === "person") {
+      setPersonId(next.userId)
+      writeWho(next.userId)
+      return
+    }
+    chooseAudience(next.kind)
     setPersonId(null)
     writeWho(null)
   }
+  function showEveryone() {
+    commit({ kind: "everyone" })
+  }
   function choosePerson(nextUserId: string) {
-    setPersonId((current) => {
-      const next = current === nextUserId ? null : nextUserId
-      writeWho(next)
-      return next
-    })
+    commit(chooseFace(scope, nextUserId, userId))
   }
 
   return (
@@ -1258,14 +1266,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                       travelers={members}
                       currentUserId={userId}
                       onOpenMembers={() => setShareOpen(true)}
-                      selectedUserId={activePerson?.userId ?? null}
+                      selectedUserId={selectedUser(scope, userId)}
                       onSelectPerson={choosePerson}
-                      audience={audience}
-                      onAudience={(next) => {
-                        chooseAudience(next)
-                        setPersonId(null)
-                        writeWho(null)
-                      }}
+                      audience={scopeAudience(scope)}
+                      onAudience={(next) => commit({ kind: next })}
                       tools={
                         <>
                           <IdeasLink ref={ideasLinkRef} count={ideaList.length} onClick={() => setIdeasOpen(true)} />
@@ -1346,16 +1350,13 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         composer={<AddTripButton onAdd={() => openCapture()} />}
       >
         {confirmQueue}
-        <OthersCount count={audience === "mine" && !activePerson ? hiddenCount : 0} onShow={showEveryone} />
+        <OthersCount count={scope.kind === "mine" ? hiddenCount : 0} onShow={showEveryone} />
         {activePerson ? (
           <PersonFilter
             name={firstName(activePerson.displayName)}
             count={visibleItems.length}
             total={datedItems.length}
-            onClear={() => {
-              setPersonId(null)
-              writeWho(null)
-            }}
+            onClear={showEveryone}
           />
         ) : null}
         {storyMode === "month" ? (
@@ -1371,14 +1372,14 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
             weather={weather}
             members={members}
             viewerId={userId}
-            markOthers={audience === "everyone" && !activePerson}
+            markOthers={scope.kind === "everyone"}
           />
         ) : (
           <TripListBody
             className="trip-list__story"
             land={land}
             nightItems={datedItems}
-            markOthers={audience === "everyone" && !activePerson}
+            markOthers={scope.kind === "everyone"}
             home={
               homeModel ? (
                 <TripHome
@@ -1390,7 +1391,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                       datedItems,
                       members,
                       userId,
-                      audience === "everyone" && !activePerson,
+                      scope.kind === "everyone",
                     ),
                   }}
                   members={members}
@@ -1485,9 +1486,9 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         mustHaves={packingItems}
         weather={weather}
         viewerId={userId}
-        markOthers={audience === "everyone" && !activePerson}
+        markOthers={scope.kind === "everyone"}
         othersOnDay={
-          daySheet && audience === "mine" && !activePerson
+          daySheet && scope.kind === "mine"
             ? hiddenFromViewer(itemsOnDay(datedItems, daySheet.date), userId, memberIds)
             : 0
         }

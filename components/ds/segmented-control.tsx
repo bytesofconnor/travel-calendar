@@ -8,7 +8,7 @@ interface SegmentedControlOption<T extends string> {
 }
 
 interface SegmentedControlProps<T extends string> {
-  value: T
+  value: T | null
   options: ReadonlyArray<SegmentedControlOption<T>>
   onChange: (value: T) => void
   label: string
@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
       className={cn("mara-segment", className)}
     >
       {options.map((option) => {
-        const pressed = option.value === value
+        const pressed = value !== null && option.value === value
         return (
           <button
             key={option.value}

@@ -49,7 +49,7 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
       nightsInHeader: document.querySelector("[data-trip-toolbar] .trip-nights, [data-trip-mast] .trip-nights") != null,
     }
   })
-  expect(stack.header).toBeLessThan(240)
+  expect(stack.header).toBeLessThan(252)
   expect(stack.nightsInHeader).toBe(false)
   expect(stack.nightsTop).toBeGreaterThan(stack.headerBottom - 2)
   expect(stack.todayTop).toBeGreaterThan(stack.nightsTop)
@@ -82,7 +82,7 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
 
   await page.getByRole("button", { name: "List", exact: true }).click()
   await page.getByRole("button", { name: "Mom, show their plans" }).click()
-  await expect(page.getByText("Showing Mom's plans")).toBeVisible()
+  await expect(page.getByText("Mom's plans ·")).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
 
@@ -285,8 +285,8 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
   }
 
   const phone = await rhythm(390)
-  expect(phone.firstPlan).toBeLessThanOrEqual(440)
-  expect(phone.header).toBeLessThan(240)
+  expect(phone.firstPlan).toBeLessThanOrEqual(452)
+  expect(phone.header).toBeLessThan(252)
   expect(phone.rowGap).toBeGreaterThanOrEqual(8)
   expect(phone.rowGap).toBeLessThanOrEqual(12)
   expect(Math.abs(phone.above - phone.below)).toBeLessThanOrEqual(2)

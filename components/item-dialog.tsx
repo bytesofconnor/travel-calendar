@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
-import { Link as LinkIcon, Trash2 } from "lucide-react"
+import { BedDouble, ExternalLink, Lightbulb, Link as LinkIcon, MapPin, Trash2 } from "lucide-react"
 
 import { AttendeeToggles, type AttendeeMember } from "@/components/attendee-faces"
 import { PlaceField, PlacePopoverProvider } from "@/components/place-field"
@@ -18,7 +18,10 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { faceInitials, resolveAttendance } from "@/lib/attendees"
 import { hueFor } from "@/lib/person-hue"
-import { formatChapterDate, shownLabel } from "@/lib/trip-kind"
+import { formatPlanSpan } from "@/lib/format-dates"
+import { displayLink, linkify } from "@/lib/links"
+import { formatClock } from "@/lib/plan-when"
+import { inferPlanKind, shownLabel, shownMode } from "@/lib/trip-kind"
 import { TIME_ZONE_CHOICES, airportTimeZone, timeZoneLabel } from "@/lib/calendar/airports"
 import {
   buildPlan,
@@ -38,7 +41,7 @@ import type { MustDraft } from "@/lib/packing"
 import { suggestMustHaves } from "@/lib/packing"
 import type { GeoPlace, PlanType, TravelMode } from "@/lib/plan-types"
 import { modeKeepsArriveDay, TRAVEL_MODES } from "@/lib/travel-mode"
-import { travelIcon } from "@/components/travel-mark"
+import { TravelMark, travelIcon } from "@/components/travel-mark"
 import type { TripItem, TripItemInput } from "@/lib/kanban-store"
 import type { WeatherUnits } from "@/lib/weather"
 
@@ -249,7 +252,7 @@ export function ItemDialog({
         ) : (
         <PlacePopoverProvider>
         <form onSubmit={(event) => void onSubmit(event)} className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <DialogHeader className="min-h-12 shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
+          <DialogHeader className="plan-sheet__head shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
             <DialogTitle className="text-base font-semibold leading-none tracking-tight text-foreground">
               {headingFor(draft.type, editing, draft.mode)}
             </DialogTitle>
@@ -598,6 +601,7 @@ export function ItemDialog({
                           onChange={(address) => patch({ address })}
                         />
                         <FieldError id="plan-address-error" message={errors.address} />
+                        <LinkReadout value={draft.address} />
                         <TextField
                           id="plan-confirmation"
                           label="Confirmation number"
@@ -607,21 +611,24 @@ export function ItemDialog({
                         />
                       </>
                     ) : null}
-                    {draft.type !== "stay" ? (
-                      showLink || draft.linkUrl ? (
-                        <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
-                          <TextField id="plan-link-label" label="Link label" value={draft.linkLabel} placeholder="Map" onChange={(linkLabel) => patch({ linkLabel })} />
-                          <TextField
-                            id="plan-link-url"
-                            label="URL"
-                            value={draft.linkUrl}
-                            placeholder="https://"
-                            invalid={Boolean(errors.linkUrl)}
-                            describedBy={described("linkUrl", "plan-link-url")}
-                            onChange={(linkUrl) => patch({ linkUrl })}
-                          />
-                          <FieldError id="plan-link-url-error" message={errors.linkUrl} />
-                        </div>
+                    {showLink || draft.linkUrl ? (
+                        <>
+                          <div className="plan-pair grid min-w-0 grid-cols-1 gap-2">
+                            <TextField id="plan-link-label" label="Link label" value={draft.linkLabel} placeholder="Map" onChange={(linkLabel) => patch({ linkLabel })} />
+                            <TextField
+                              id="plan-link-url"
+                              label="URL"
+                              type="url"
+                              value={draft.linkUrl}
+                              placeholder="https://"
+                              invalid={Boolean(errors.linkUrl)}
+                              describedBy={described("linkUrl", "plan-link-url")}
+                              onChange={(linkUrl) => patch({ linkUrl })}
+                            />
+                            <FieldError id="plan-link-url-error" message={errors.linkUrl} />
+                          </div>
+                          <LinkReadout value={draft.linkUrl} label={draft.linkLabel} />
+                        </>
                       ) : (
                         <button
                           type="button"
@@ -631,8 +638,7 @@ export function ItemDialog({
                           <LinkIcon className="h-4 w-4" aria-hidden="true" />
                           Add a link
                         </button>
-                      )
-                    ) : null}
+                      )}
                   </div>
                 ) : null}
               </div>
@@ -722,12 +728,63 @@ export function ItemDialog({
   )
 }
 
-function detailWhen(item: TripItem): string {
-  const start = formatChapterDate(item.startDate)
-  const end = item.endDate && item.endDate !== item.startDate ? formatChapterDate(item.endDate) : ""
-  const clock = [item.startTime, item.endTime].filter(Boolean).join("–")
-  const dates = end ? `${start} to ${end}` : start
-  return clock ? `${dates} · ${clock}` : `${dates} · All day`
+function KindMark({ item }: { item: TripItem }) {
+  const label = shownLabel(item)
+  const mode = shownMode(item)
+  if (mode) {
+    return (
+      <p className="plan-detail__kind">
+        <TravelMark mode={mode} label={label} />
+      </p>
+    )
+  }
+  const kind = inferPlanKind(item)
+  return (
+    <p className="plan-detail__kind">
+      {kind === "stay" ? <BedDouble className="size-4 shrink-0" aria-hidden="true" /> : null}
+      {kind === "note" ? <Lightbulb className="size-4 shrink-0" aria-hidden="true" /> : null}
+      {kind !== "stay" && kind !== "note" ? <MapPin className="size-4 shrink-0" aria-hidden="true" /> : null}
+      <span>{label}</span>
+    </p>
+  )
+}
+
+function detailClock(item: TripItem): string {
+  const start = formatClock(item.startTime)
+  const end = formatClock(item.endTime)
+  if (start && end) return `${start} – ${end}`
+  return start ?? end ?? ""
+}
+
+function ExternalAnchor({ href, text }: { href: string; text: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="plan-detail__link">
+      {text}
+      <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  )
+}
+
+function LinkedCopy({ text }: { text: string }) {
+  const parts = linkify(text)
+  return (
+    <p className="plan-detail__notes">
+      {parts.map((part, index) =>
+        part.kind === "link" ? (
+          <ExternalAnchor key={`${part.href}-${index}`} href={part.href} text={part.text} />
+        ) : (
+          <span key={`${part.text}-${index}`}>{part.text}</span>
+        ),
+      )}
+    </p>
+  )
+}
+
+function LinkReadout({ value, label }: { value: string; label?: string }) {
+  const shown = displayLink(value, label)
+  if (!shown) return null
+  return <p className="plan-detail__hint">Shows as {shown.text}</p>
 }
 
 function PlanDetail({
@@ -749,55 +806,45 @@ function PlanDetail({
     const member = members.find((entry) => entry.userId === id)
     return member ? [member] : []
   })
-  const who =
-    members.length === 0
-      ? ""
-      : attendance.everyone
-        ? "Everyone"
-        : people.map((member) => member.displayName).join(", ")
   const place = [item.location, item.locationTo].filter(Boolean).join(" → ")
-  const link = item.link?.url
-  const rows = [
-    ["Type", shownLabel(item)],
-    ["When", detailWhen(item)],
-    place ? ["Place", place] : null,
-    item.notes ? ["Notes", item.notes] : null,
-    item.address ? ["Address", item.address] : null,
-    link ? ["Link", item.link?.label ? `${item.link.label}: ${link}` : link] : null,
-    who ? ["Who's going", who] : null,
-    item.authorName ? ["Added by", item.authorName] : null,
-  ].filter((row): row is [string, string] => row !== null)
+  const clock = detailClock(item)
+  const singleDay = !item.endDate || item.endDate === item.startDate
+  const link = displayLink(item.link?.url ?? "", item.link?.label)
+  const whoLabel = attendance.everyone ? "Everyone" : "Who's going"
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <DialogHeader className="min-h-12 shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
+      <DialogHeader className="plan-sheet__head shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
         <DialogTitle className="text-base font-semibold leading-none tracking-tight text-foreground">{item.title}</DialogTitle>
       </DialogHeader>
-      <div ref={scroller} className="plan-sheet__body flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-3">
-        <dl className="grid gap-3">
-          {rows.map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <dt className="text-sm font-semibold text-foreground">{label}</dt>
-              <dd className="mt-0.5 text-base break-words text-foreground">{value}</dd>
-            </div>
-          ))}
-        </dl>
+      <div ref={scroller} className="plan-sheet__body plan-detail flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-3">
+        <KindMark item={item} />
+        <p className="plan-detail__when">{formatPlanSpan(item.startDate, item.endDate)}</p>
+        {clock ? <p className="plan-detail__clock">{clock}</p> : singleDay ? <p className="plan-detail__clock">All day</p> : null}
+        {place ? <p className="plan-detail__place">{place}</p> : null}
         {people.length > 0 ? (
-          <ul className="flex flex-wrap gap-2" aria-label="Who's going">
-            {people.map((member) => (
-              <li key={member.userId} className="flex min-h-11 items-center gap-2">
-                <span
-                  data-person={member.userId}
-                  data-hue={hueFor(member.userId, members)}
-                  className="plan-face inline-flex size-8 items-center justify-center rounded-full border-2 bg-background text-xs font-bold text-foreground"
-                >
-                  {faceInitials(member.displayName)}
-                </span>
-                <span className="text-sm font-semibold text-foreground">{member.displayName}</span>
-              </li>
-            ))}
-          </ul>
+          <div>
+            <p className="plan-detail__who">{whoLabel}</p>
+            <ul className="plan-detail__people">
+              {people.map((member) => (
+                <li key={member.userId} className="plan-detail__person">
+                  <span
+                    data-person={member.userId}
+                    data-hue={hueFor(member.userId, members)}
+                    className="plan-face inline-flex size-8 shrink-0 items-center justify-center rounded-full border-2 bg-background text-xs font-bold text-foreground"
+                  >
+                    {faceInitials(member.displayName)}
+                  </span>
+                  <span>{member.displayName}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
+        {item.notes ? <LinkedCopy text={item.notes} /> : null}
+        {item.address ? <LinkedCopy text={item.address} /> : null}
+        {link ? <ExternalAnchor href={link.href} text={link.text} /> : null}
+        {item.authorName ? <p className="plan-detail__by">Added by {item.authorName}</p> : null}
       </div>
       <div className="flex shrink-0 justify-end border-t border-border px-3 py-2">
         <Button type="button" size="lg" className="h-auto min-h-11 rounded-full px-4" onClick={onEdit}>

@@ -28,7 +28,7 @@ export function AudienceToggle({
   value,
   onChange,
 }: {
-  value: Audience
+  value: Audience | null
   onChange: (value: Audience) => void
 }) {
   return (
