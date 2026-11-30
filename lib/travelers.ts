@@ -3,6 +3,7 @@ import { attendanceLabel, resolveAttendance } from "./attendees.ts"
 export type TravelerName = {
   userId: string
   displayName: string
+  image?: string | null
   joinedAt?: number
 }
 

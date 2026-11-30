@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import { BedDouble, ExternalLink, Lightbulb, Link as LinkIcon, MapPin, Trash2 } from "lucide-react"
 
+import { Avatar } from "@/components/avatar"
 import { AttendeeToggles, type AttendeeMember } from "@/components/attendee-faces"
 import { PlaceField, PlacePopoverProvider } from "@/components/place-field"
 import { DraftWeather, useWeatherUnits } from "@/components/weather-chip"
@@ -16,8 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { faceInitials, resolveAttendance } from "@/lib/attendees"
-import { hueFor } from "@/lib/person-hue"
+import { resolveAttendance } from "@/lib/attendees"
 import { formatPlanSpan } from "@/lib/format-dates"
 import { displayLink, linkify } from "@/lib/links"
 import { formatClock } from "@/lib/plan-when"
@@ -828,13 +828,7 @@ function PlanDetail({
             <ul className="plan-detail__people">
               {people.map((member) => (
                 <li key={member.userId} className="plan-detail__person">
-                  <span
-                    data-person={member.userId}
-                    data-hue={hueFor(member.userId, members)}
-                    className="plan-face inline-flex size-8 shrink-0 items-center justify-center rounded-full border-2 bg-background text-xs font-bold text-foreground"
-                  >
-                    {faceInitials(member.displayName)}
-                  </span>
+                  <Avatar person={member} roster={members} size="detail" />
                   <span>{member.displayName}</span>
                 </li>
               ))}

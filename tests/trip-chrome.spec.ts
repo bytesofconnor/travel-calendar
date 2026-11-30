@@ -87,7 +87,9 @@ test("five faces fit a wide row and a plan opens read-only", async ({ page }, te
   const faces = page.locator("[data-traveler-face]")
   await expect(faces).toHaveCount(5)
   await expect(page.locator("[data-traveler-extra]")).toHaveCount(0)
-  const hues = await faces.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-hue")))
+  const hues = await faces.evaluateAll((nodes) =>
+    nodes.map((node) => node.querySelector("[data-avatar]")?.getAttribute("data-hue") ?? ""),
+  )
   expect(new Set(hues).size).toBe(5)
   expect(await pageScroll(page)).toBeLessThanOrEqual(1)
   await shot(page, testInfo.project.name, ".story-chrome", "toggles-desktop")
@@ -96,15 +98,30 @@ test("five faces fit a wide row and a plan opens read-only", async ({ page }, te
   await shot(page, testInfo.project.name, "[data-travelers]", "person-header-light")
 
   await page.getByRole("button", { name: "Full trip", exact: true }).click()
-  const header = page.locator("[data-traveler-face][data-person='user_connor']")
-  const cardFace = page.locator(".plan-face[data-person='user_connor']").first()
+  const header = page.locator("[data-traveler-face][data-person='user_connor'] .avatar")
+  const cardFace = page.locator(".plan-card .avatar[data-person='user_connor']").first()
   await expect(cardFace).toBeVisible()
   const lightHeader = await header.evaluate((element) => getComputedStyle(element).borderTopColor)
   const lightCard = await cardFace.evaluate((element) => getComputedStyle(element).borderTopColor)
   expect(lightHeader).toBe(lightCard)
   expect(await header.getAttribute("data-hue")).toBe(await cardFace.getAttribute("data-hue"))
+  const headerPhoto = await header.locator(".avatar__photo").evaluate((element) => getComputedStyle(element).backgroundImage)
+  const cardPhoto = await cardFace.locator(".avatar__photo").evaluate((element) => getComputedStyle(element).backgroundImage)
+  expect(headerPhoto).toContain("/avatars/connor.svg")
+  expect(cardPhoto).toBe(headerPhoto)
+  const alexHeader = page.locator("[data-traveler-face][data-person='user_alex'] .avatar")
+  const alexCard = page.locator(".plan-card .avatar[data-person='user_alex']").first()
+  await expect(alexHeader).toHaveAttribute("data-initials", "A")
+  await expect(alexCard).toHaveAttribute("data-initials", "A")
+  expect(await alexHeader.getAttribute("data-hue")).toBe(await alexCard.getAttribute("data-hue"))
+  const stay = page.getByRole("button", { name: /Stay: Alfama apartment/ }).first()
+  await expect(stay.locator(".avatar")).toHaveCount(5)
+  await expect(stay).toHaveAttribute("aria-label", /Going: Connor, Caitlin, Alex, Sam, and Jordan/)
+  const box = await cardFace.boundingBox()
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(24)
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(24)
   if (testInfo.project.name === "chromium") {
-    await page.locator(".plan-card").filter({ has: page.locator(".plan-face") }).first().screenshot({ path: `${shots}/person-card-light.png` })
+    await page.locator(".plan-card").filter({ has: page.locator(".avatar") }).first().screenshot({ path: `${shots}/person-card-light.png` })
   }
 
   await page.getByRole("button", { name: /Flight: TAP to Lisbon/ }).click()
@@ -137,7 +154,7 @@ test("five faces fit a wide row and a plan opens read-only", async ({ page }, te
   expect(darkHeader).toBe(darkCard)
   if (testInfo.project.name === "chromium") {
     await page.locator("[data-travelers]").screenshot({ path: `${shots}/person-header-dark.png` })
-    await page.locator(".plan-card").filter({ has: page.locator(".plan-face") }).first().screenshot({ path: `${shots}/person-card-dark.png` })
+    await page.locator(".plan-card").filter({ has: page.locator(".avatar") }).first().screenshot({ path: `${shots}/person-card-dark.png` })
   }
 })
 

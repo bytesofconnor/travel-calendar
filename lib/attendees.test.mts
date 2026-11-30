@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { attendanceSummary, resolveAttendance, storedAttendeeIds, toggleMember } from "./attendees.ts"
+import { attendanceSummary, goingLine, resolveAttendance, storedAttendeeIds, toggleMember } from "./attendees.ts"
 
 const family = ["mom", "dad", "connor", "alex"] as const
 
@@ -62,6 +62,17 @@ test("the who's in summary names who is out", () => {
     ),
     "4 of 5 · not Brenda",
   )
+})
+
+test("going names everyone on the plan, including a plan for the whole trip", () => {
+  const roster = [
+    { userId: "connor", displayName: "Connor" },
+    { userId: "caitlin", displayName: "Caitlin" },
+    { userId: "alex", displayName: "Alex" },
+  ]
+  assert.equal(goingLine(undefined, roster), "Going: Connor, Caitlin, and Alex")
+  assert.equal(goingLine(["caitlin", "alex"], roster), "Going: Caitlin and Alex")
+  assert.equal(goingLine(undefined, []), "")
 })
 
 test("the same subset saves to the same ids", () => {

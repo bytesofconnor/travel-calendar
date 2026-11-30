@@ -59,7 +59,7 @@ const REVIEW_CALENDAR_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 const REVIEW_CALENDAR_TOKEN_RESET = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
 const members: TripMember[] = [
-  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Connor" },
+  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Connor", image: "/avatars/connor.svg" },
   { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Alex" },
   { tripId: TRIP_ID, userId: "user_mom", role: "editor", displayName: "Mom" },
   { tripId: TRIP_ID, userId: "user_dad", role: "editor", displayName: "Dad" },
@@ -619,8 +619,8 @@ function TripFrame({
 }
 
 const PARTY: TripMember[] = [
-  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Connor" },
-  { tripId: TRIP_ID, userId: "user_caitlin", role: "editor", displayName: "Caitlin" },
+  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Connor", image: "/avatars/connor.svg" },
+  { tripId: TRIP_ID, userId: "user_caitlin", role: "editor", displayName: "Caitlin", image: "/avatars/caitlin.svg" },
   { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Alex" },
   { tripId: TRIP_ID, userId: "user_sam", role: "editor", displayName: "Sam" },
   { tripId: TRIP_ID, userId: "user_jordan", role: "editor", displayName: "Jordan" },

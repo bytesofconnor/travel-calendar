@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 
-import { hueFor } from "@/lib/person-hue"
-import { initial } from "@/lib/trip-kind"
+import { Avatar } from "@/components/avatar"
 import { firstName, orderTravelers, travelerAccessibleName, travelerLabel, type TravelerName } from "@/lib/travelers"
 
 const FACE = 44
@@ -124,10 +123,9 @@ export function TravelerStack({
           onSelectPerson?.(person.userId)
           setExtraOpen(false)
         }}
-        data-hue={hueFor(person.userId, travelers)}
         className={`traveler-face ${you ? "traveler-face--you" : "traveler-face--other"} ${pressed ? "traveler-face--selected" : ""}`}
       >
-        <span className="traveler-face__initial">{initial(person.displayName)}</span>
+        <Avatar person={person} roster={travelers} size="header" />
       </button>
     )
   }
@@ -144,15 +142,14 @@ export function TravelerStack({
     >
       <span className="flex shrink-0 items-center">
         {shown.map((person, index) => (
-          <span key={person.userId} className="relative" style={{ marginLeft: index === 0 ? 0 : -6, zIndex: index + 1 }}>
+          <span key={person.userId} className="relative inline-flex" style={{ marginLeft: index === 0 ? 0 : -6, zIndex: index + 1 }}>
             {filtering ? faceButton(person) : (
               <span
                 data-traveler-face=""
                 data-person={person.userId}
-                data-hue={hueFor(person.userId, travelers)}
                 className={`traveler-face ${person.userId === currentUserId ? "traveler-face--you" : "traveler-face--other"}`}
               >
-                <span className="traveler-face__initial">{initial(person.displayName)}</span>
+                <Avatar person={person} roster={travelers} size="header" />
               </span>
             )}
           </span>

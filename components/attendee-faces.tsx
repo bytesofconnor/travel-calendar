@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react"
 
+import { Avatar } from "@/components/avatar"
 import {
   attendanceLabel,
   attendanceSummary,
@@ -9,7 +10,6 @@ import {
   resolveAttendance,
   toggleMember,
 } from "@/lib/attendees"
-import { hueFor } from "@/lib/person-hue"
 
 export type AttendeeMember = {
   userId: string
@@ -18,22 +18,17 @@ export type AttendeeMember = {
   joinedAt?: number
 }
 
-function portraitStyle(image: string | null | undefined): { backgroundImage: string } | undefined {
-  if (!image || !/^https:\/\/[^\s"'()\\]+$/.test(image)) return undefined
-  return { backgroundImage: `url("${image.replaceAll('"', "")}")` }
-}
+const CARD_FACES = 6
 
-function Face({ member }: { member: AttendeeMember }) {
-  const photo = portraitStyle(member.image)
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute inset-0 flex items-center justify-center rounded-full bg-cover bg-center"
-      style={photo}
-    >
-      {photo ? null : faceInitials(member.displayName)}
-    </span>
+function peopleOn(attendeeIds: readonly string[] | undefined, members: readonly AttendeeMember[]): AttendeeMember[] {
+  const attendance = resolveAttendance(
+    attendeeIds,
+    members.map((member) => member.userId),
   )
+  return attendance.includedIds.flatMap((id) => {
+    const member = members.find((entry) => entry.userId === id)
+    return member ? [member] : []
+  })
 }
 
 export function visibleFaceLabel(
@@ -73,39 +68,28 @@ export function whoLine(attendeeIds: readonly string[] | undefined, members: rea
 export function AttendeeStack({
   attendeeIds,
   members,
+  inline = false,
 }: {
   attendeeIds?: readonly string[]
   members: readonly AttendeeMember[]
+  inline?: boolean
 }) {
-  const line = whoLine(attendeeIds, members)
-  if (!line) return null
-  const attendance = resolveAttendance(
-    attendeeIds,
-    members.map((member) => member.userId),
-  )
-  const people = attendance.includedIds.flatMap((id) => {
-    const member = members.find((entry) => entry.userId === id)
-    return member ? [member] : []
-  })
-  const shown = people.slice(0, 5)
+  const people = peopleOn(attendeeIds, members)
+  if (people.length === 0) return null
+  const shown = people.slice(0, CARD_FACES)
   const extra = people.length - shown.length
 
   return (
-    <span className="mt-2 flex items-center" aria-hidden="true">
-      {shown.map((member, index) => (
-        <span
-          key={member.userId}
-          data-person={member.userId}
-          data-hue={hueFor(member.userId, members)}
-          className="plan-face relative inline-flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-foreground text-[10px] font-semibold leading-none text-background"
-          style={{ marginLeft: index === 0 ? 0 : "-0.4rem" }}
-        >
-          <Face member={member} />
-          {"\u200B"}
-        </span>
-      ))}
+    <span className={inline ? "plan-faces plan-faces--inline" : "plan-faces"} aria-hidden="true">
+      <span className="plan-faces__row">
+        {shown.map((member, index) => (
+          <span key={member.userId} className="relative inline-flex" style={{ marginLeft: index === 0 ? 0 : -6, zIndex: index + 1 }}>
+            <Avatar person={member} roster={members} size="card" />
+          </span>
+        ))}
+      </span>
       {extra > 0 ? (
-        <span className="ml-1.5 text-xs font-semibold text-foreground">
+        <span className="plan-faces__extra">
           +{extra}
           {"\u200B"}
         </span>
@@ -145,23 +129,18 @@ export function AttendeeToggles({
         {members.map((member) => {
           const included = attendance.includedIds.includes(member.userId)
           const given = member.displayName.trim().split(/\s+/)[0] || member.displayName
-          const letter = faceInitials(member.displayName)
           return (
             <button
               key={member.userId}
               type="button"
               aria-pressed={included}
-              aria-label={`${letter}${given}, ${included ? "included" : "not included"}, toggle`}
+              aria-label={`${given}, ${included ? "included" : "not included"}, toggle`}
               data-included={included ? "true" : "false"}
               onClick={() => onChange(toggleMember(attendeeIds, memberIds, member.userId))}
               className="who-face"
             >
-              <span
-                data-person={member.userId}
-                data-hue={hueFor(member.userId, members)}
-                className={`who-face__portrait ${included ? "who-face__portrait--in" : "who-face__portrait--out"}`}
-              >
-                <Face member={member} />
+              <span className="who-face__portrait">
+                <Avatar person={member} roster={members} size="toggle" />
                 <span className={`who-face__mark ${included ? "who-face__mark--in" : "who-face__mark--out"}`}>
                   {included ? <Check className="size-[10px]" strokeWidth={3} aria-hidden="true" /> : null}
                 </span>

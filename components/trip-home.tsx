@@ -5,8 +5,8 @@ import { useState } from "react"
 import type { GapAction, TripGap, TripHomeModel, UpcomingItem } from "@/lib/trip-home/detect"
 import { resolveAttendance } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
+import { Avatar } from "@/components/avatar"
 import { hueFor } from "@/lib/person-hue"
-import { initial } from "@/lib/trip-kind"
 import { OtherFaces, type FaceMark } from "@/components/audience-toggle"
 import { TravelMark } from "@/components/travel-mark"
 import { readTravelMode } from "@/lib/travel-mode"
@@ -174,20 +174,15 @@ export function TripHome({
                   <p className="trip-home__detail">{gap.detail}</p>
                   {claimRow ? (
                     <p className="trip-home__who">
-                      <span
-                        className="trip-home__avatar"
-                        aria-hidden="true"
-                        data-hue={claimRow ? hueFor(claimRow.userId, members) : undefined}
-                      >
-                        {holder?.image ? (
-                          <span
-                            className="trip-home__avatar-photo"
-                            style={{ backgroundImage: `url("${holder.image.replace(/["\\)]/g, "")}")` }}
-                          />
-                        ) : (
-                          initial(holder?.displayName ?? holderName)
-                        )}
-                      </span>
+                      <Avatar
+                        person={{
+                          userId: claimRow.userId,
+                          displayName: holder?.displayName ?? claimRow.displayName ?? holderName,
+                          image: holder?.image,
+                        }}
+                        roster={members}
+                        size="claim"
+                      />
                       <span>{mine ? "You're on it" : `${holderName}'s on it`}</span>
                     </p>
                   ) : null}

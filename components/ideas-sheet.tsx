@@ -2,13 +2,15 @@
 
 import { forwardRef, useState, type FormEvent, type MutableRefObject, type RefObject } from "react"
 
+import { Avatar } from "@/components/avatar"
 import { PeekSheet } from "@/components/peek-sheet"
-import { faceInitials } from "@/lib/attendees"
 import type { IdeaRecord } from "@/lib/ideas"
 
 export type IdeaMember = {
   userId: string
   displayName: string
+  image?: string | null
+  joinedAt?: number
 }
 
 function firstName(name: string) {
@@ -237,13 +239,14 @@ export function IdeasSheet({
                       onClick={() => onToggle(idea)}
                     >
                       {going.length > 0 ? (
-                        <span aria-hidden="true" className="flex items-center">
-                          {going.map((member) => (
+                        <span aria-hidden="true" className="flex min-w-0 items-center">
+                          {going.map((member, index) => (
                             <span
                               key={member.userId}
-                              className="-ml-1 flex size-7 items-center justify-center rounded-full border border-foreground bg-foreground text-[11px] font-bold text-background first:ml-0"
+                              className="relative"
+                              style={{ marginLeft: index === 0 ? 0 : -6, zIndex: index + 1 }}
                             >
-                              {faceInitials(member.displayName)}
+                              <Avatar person={member} roster={members} size="card" />
                             </span>
                           ))}
                         </span>
