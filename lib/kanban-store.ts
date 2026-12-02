@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { BRAND_NAME } from "@/shared/brand"
 import { defaultTripDates } from "@/lib/format-dates"
 import type { GeoPlace, PlanType, TravelMode } from "@/lib/plan-types"
 import type { ThemePackId } from "@/lib/theme-packs"
@@ -726,7 +727,7 @@ export function generateICS(items: TripItem[]): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Travel Calendar//EN",
+    `PRODID:-//${BRAND_NAME}//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ]

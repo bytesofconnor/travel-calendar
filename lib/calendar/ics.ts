@@ -1,17 +1,16 @@
 import { createHash } from "node:crypto"
 
+import { BRAND_NAME, calendarUidHost, SITE_ORIGIN } from "../../shared/brand.ts"
 import { addIsoDays, plansFromSource } from "./plans.ts"
 import { formatUtc, vtimezoneBlock } from "./timezones.ts"
 import type { CalendarPlan, TripCalendarSource } from "./types.ts"
-
-const CANONICAL_ORIGIN = "https://www.travelcalendar.space"
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
 export function feedOrigin(requestUrl: string): string {
   const url = new URL(requestUrl)
   if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return url.origin
-  return CANONICAL_ORIGIN
+  return SITE_ORIGIN
 }
 
 function escapeText(value: string): string {
@@ -119,7 +118,7 @@ function eventLines(plan: CalendarPlan, origin: string, stamp: string): string[]
   const where = location(plan)
   const lines = [
     "BEGIN:VEVENT",
-    line(`UID:${plan.id}@travelcalendar.space`),
+    line(`UID:${plan.id}@${calendarUidHost(origin)}`),
     line(`DTSTAMP:${stamp}`),
     line(`SUMMARY:${escapeText(summary(plan))}`),
   ]
@@ -198,14 +197,14 @@ export function feedPublishedAt(source: TripCalendarSource): number {
   return latest || Date.UTC(2026, 0, 1)
 }
 
-export function buildCalendar(source: TripCalendarSource, origin = CANONICAL_ORIGIN): string {
+export function buildCalendar(source: TripCalendarSource, origin = SITE_ORIGIN): string {
   const plans = plansOnFeed(source)
   const stamp = formatUtc(feedPublishedAt(source))
   const name = source.tripName.trim() || "Trip"
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Travel Calendar//travelcalendar.space//EN",
+    `PRODID:-//${BRAND_NAME}//${calendarUidHost(origin)}//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     line(`X-WR-CALNAME:${escapeText(name)}`),

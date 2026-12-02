@@ -1,4 +1,4 @@
-# Travel Calendar design system
+# Fioru design system
 
 Source of truth for **product principles & primitives**.  
 **Trip workspace UI:** see [`together-story-spec.md`](./together-story-spec.md) (Together Story — locked for build).

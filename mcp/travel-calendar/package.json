@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "MCP server for Travel Calendar trip and item proposals",
+  "description": "MCP server for Fioru trip and item proposals",
   "bin": {
     "travel-calendar-mcp": "./server.mjs"
   },

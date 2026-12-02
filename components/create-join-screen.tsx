@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { ArrowLeft, Loader2, LogOut } from "lucide-react"
 
+import { BrandLockup } from "@/components/brand-lockup"
 import { LandingMastMedia } from "@/components/landing-mast-media"
 import { PageShell } from "@/components/page-shell"
 import { SpectrumHairline } from "@/components/trip-cover"
@@ -75,7 +76,9 @@ export function CreateJoinScreen({
               Trips
             </button>
           ) : (
-            <span className="create-join__brand">Travel Calendar</span>
+            <span className="create-join__brand">
+              <BrandLockup tone="ink" />
+            </span>
           )}
           <button type="button" onClick={onSignOut} className="create-join__nav create-join__nav--quiet">
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

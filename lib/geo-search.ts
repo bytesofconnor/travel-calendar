@@ -1,3 +1,4 @@
+import { BRAND_NAME, SITE_ORIGIN } from "../shared/brand.ts"
 import type { GeoPlace, PlaceFeature } from "./plan-types.ts"
 
 export type PlaceKind = "flight" | "place"
@@ -60,7 +61,7 @@ const ALIASES: Record<string, string> = {
   mn: "Minneapolis",
 }
 
-const UA = "TravelCalendar/1.0 (https://www.travelcalendar.space)"
+const UA = `${BRAND_NAME}/1.0 (${SITE_ORIGIN})`
 
 function country(name: string, code: string, lat: number, lng: number, timeZone: string, population: number): CatalogPlace {
   return { name, label: name, kind: "country", detail: "Country", city: name, lat, lng, country: code, timeZone, population }

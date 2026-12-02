@@ -1,6 +1,6 @@
-# Travel Calendar MCP
+# Fioru MCP
 
-MCP server for the Travel Calendar agent HTTP API. One tool list drives list and call. Every tool takes `host`. The server sends it as `X-Travel-Calendar-Host` and does not put it in the JSON body.
+MCP server for the Fioru agent HTTP API. The package name stays `travel-calendar`. One tool list drives list and call. Every tool takes `host`. The server sends it as `X-Travel-Calendar-Host` and does not put it in the JSON body.
 
 - `check_access`
 - `list_trips`

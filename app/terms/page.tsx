@@ -1,11 +1,13 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { BrandLockup } from "@/components/brand-lockup"
 import { PageInset, PageShell } from "@/components/page-shell"
+import { BRAND_NAME } from "@/shared/brand"
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "Terms of service for Travel Calendar.",
+  description: `Terms of service for ${BRAND_NAME}.`,
 }
 
 export default function TermsPage() {
@@ -13,8 +15,8 @@ export default function TermsPage() {
     <PageShell className="legal-page">
       <PageInset width="read">
         <div className="legal-card">
-          <p className="text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
-            Travel Calendar
+          <p className="text-muted-foreground">
+            <BrandLockup />
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground">
             Terms of Service
@@ -27,7 +29,7 @@ export default function TermsPage() {
             <section>
               <h2 className="text-lg font-semibold text-foreground">Using the service</h2>
               <p className="mt-2">
-                By using Travel Calendar, you agree to use the product lawfully and only for
+                By using {BRAND_NAME}, you agree to use the product lawfully and only for
                 personal or internal trip-planning purposes. You are responsible for the accuracy
                 of the information you add and share.
               </p>
@@ -86,7 +88,7 @@ export default function TermsPage() {
 
           <div className="mt-10">
             <Link className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4" href="/">
-              Return to Travel Calendar
+              Return to {BRAND_NAME}
             </Link>
           </div>
         </div>

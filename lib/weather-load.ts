@@ -1,6 +1,7 @@
+import { BRAND_NAME, SITE_ORIGIN } from "../shared/brand.ts"
 import { averageSamples, conditionLabel, isForecastDate, type DayQuery, type DaySample, type WeatherReading, type WeatherUnits } from "./weather.ts"
 
-const UA = "TravelCalendar/1.0 (https://www.travelcalendar.space)"
+const UA = `${BRAND_NAME}/1.0 (${SITE_ORIGIN})`
 const archiveByPlace = new Map<string, { at: number; days: Map<string, DaySample[]> }>()
 const DAY = 24 * 60 * 60 * 1000
 

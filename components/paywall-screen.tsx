@@ -5,6 +5,7 @@ import { useState } from "react"
 import { ArrowRight, Loader2, MapPin } from "lucide-react"
 
 import { api } from "@/convex/_generated/api"
+import { BrandLockup } from "@/components/brand-lockup"
 import { PageInset, PageShell } from "@/components/page-shell"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -67,8 +68,8 @@ export function PaywallScreen({ userId, paymentLink, onAccessGranted }: PaywallS
         </div>
 
         <div className="space-y-3">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Travel Calendar
+          <p className="text-muted-foreground">
+            <BrandLockup />
           </p>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             Plan trips together.
