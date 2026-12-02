@@ -12,7 +12,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { CALENDAR_LABELS, calendarOrder, preferredCalendar, subscribeLinks, type CalendarApp } from "@/lib/calendar/links"
-import { SITE_ORIGIN } from "@/shared/brand"
 import { cn } from "@/lib/utils"
 
 type AddToCalendarSheetProps = {
@@ -74,7 +73,7 @@ export function AddToCalendarSheet({
   const [resetting, setResetting] = useState(false)
   const [subscribed, setSubscribed] = useState(false)
   const [showLink, setShowLink] = useState(false)
-  const site = origin ?? (typeof window === "undefined" ? SITE_ORIGIN : window.location.origin)
+  const site = origin ?? (typeof window === "undefined" ? "https://www.travelcalendar.space" : window.location.origin)
   const httpsUrl = token ? `${site}/cal/${token}.ics` : null
   const links = httpsUrl ? subscribeLinks(httpsUrl, tripName) : null
   const order = calendarOrder(platform)

@@ -3,8 +3,6 @@ import { describe, it } from "node:test"
 
 import ICAL from "ical.js"
 
-import { calendarUidHost, siteHost, SITE_ORIGIN } from "../../shared/brand.ts"
-
 import { buildCalendar, feedPublishedAt } from "./ics.ts"
 import { calendarOrder, preferredCalendar, subscribeLinks } from "./links.ts"
 import { plansFromSource } from "./plans.ts"
@@ -12,8 +10,7 @@ import { serveCalendarFeed } from "./serve.ts"
 import { calendarToken, hashCalendarToken, isCalendarToken, tokenFromSegment } from "./token.ts"
 import type { TripCalendarSource } from "./types.ts"
 
-const ORIGIN = SITE_ORIGIN
-const UID_HOST = calendarUidHost(ORIGIN)
+const ORIGIN = "https://www.travelcalendar.space"
 const WHEN = Date.parse("2026-11-02T12:00:00.000Z")
 
 function source(overrides: Partial<TripCalendarSource> = {}): TripCalendarSource {
@@ -75,7 +72,7 @@ function events(ics: string) {
 }
 
 function byUid(ics: string, id: string) {
-  const found = events(ics).find((event) => event.uid === `${id}@${UID_HOST}`)
+  const found = events(ics).find((event) => event.uid === `${id}@travelcalendar.space`)
   assert.ok(found, `missing ${id}`)
   return found
 }
@@ -104,7 +101,7 @@ describe("calendar feed", () => {
     assert.equal(flight.location, "LIS airport")
     assert.equal(flight.component.getFirstPropertyValue("sequence"), 0)
     assert.match(flight.description, /Aisle seats together/)
-    assert.match(flight.description, new RegExp(`Open this plan: ${ORIGIN.replaceAll(".", "\\.")}/\\?trip=trip_lisbon&plan=item_flight`))
+    assert.match(flight.description, /Open this plan: https:\/\/www\.travelcalendar\.space\/\?trip=trip_lisbon&plan=item_flight/)
     assert.equal(flight.startDate.zone.tzid, "America/Los_Angeles")
     assert.equal(flight.endDate.zone.tzid, "Europe/Lisbon")
     assert.equal(flight.startDate.toJSDate().toISOString(), "2026-11-19T05:30:00.000Z")
@@ -150,7 +147,7 @@ describe("calendar feed", () => {
 
     edited.items = edited.items.filter((item) => item.id !== "item_place")
     const third = buildCalendar(edited, ORIGIN)
-    assert.equal(events(third).some((event) => event.uid === `item_place@${UID_HOST}`), false)
+    assert.equal(events(third).some((event) => event.uid === "item_place@travelcalendar.space"), false)
     assert.equal(byUid(third, "item_stay").uid, byUid(first, "item_stay").uid)
   })
 
@@ -282,7 +279,7 @@ describe("calendar token", () => {
     assert.notEqual(hash, token)
 
     let calls = 0
-    const bad = await serveCalendarFeed(new Request(`${ORIGIN}/cal/nope.ics`), "nope.ics", async () => {
+    const bad = await serveCalendarFeed(new Request("https://www.travelcalendar.space/cal/nope.ics"), "nope.ics", async () => {
       calls += 1
       return "missing"
     })
@@ -291,14 +288,14 @@ describe("calendar token", () => {
     assert.equal(bad.headers.get("cache-control"), "no-store")
 
     const revoked = await serveCalendarFeed(
-      new Request(`${ORIGIN}/cal/${token}.ics`),
+      new Request(`https://www.travelcalendar.space/cal/${token}.ics`),
       `${token}.ics`,
       async () => "revoked",
     )
     assert.equal(revoked.status, 404)
 
     const missing = await serveCalendarFeed(
-      new Request(`${ORIGIN}/cal/${token}.ics`),
+      new Request(`https://www.travelcalendar.space/cal/${token}.ics`),
       `${token}.ics`,
       async () => "missing",
     )
@@ -309,7 +306,7 @@ describe("calendar token", () => {
     const token = calendarToken()
     const trip = source()
     const response = await serveCalendarFeed(
-      new Request(`${ORIGIN}/cal/${token}.ics`),
+      new Request(`https://www.travelcalendar.space/cal/${token}.ics`),
       `${token}.ics`,
       async () => trip,
     )
@@ -322,7 +319,7 @@ describe("calendar token", () => {
     assert.equal(response.headers.get("last-modified"), new Date(feedPublishedAt(trip)).toUTCString())
 
     const cached = await serveCalendarFeed(
-      new Request(`${ORIGIN}/cal/${token}.ics`, {
+      new Request(`https://www.travelcalendar.space/cal/${token}.ics`, {
         headers: { "if-none-match": etag },
       }),
       `${token}.ics`,
@@ -332,7 +329,7 @@ describe("calendar token", () => {
     assert.equal(await cached.text(), "")
 
     const since = await serveCalendarFeed(
-      new Request(`${ORIGIN}/cal/${token}.ics`, {
+      new Request(`https://www.travelcalendar.space/cal/${token}.ics`, {
         headers: { "if-modified-since": new Date(feedPublishedAt(trip) + 1000).toUTCString() },
       }),
       `${token}.ics`,
@@ -369,13 +366,11 @@ describe("subscribe links", () => {
       "outlook",
     )
     assert.deepEqual(calendarOrder("google"), ["google", "apple", "outlook"])
-    const feedUrl = `${ORIGIN}/cal/abc.ics`
-    const links = subscribeLinks(feedUrl, "Lisbon with you")
-    const host = siteHost(ORIGIN)
-    assert.equal(links.apple, `webcal://${host}/cal/abc.ics`)
+    const links = subscribeLinks("https://www.travelcalendar.space/cal/abc.ics", "Lisbon with you")
+    assert.equal(links.apple, "webcal://www.travelcalendar.space/cal/abc.ics")
     assert.equal(
       links.google,
-      `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(`webcal://${host}/cal/abc.ics`)}`,
+      "https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fwww.travelcalendar.space%2Fcal%2Fabc.ics",
     )
     assert.match(links.outlook, /^https:\/\/outlook\.office\.com\/calendar\/0\/addfromweb\?url=/)
     assert.match(links.outlook, /name=Lisbon%20with%20you/)

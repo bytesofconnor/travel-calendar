@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ConvexAuthNextjsServerProvider } from '@convex-dev/auth/nextjs/server'
-import { DM_Sans, Instrument_Serif, Young_Serif } from 'next/font/google'
-import { BRAND_DESCRIPTION, BRAND_NAME, BRAND_TITLE, SITE_ORIGIN } from '@/shared/brand'
+import { DM_Sans, Instrument_Serif } from 'next/font/google'
 import { ConvexClientProvider } from '@/components/convex-client-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { SkipLink } from '@/components/ds'
@@ -26,20 +25,19 @@ const dmSans = DM_Sans({
   display: 'swap',
 })
 
-const youngSerif = Young_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  display: 'swap',
-  variable: '--font-young-serif',
-})
+const SITE_URL = 'https://www.travelcalendar.space'
+const SITE_NAME = 'Travel Calendar'
+const TITLE = 'Travel Calendar — One shared calendar for the trip'
+const DESCRIPTION =
+  'One shared calendar for the people on a trip. Plan every flight, stay, and day together, from one person to a group of ten.'
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_ORIGIN),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: BRAND_TITLE,
-    template: `%s | ${BRAND_NAME}`,
+    default: TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description: BRAND_DESCRIPTION,
+  description: DESCRIPTION,
   keywords: [
     'shared trip calendar',
     'group trip planner',
@@ -52,11 +50,11 @@ export const metadata: Metadata = {
     'shared holiday planner',
     'vacation planner for groups',
   ],
-  authors: [{ name: BRAND_NAME, url: SITE_ORIGIN }],
-  creator: BRAND_NAME,
-  publisher: BRAND_NAME,
-  applicationName: BRAND_NAME,
-  generator: BRAND_NAME,
+  authors: [{ name: 'Travel Calendar', url: SITE_URL }],
+  creator: 'Travel Calendar',
+  publisher: 'Travel Calendar',
+  applicationName: SITE_NAME,
+  generator: SITE_NAME,
   referrer: 'origin-when-cross-origin',
   robots: {
     index: true,
@@ -72,46 +70,43 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: SITE_ORIGIN,
-    siteName: BRAND_NAME,
-    title: BRAND_TITLE,
-    description: BRAND_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: TITLE,
+    description: DESCRIPTION,
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: BRAND_TITLE,
+        alt: 'Travel Calendar — a shared trip calendar',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: BRAND_TITLE,
-    description: BRAND_DESCRIPTION,
+    title: TITLE,
+    description: DESCRIPTION,
     images: ['/og-image.png'],
+        creator: '@travelcalendar',
   },
   alternates: {
-    canonical: SITE_ORIGIN,
+    canonical: SITE_URL,
   },
   category: 'travel',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '48x48' },
       { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/icon-16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/icon-32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/icon-48.png', sizes: '48x48', type: 'image/png' },
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
-    shortcut: '/favicon.ico',
+    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+    shortcut: '/icon.svg',
   },
   appleWebApp: {
     capable: true,
-    title: BRAND_NAME,
+    title: "Together",
     statusBarStyle: "black-translucent",
   },
   formatDetection: {
@@ -144,9 +139,9 @@ export default function RootLayout({
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: BRAND_NAME,
-    url: SITE_ORIGIN,
-    description: BRAND_DESCRIPTION,
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: DESCRIPTION,
     applicationCategory: 'TravelApplication',
     operatingSystem: 'Web, iOS, Android',
     browserRequirements: 'Requires JavaScript',
@@ -175,7 +170,7 @@ export default function RootLayout({
             dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
           />
         </head>
-        <body className={`${instrumentSerif.variable} ${dmSans.variable} ${youngSerif.variable} font-sans antialiased`}>
+        <body className={`${instrumentSerif.variable} ${dmSans.variable} font-sans antialiased`}>
           <SkipLink href="#main-content" />
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <ConvexClientProvider>

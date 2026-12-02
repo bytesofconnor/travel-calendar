@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
 
-import { SITE_ORIGIN } from "../shared/brand.ts"
-
 const coreScreens = [
   { id: "landing", path: "/", ready: "Continue with Google" },
   { id: "join-link", path: "/?join=ab12cd34ef56", ready: "Invite ab12cd34ef56 is ready" },
@@ -11,7 +9,7 @@ const coreScreens = [
   { id: "add", path: "/review?screen=add", ready: "Add an activity" },
   { id: "edit", path: "/review?screen=edit", ready: "Edit activity" },
   { id: "edit-trip", path: "/review?screen=edit-trip", ready: "Edit trip details" },
-  { id: "invite", path: "/review?screen=invite", ready: `${SITE_ORIGIN}/?join=ab12cd34ef56` },
+  { id: "invite", path: "/review?screen=invite", ready: "https://www.travelcalendar.space/?join=ab12cd34ef56" },
   { id: "join", path: "/review?screen=join", ready: "Join trip" },
   { id: "create", path: "/review?screen=create", ready: "Create trip" },
   { id: "theme", path: "/review?screen=theme", ready: "Golden Hour" },

@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { SITE_ORIGIN } from "../shared/brand.ts"
-
-const CANONICAL_ORIGIN = SITE_ORIGIN
-const BARE_ORIGIN = SITE_ORIGIN.replace("://www.", "://")
+const CANONICAL_ORIGIN = "https://www.travelcalendar.space"
 
 const pages = [
   {
@@ -42,8 +39,6 @@ for (const pageDef of pages) {
       await expect(
         page.getByRole("button", { name: "Continue with Google" }),
       ).toBeVisible()
-      await expect(page.getByText("Fioru", { exact: true }).first()).toBeVisible()
-      await expect(page.getByText("In dreams begins responsibility.")).toBeVisible()
     }
 
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -72,9 +67,7 @@ test("robots and sitemap use the canonical host", async ({ request }) => {
   const robotsText = await robots.text()
   expect(robotsText).toContain(`${CANONICAL_ORIGIN}/sitemap.xml`)
   expect(robotsText).toContain(`Host: ${CANONICAL_ORIGIN}`)
-  if (BARE_ORIGIN !== CANONICAL_ORIGIN) {
-    expect(robotsText).not.toContain(BARE_ORIGIN)
-  }
+  expect(robotsText).not.toContain("https://travelcalendar.space")
   expect(robotsText).not.toContain("ourcalendar.space")
 
   const sitemap = await request.get("/sitemap.xml")
@@ -83,8 +76,6 @@ test("robots and sitemap use the canonical host", async ({ request }) => {
   expect(xml).toContain(`${CANONICAL_ORIGIN}</loc>`)
   expect(xml).toContain(`${CANONICAL_ORIGIN}/privacy`)
   expect(xml).toContain(`${CANONICAL_ORIGIN}/terms`)
-  if (BARE_ORIGIN !== CANONICAL_ORIGIN) {
-    expect(xml).not.toContain(BARE_ORIGIN)
-  }
+  expect(xml).not.toContain("https://travelcalendar.space")
   expect(xml).not.toContain("ourcalendar.space")
 })

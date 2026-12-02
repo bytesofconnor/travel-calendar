@@ -3,10 +3,9 @@ import { createRequire } from "node:module"
 import { realpathSync } from "node:fs"
 import test from "node:test"
 
-import { SITE_ORIGIN } from "../shared/brand.ts"
 import { oauthRedirectTo } from "./oauth-redirect.ts"
 
-const SITE = SITE_ORIGIN
+const SITE = "https://www.travelcalendar.space"
 const INVITE = "ab12cd34ef56"
 const INVITE_URL = `${SITE}/?join=${INVITE}`
 

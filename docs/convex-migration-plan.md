@@ -1,4 +1,4 @@
-# Fioru Convex migration plan
+# Travel Calendar → Convex Migration Plan
 
 **Goal:** Replace Supabase (Auth + Postgres + Realtime + service-role APIs) with Convex end-to-end, runnable and verifiable locally.
 
