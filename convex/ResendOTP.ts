@@ -1,5 +1,4 @@
 import { Email } from "@convex-dev/auth/providers/Email"
-import { BRAND_NAME } from "../shared/brand.ts"
 import { RandomReader, generateRandomString } from "@oslojs/crypto/random"
 import { Resend as ResendAPI } from "resend"
 
@@ -23,9 +22,9 @@ export const ResendOTP = Email({
 
     const resend = new ResendAPI(provider.apiKey)
     const { error } = await resend.emails.send({
-      from: `${BRAND_NAME} <onboarding@resend.dev>`,
+      from: "Travel Calendar <onboarding@resend.dev>",
       to: [email],
-      subject: `Your ${BRAND_NAME} sign-in code`,
+      subject: "Your Travel Calendar sign-in code",
       text: `Your code is ${token}`,
     })
 

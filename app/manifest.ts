@@ -1,13 +1,12 @@
 import type { MetadataRoute } from "next"
 
-import { BRAND_DESCRIPTION, BRAND_NAME } from "@/shared/brand"
-
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: BRAND_NAME,
-    short_name: BRAND_NAME,
-    description: BRAND_DESCRIPTION,
+    name: "Travel Calendar",
+    short_name: "Together",
+    description:
+      "One shared trip for two people — flights, stays, and the days between, always in sync.",
     start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",

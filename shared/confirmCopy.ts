@@ -1,4 +1,4 @@
-import { SITE_ORIGIN } from "./brand.ts"
+export const GLANCE_ORIGIN = "https://www.travelcalendar.space"
 
 export type QueueStatus = "pending" | "confirmed" | "rejected"
 
@@ -13,7 +13,7 @@ export type ConfirmQueueRow = {
 }
 
 export function glanceUrl(proposalId: string): string {
-  return `${SITE_ORIGIN}/?confirm=${encodeURIComponent(proposalId)}`
+  return `${GLANCE_ORIGIN}/?confirm=${encodeURIComponent(proposalId)}`
 }
 
 export function proposalSummary(input: {

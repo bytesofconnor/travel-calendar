@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test"
 
-import { SITE_ORIGIN } from "../shared/brand.ts"
-
 const screens = [
   { path: "/", ready: "Continue with Google" },
   { path: "/?join=ab12cd34ef56", ready: "Invite ab12cd34ef56 is ready" },
@@ -13,7 +11,7 @@ const screens = [
   { path: "/review?screen=add", ready: "Add an activity" },
   { path: "/review?screen=edit", ready: "Edit activity" },
   { path: "/review?screen=edit-trip", ready: "Edit trip details" },
-  { path: "/review?screen=invite", ready: `${SITE_ORIGIN}/?join=ab12cd34ef56` },
+  { path: "/review?screen=invite", ready: "https://www.travelcalendar.space/?join=ab12cd34ef56" },
   { path: "/review?screen=join", ready: "Join trip" },
   { path: "/review?screen=create", ready: "Create trip" },
   { path: "/review?screen=theme", ready: "Golden Hour" },
@@ -84,7 +82,7 @@ test("primary controls are at least 44px and stay on screen", async ({ page }) =
   expect((moreBox?.x ?? 0) + (moreBox?.width ?? 0)).toBeLessThanOrEqual(viewport!.width + 1)
 
   await page.goto("/review?screen=invite")
-  const link = page.getByText(`${SITE_ORIGIN}/?join=ab12cd34ef56`)
+  const link = page.getByText("https://www.travelcalendar.space/?join=ab12cd34ef56")
   await expect(link).toBeVisible()
   const dialog = page.locator("[data-slot=dialog-content]")
   await expect.poll(async () => {

@@ -1,13 +1,11 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { BrandLockup } from "@/components/brand-lockup"
 import { PageInset, PageShell } from "@/components/page-shell"
-import { BRAND_NAME } from "@/shared/brand"
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: `Privacy policy for ${BRAND_NAME}.`,
+  description: "Privacy policy for Travel Calendar.",
 }
 
 export default function PrivacyPage() {
@@ -15,8 +13,8 @@ export default function PrivacyPage() {
     <PageShell className="legal-page">
       <PageInset width="read">
         <div className="legal-card">
-          <p className="text-muted-foreground">
-            <BrandLockup />
+          <p className="text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
+            Travel Calendar
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground">
             Privacy Policy
@@ -29,7 +27,7 @@ export default function PrivacyPage() {
             <section>
               <h2 className="text-lg font-semibold text-foreground">What we collect</h2>
               <p className="mt-2">
-                {BRAND_NAME} collects the information needed to run the app, such as your
+                Travel Calendar collects the information needed to run the app, such as your
                 account details, trip plans, notes, invite codes, and packing lists you choose to
                 create or share.
               </p>
@@ -87,7 +85,7 @@ export default function PrivacyPage() {
 
           <div className="mt-10">
             <Link className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4" href="/">
-              Return to {BRAND_NAME}
+              Return to Travel Calendar
             </Link>
           </div>
         </div>

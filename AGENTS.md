@@ -12,13 +12,11 @@ For non-trivial tasks, work under `/poteto-mode` and use the model mapping in `.
 
 ## App
 
-Fioru is Next.js 16, React 19, TypeScript, Tailwind 4, and shadcn. The package manager is pnpm 10. Local dev is http://localhost:59316 (`pnpm dev`). Do not use port 3000. Convex is auth, database, and realtime (`pnpm dev:convex`, or both with `pnpm dev:all`). Google OAuth, Convex `SITE_URL`, and local scripts assume **59316**. The repo and package names stay `travel-calendar`.
+Travel Calendar is Next.js 16, React 19, TypeScript, Tailwind 4, and shadcn. The package manager is pnpm 10. Local dev is http://localhost:59316 (`pnpm dev`). Do not use port 3000. Convex is auth, database, and realtime (`pnpm dev:convex`, or both with `pnpm dev:all`). Google OAuth, Convex `SITE_URL`, and local scripts assume **59316**.
 
-The product name, the mark, and the voice rules are in `BRAND.md`. App UI copy stays plain. Do not add Irish words outside the landing epigraph.
+The canonical production origin is https://www.travelcalendar.space. Apex `travelcalendar.space` redirects to www. `ourcalendar.space` and `www.ourcalendar.space` 308-redirect to https://www.travelcalendar.space and keep the path and query (`vercel.json` host redirects; `www.ourcalendar.space` is also a Vercel domain redirect). `v0-travel-calendar.vercel.app` still serves this deployment.
 
-The canonical production origin is `SITE_ORIGIN` in `shared/brand.ts`. Set `NEXT_PUBLIC_SITE_URL` or Convex `SITE_URL` to override it. Change that one default when the public host changes. Do not copy the host into another source file. `vercel.json` still holds the current host redirects. Leave DNS and Vercel domain settings alone until the domain cutover.
-
-Convex Auth (Google OAuth and Resend email OTP) returns the browser to the Convex deployment's `SITE_URL`. Production `SITE_URL` must match `SITE_ORIGIN`. Local `SITE_URL` stays `http://localhost:59316`. The Google redirect URI stays on the Convex HTTP actions host (`https://<deployment>.convex.site/api/auth/callback/google`), not on the app domain. Email OTP is a code, not a link. The Resend sender domain stays the current apex until email is cut over.
+Convex Auth (Google OAuth and Resend email OTP) returns the browser to the Convex deployment's `SITE_URL`. Production `SITE_URL` must be `https://www.travelcalendar.space`. Local `SITE_URL` stays `http://localhost:59316`. The Google redirect URI stays on the Convex HTTP actions host (`https://<deployment>.convex.site/api/auth/callback/google`), not on the app domain. Email OTP is a code, not a link; the Resend sender domain is the apex `travelcalendar.space`.
 
 ## CI and pull requests
 
