@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
+import { SITE_ORIGIN } from "../../shared/brand.ts"
+
 import {
   asHost,
   asItemId,
@@ -264,7 +266,7 @@ test("the other owner is pending_for ahead of an earlier editor", () => {
   ]
   const response = toWriteResponse(pending, members, "propose")
   assert.deepEqual(response.pending_for, { userId: jo, displayName: "Jo" })
-  assert.equal(response.glance_url, "https://www.travelcalendar.space/?confirm=jd7item")
+  assert.equal(response.glance_url, `${SITE_ORIGIN}/?confirm=jd7item`)
   assert.equal(response.confirmed_by, null)
   assert.equal(response.scope_used, "propose")
 })

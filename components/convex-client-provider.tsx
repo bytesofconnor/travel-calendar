@@ -1,6 +1,7 @@
 "use client"
 
 import { ConvexAuthNextjsProvider } from "@convex-dev/auth/nextjs"
+import { BRAND_NAME } from "@/shared/brand"
 import { ConvexReactClient } from "convex/react"
 import { useMemo, type ReactNode } from "react"
 
@@ -15,7 +16,7 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     return (
       <main id="main-content" className="flex min-h-dvh items-center justify-center px-6">
         <p className="max-w-md text-center text-sm leading-6 text-muted-foreground">
-          Travel Calendar needs <code>NEXT_PUBLIC_CONVEX_URL</code> in this environment.
+          {BRAND_NAME} needs <code>NEXT_PUBLIC_CONVEX_URL</code> in this environment.
         </p>
       </main>
     )

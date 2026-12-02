@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Calendar, Ellipsis } from "lucide-react"
 
 import type { Id } from "@/convex/_generated/dataModel"
+import { SITE_ORIGIN } from "@/shared/brand"
 import { AddTripButton } from "@/components/capture-dock"
 import { useDayWeather } from "@/components/day-weather"
 import { TripWorkspace } from "@/components/trip-workspace"
@@ -587,12 +588,12 @@ function TripFrame({
                   {
                     proposalId: "prop_market",
                     text: "Alex proposed Time Out Market on Nov 19.",
-                    glanceUrl: "https://www.travelcalendar.space/?confirm=prop_market",
+                    glanceUrl: `${SITE_ORIGIN}/?confirm=prop_market`,
                   },
                   {
                     proposalId: "prop_checkin",
                     text: "Move the Alfama check-in to the afternoon so the flight lands first.",
-                    glanceUrl: "https://www.travelcalendar.space/?confirm=prop_checkin",
+                    glanceUrl: `${SITE_ORIGIN}/?confirm=prop_checkin`,
                   },
                 ]}
                 highlightedId="prop_market"
@@ -607,7 +608,7 @@ function TripFrame({
         onOpenChange={setCalendarOpen}
         tripName="Lisbon with you"
         token={calendarToken}
-        origin="https://www.travelcalendar.space"
+        origin={SITE_ORIGIN}
         onReset={() => {
           setCalendarToken((current) =>
             current === REVIEW_CALENDAR_TOKEN ? REVIEW_CALENDAR_TOKEN_RESET : REVIEW_CALENDAR_TOKEN,
@@ -1167,7 +1168,7 @@ export function ReviewGallery({
         onOpenChange={setShareOpen}
         tripName={tripTitle}
         inviteCode="ab12cd34ef56"
-        inviteUrl="https://www.travelcalendar.space/?join=ab12cd34ef56"
+        inviteUrl={`${SITE_ORIGIN}/?join=ab12cd34ef56`}
         members={roster}
         currentUserId={USER_ID}
       />

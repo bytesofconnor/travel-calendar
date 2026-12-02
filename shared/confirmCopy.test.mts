@@ -1,12 +1,13 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
+import { SITE_ORIGIN } from "./brand.ts"
 import { confirmRowText, glanceUrl, proposalSummary } from "./confirmCopy.ts"
 
 test("glanceUrl uses the production origin and the proposal id", () => {
   assert.equal(
     glanceUrl("jd7proposal"),
-    "https://www.travelcalendar.space/?confirm=jd7proposal",
+    `${SITE_ORIGIN}/?confirm=jd7proposal`,
   )
 })
 

@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
+import { SITE_ORIGIN } from "../shared/brand.ts"
+
 async function openTrip(page: Page, party: number) {
   await page.goto(`/review?screen=trip&party=${party}`, { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
@@ -77,14 +79,14 @@ test("invite copy is a group invite", async ({ page }) => {
   await page.goto("/review?screen=invite&party=1", { waitUntil: "domcontentloaded" })
   const solo = page.getByRole("dialog")
   await expect(solo.getByRole("heading", { name: "Invite the people you're traveling with" })).toBeVisible()
-  await expect(solo.getByText("https://www.travelcalendar.space/?join=ab12cd34ef56")).toBeVisible()
+  await expect(solo.getByText(`${SITE_ORIGIN}/?join=ab12cd34ef56`)).toBeVisible()
   await expect(solo).not.toContainText(/partner|heartbeat|both of you/i)
 
   await page.goto("/review?screen=invite&party=5", { waitUntil: "domcontentloaded" })
   const group = page.getByRole("dialog")
   await expect(group.getByRole("heading", { name: "Invite someone else" })).toBeVisible()
   await expect(group.getByText("Caitlin, Alex, Sam, and Jordan are already on this trip")).toBeVisible()
-  const link = group.getByText("https://www.travelcalendar.space/?join=ab12cd34ef56")
+  const link = group.getByText(`${SITE_ORIGIN}/?join=ab12cd34ef56`)
   const list = group.getByRole("list", { name: "Trip travelers" })
   await expect(link).toBeVisible()
   const linkBox = await link.boundingBox()

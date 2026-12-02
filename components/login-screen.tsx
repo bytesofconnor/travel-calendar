@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react"
 import { ChevronDown, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { BrandLockup } from "@/components/brand-lockup"
+import { LandingHills } from "@/components/landing-hills"
 import { LandingPreview } from "@/components/landing-preview"
 import { PageShell } from "@/components/page-shell"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 function GoogleIcon() {
   return (
@@ -74,12 +76,22 @@ export function LoginScreen({
 
   return (
     <PageShell className="together-story create-join login-landing">
+      <LandingHills />
       <div className="login-landing__pitch">
-        <p className="login-landing__brand">Travel Calendar</p>
+        <div className="login-landing__sheet">
+        <p className="login-landing__brand">
+          <BrandLockup />
+        </p>
         <h1 className="login-landing__title">Plan the trip together</h1>
         <p className="login-landing__sub">
           One shared calendar for everyone on the trip. Flights, stays, and the days between stay in sync.
         </p>
+        <figure className="login-landing__epigraph">
+          <blockquote>
+            <p>In dreams begins responsibility.</p>
+          </blockquote>
+          <figcaption>Old Play, in W. B. Yeats, Responsibilities (1914)</figcaption>
+        </figure>
         <div className="login-landing__actions">
         <button
           type="button"
@@ -255,6 +267,7 @@ export function LoginScreen({
         ) : (
           <div className="mt-auto" aria-hidden="true" />
         )}
+        </div>
         </div>
       </div>
       <LandingPreview />
