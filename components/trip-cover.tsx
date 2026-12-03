@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react"
 
+import { brand } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 
 interface TripCoverProps {
@@ -49,7 +50,7 @@ export function TripCover({
             />
           ) : null}
           <div className="trip-cover__content">
-            <div className="trip-cover__brand">Travel Calendar</div>
+            <div className="trip-cover__brand">{brand.name}</div>
             {onOpenTrips ? (
               <h1 className="m-0">
                 <button

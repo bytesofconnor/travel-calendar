@@ -1,0 +1,66 @@
+/* Generated from lib/design-tokens.ts. Regenerate with pnpm design-tokens:write. */
+
+:root {
+  --type-ui: var(--font-dm-sans), "DM Sans", "Segoe UI", sans-serif;
+  --type-display: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-tile: 20px;
+  --tile-pad: 12px;
+  --radius-inner: calc(var(--radius-tile) - var(--tile-pad));
+  --radius-rail: 2px;
+
+  --grid-columns: 12;
+  --grid-gutter: 32px;
+
+  --control-min: 44px;
+  --button-primary: 52px;
+  --rail-width: 3px;
+  --mark-dot: 7px;
+
+  --together-solid: #DF7752;
+  --together-ink: #180804;
+  --rail-flight: #005892;
+  --rail-stay: #553494;
+
+  --paper: var(--background);
+  --ink: var(--foreground);
+  --tile: var(--card);
+  --tile-ink: var(--card-foreground);
+  --line: var(--border);
+  --ink-muted: var(--muted-foreground);
+
+  --focus-gap: 2px;
+  --focus-size: 4px;
+  --focus-color: var(--together-solid);
+
+  --shadow-dock: 0 10px 24px rgb(0 0 0 / 0.16);
+  --dock-fade: 40px;
+
+  --ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-stagger: 50ms;
+  --motion-dock: 480ms;
+  --motion-dither: 180ms;
+  --motion-shift: 8px;
+}
+
+.dark {
+  --rail-flight: #79C0F1;
+  --rail-stay: #BDA8FC;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-stagger: 0ms;
+    --motion-dock: 0ms;
+    --motion-dither: 0ms;
+    --motion-shift: 0px;
+  }
+}
