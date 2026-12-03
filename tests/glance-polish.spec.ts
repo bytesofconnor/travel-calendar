@@ -67,12 +67,13 @@ test("a plan detail links the booking url and the focus ring stays in the header
   await expect(dialog.getByText("Alfama, Lisbon")).toBeVisible()
   await expect(dialog.getByText("Everyone")).toBeVisible()
   await expect(dialog.getByText("Connor")).toBeVisible()
-  const booking = dialog.getByRole("link", { name: /airbnb\.com/ }).first()
+  const booking = dialog.getByRole("link", { name: /booking\.com/ })
   await expect(booking).toBeVisible()
   await expect(booking).toHaveAttribute("target", "_blank")
   await expect(booking).toHaveAttribute("rel", /noopener/)
-  await expect(dialog.getByText(/rooms\/1234567890/)).toHaveCount(0)
-  await expect(dialog.getByRole("link", { name: /alfama-lockbox|airbnb\.com/ })).toHaveCount(2)
+  await expect(dialog.getByRole("link", { name: /^Booking\b/ })).toHaveCount(0)
+  await expect(dialog.getByText(/hotel\/pt\/alfama/)).toHaveCount(0)
+  await expect(dialog.getByRole("link", { name: /airbnb\.com/ })).toHaveCount(1)
   if (testInfo.project.name === "chromium") {
     await dialog.screenshot({ path: `${shots}/after-detail-390-light.png` })
   }
@@ -110,14 +111,15 @@ test("a plan detail links the booking url and the focus ring stays in the header
   }
 
   await page.getByRole("button", { name: "Edit", exact: true }).click()
-  await expect(page.getByRole("dialog").getByText("Shows as airbnb.com")).toBeVisible()
+  await expect(page.getByRole("dialog").getByText("Shows as booking.com")).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(page.getByRole("dialog")).toHaveCount(0)
 
   await scheme(page, "dark")
   await page.getByRole("button", { name: /Stay: Alfama apartment/ }).first().click()
   const dark = page.getByRole("dialog", { name: "Alfama apartment" })
-  await expect(dark.getByRole("link", { name: /airbnb\.com/ }).first()).toBeVisible()
+  await expect(dark.getByRole("link", { name: /booking\.com/ })).toBeVisible()
+  await expect(dark.getByRole("link", { name: /airbnb\.com/ })).toBeVisible()
   if (testInfo.project.name === "chromium") {
     await dark.screenshot({ path: `${shots}/after-detail-390-dark.png` })
   }

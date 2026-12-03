@@ -109,7 +109,7 @@ const items: TripItem[] = [
     tripId: TRIP_ID,
     title: "Alfama apartment",
     notes: "Keys in the lockbox. Door notes at https://www.airbnb.com/h/alfama-lockbox",
-    link: { label: "Link", url: "https://www.airbnb.com/rooms/1234567890?check_in=2026-11-18&adults=2" },
+    link: { label: "Booking", url: "https://www.booking.com/hotel/pt/alfama.html?aid=123" },
     startDate: "2026-11-18",
     endDate: "2026-11-24",
     location: "Alfama, Lisbon",
