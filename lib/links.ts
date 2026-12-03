@@ -22,7 +22,11 @@ export function displayLink(url: string, label?: string): { href: string; text: 
   const parsed = httpUrl(url)
   if (!parsed) return null
   const given = label?.trim() ?? ""
-  const generic = given.length === 0 || /^link$/i.test(given) || given === url.trim() || /^https?:\/\//i.test(given)
+  const generic =
+    given.length === 0 ||
+    /^(link|booking)$/i.test(given) ||
+    given === url.trim() ||
+    /^https?:\/\//i.test(given)
   return { href: parsed.toString(), text: generic ? linkHost(parsed) : given }
 }
 

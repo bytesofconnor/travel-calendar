@@ -45,6 +45,8 @@ import { TravelMark, travelIcon } from "@/components/travel-mark"
 import type { TripItem, TripItemInput } from "@/lib/kanban-store"
 import type { WeatherUnits } from "@/lib/weather"
 
+const SAVE_ARM_MS = 400
+
 const TYPES: { id: PlanType; label: string }[] = [
   { id: "stay", label: "Stay" },
   { id: "flight", label: "Travel" },
@@ -103,12 +105,26 @@ export function ItemDialog({
   const [haves, setHaves] = useState<MustDraft[]>([])
   const [haveText, setHaveText] = useState("")
   const [view, setView] = useState<"detail" | "edit" | "delete">(initialView)
+  const [saveReady, setSaveReady] = useState(() => !editItem || initialView !== "edit")
   const phaseKey = `${open ? "open" : "closed"}:${editItem?.id ?? ""}:${initialView}`
   const [phase, setPhase] = useState(phaseKey)
   if (phase !== phaseKey) {
     setPhase(phaseKey)
     setView(editItem && initialView === "detail" ? "detail" : "edit")
   }
+  const editId = editItem?.id
+  const armKey = `${open ? "open" : "closed"}:${editId ?? ""}:${view}`
+  const [armed, setArmed] = useState(armKey)
+  if (armed !== armKey) {
+    setArmed(armKey)
+    setSaveReady(!(open && view === "edit" && editId))
+  }
+  useEffect(() => {
+    if (saveReady || !open || view !== "edit" || !editId) return
+    const timer = window.setTimeout(() => setSaveReady(true), SAVE_ARM_MS)
+    return () => window.clearTimeout(timer)
+  }, [saveReady, open, view, editId])
+
   const mustSeed = mustHaves.map((item) => `${item.id ?? ""}\t${item.label}`).join("\n")
   const { units: weatherUnits } = useWeatherUnits(units)
   const hint = stayPlaceholder(placeHint)
@@ -179,6 +195,18 @@ export function ItemDialog({
     setDraft((current) => (capture.trim() ? applyCapture(capture, type, current) : { ...current, type }))
   }
 
+  function dismiss() {
+    if (view === "delete") {
+      setView("edit")
+      return
+    }
+    if (editItem) {
+      setView("detail")
+      return
+    }
+    onOpenChange(false)
+  }
+
   function onTypeKey(event: KeyboardEvent<HTMLButtonElement>) {
     const current = event.currentTarget.id.replace("plan-type-", "")
     const index = TYPES.findIndex((type) => type.id === current)
@@ -195,7 +223,7 @@ export function ItemDialog({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
-    if (isSaving) return
+    if (isSaving || (editItem && !saveReady)) return
     const found = draftErrors(draft)
     setErrors(found)
     const first = Object.keys(found)[0]
@@ -656,28 +684,48 @@ export function ItemDialog({
             ) : null}
           </div>
 
+          {editing && view !== "delete" ? (
+            <div data-dialog-footer="edit" className="sticky bottom-0 z-10 flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-start gap-2 border-t border-border bg-card px-3 py-2">
+              <Button
+                type="button"
+                size="lg"
+                variant="ghost"
+                className="h-auto min-h-11 px-3 font-medium text-foreground"
+                onClick={() => {
+                  if (isDeleting || isSaving) return
+                  setView("delete")
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </Button>
+              <Button
+                type="submit"
+                size="lg"
+                className="h-auto min-h-11 min-w-11 max-w-full whitespace-normal rounded-full px-4"
+                aria-busy={isSaving}
+                disabled={!saveReady || isSaving}
+              >
+                {isSaving ? "Saving…" : saveLabel(draft.type, editing, draft.mode)}
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="ghost"
+                className="h-auto min-h-11 min-w-11 max-w-full whitespace-normal px-3"
+                onClick={dismiss}
+              >
+                Cancel
+              </Button>
+            </div>
+          ) : (
           <div data-dialog-footer="" className="sticky bottom-0 z-10 flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
-            {editItem ? (
-              view === "delete" ? (
-                <div className="flex min-w-0 flex-wrap items-center gap-1">
-                  <span className="px-1 text-sm font-medium text-foreground">Delete this plan?</span>
-                  <Button type="button" size="lg" variant="ghost" className="h-auto min-h-11 px-3 font-medium text-foreground" onClick={() => setView("edit")}>
-                    Keep
-                  </Button>
-                  <Button
-                    type="button"
-                    size="lg"
-                    variant="ghost"
-                    className="h-auto min-h-11 px-3 font-medium text-foreground"
-                    onClick={() => {
-                      if (isDeleting || isSaving) return
-                      void Promise.resolve(onDelete(editItem.id)).then(() => onOpenChange(false))
-                    }}
-                  >
-                    Delete
-                  </Button>
-                </div>
-              ) : (
+            {editItem && view === "delete" ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-1">
+                <span className="px-1 text-sm font-medium text-foreground">Delete this plan?</span>
+                <Button type="button" size="lg" variant="ghost" className="h-auto min-h-11 px-3 font-medium text-foreground" onClick={() => setView("edit")}>
+                  Keep
+                </Button>
                 <Button
                   type="button"
                   size="lg"
@@ -685,13 +733,12 @@ export function ItemDialog({
                   className="h-auto min-h-11 px-3 font-medium text-foreground"
                   onClick={() => {
                     if (isDeleting || isSaving) return
-                    setView("delete")
+                    void Promise.resolve(onDelete(editItem.id)).then(() => onOpenChange(false))
                   }}
                 >
-                  <Trash2 className="h-4 w-4" />
                   Delete
                 </Button>
-              )
+              </div>
             ) : (
               <span />
             )}
@@ -701,17 +748,7 @@ export function ItemDialog({
                 size="lg"
                 variant="ghost"
                 className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal px-3"
-                onClick={() => {
-                  if (view === "delete") {
-                    setView("edit")
-                    return
-                  }
-                  if (editItem) {
-                    setView("detail")
-                    return
-                  }
-                  onOpenChange(false)
-                }}
+                onClick={dismiss}
               >
                 Cancel
               </Button>
@@ -720,6 +757,7 @@ export function ItemDialog({
               </Button>
             </div>
           </div>
+          )}
         </form>
         </PlacePopoverProvider>
         )}

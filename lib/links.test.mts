@@ -9,6 +9,12 @@ test("a booking url reads as its site", () => {
   assert.deepEqual(shown, { href: "https://www.airbnb.com/rooms/123?check_in=2027-06-11&adults=5", text: "airbnb.com" })
 })
 
+test("a stored Booking label reads as the site", () => {
+  const shown = displayLink("https://www.booking.com/hotel/pt/alfama?aid=1", "Booking")
+  assert.equal(shown?.text, "booking.com")
+  assert.equal(shown?.href, "https://www.booking.com/hotel/pt/alfama?aid=1")
+})
+
 test("a real label wins over the domain", () => {
   const shown = displayLink("https://maps.google.com/place/hanoi", "Map")
   assert.equal(shown?.text, "Map")

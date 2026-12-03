@@ -336,6 +336,16 @@ test("travel modes title themselves and a ground mode is a ride", () => {
   assert.equal(buildPlan(walk, day)?.endDate, day)
 })
 
+test("a stay booking url keeps the address as a link without the word Booking", () => {
+  const saved = buildPlan(
+    draft({ where: "Alfama", address: "https://www.booking.com/hotel/pt/alfama" }),
+    day,
+  )
+  assert.equal(saved?.address, undefined)
+  assert.equal(saved?.link?.url, "https://www.booking.com/hotel/pt/alfama")
+  assert.equal(saved?.link?.label, "")
+})
+
 test("headings and trip hints stay short", () => {
   assert.equal(headingFor("stay", false), "Add a stay")
   assert.equal(headingFor("flight", true), "Edit flight")
