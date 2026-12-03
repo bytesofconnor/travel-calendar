@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react"
 
 import { getLocationById, type TripItem } from "@/lib/kanban-store"
+import { displayLink } from "@/lib/links"
 
 interface TripItemCardProps {
   item: TripItem
@@ -20,6 +21,7 @@ export function TripItemCard({ item, onEdit, compact = false }: TripItemCardProp
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("")
+  const link = item.link ? displayLink(item.link.url, item.link.label) : null
   const placeLabel = locationTo ? `${location.name} to ${locationTo.name}` : location.name
   const dateLabel =
     item.startDate === item.endDate
@@ -43,18 +45,19 @@ export function TripItemCard({ item, onEdit, compact = false }: TripItemCardProp
           <h3 className={`${compact ? "truncate text-[11px]" : "truncate text-[13px]"} font-medium leading-tight text-foreground`}>
             {item.title}
           </h3>
-          {item.link && !compact && (
+          {link && !compact ? (
             <a
-              href={item.link.url}
+              href={link.href}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(event) => event.stopPropagation()}
-              aria-label={`Open link for ${item.title}`}
-              className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-xs font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
+              {link.text}
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
-          )}
+          ) : null}
         </div>
         {item.notes && !compact && (
           <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-muted-foreground">

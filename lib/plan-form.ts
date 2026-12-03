@@ -354,7 +354,7 @@ export function buildPlan(draft: PlanDraft, fallbackDate: string): TripItemInput
   const where = draft.where.trim()
   const place = picked(where, draft.wherePlace)
   const address = draft.address.trim()
-  const addressLink = /^https?:\/\//i.test(address) ? { label: "Booking", url: address } : undefined
+  const addressLink = /^https?:\/\//i.test(address) ? { label: "", url: address } : undefined
   return {
     planType: "stay",
     title: draftTitle(draft),

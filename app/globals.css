@@ -4639,6 +4639,15 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   min-width: min(100%, max-content);
 }
 
+.plan-sheet [data-dialog-footer="edit"] {
+  justify-content: flex-start;
+}
+
+.plan-sheet [data-dialog-footer="edit"] > *,
+.plan-sheet [data-dialog-footer="edit"] button {
+  flex: 0 1 auto;
+}
+
 .plan-sheet__body {
   container-type: inline-size;
   overflow-x: clip;
