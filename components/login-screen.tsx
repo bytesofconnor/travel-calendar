@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { ChevronDown, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { LandingPreview } from "@/components/landing-preview"
+import { LandingDemo } from "@/components/landing-demo"
 import { PageShell } from "@/components/page-shell"
 
 function GoogleIcon() {
@@ -74,11 +74,9 @@ export function LoginScreen({
   onStartDevBypass,
   emailAuthEnabled = true,
 }: LoginScreenProps) {
-  const storyRef = useRef<HTMLElement>(null)
   const [showInviteCode, setShowInviteCode] = useState(Boolean(joinInput))
   const [showEmailAuth, setShowEmailAuth] = useState(Boolean(joinInput) && emailAuthEnabled)
   const [allowMotion, setAllowMotion] = useState(false)
-  const [storyIn, setStoryIn] = useState(false)
 
   useEffect(() => {
     if (hasPendingCode && emailAuthEnabled) {
@@ -88,42 +86,15 @@ export function LoginScreen({
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    let observer: IntersectionObserver | null = null
-
-    const sync = () => {
-      const reduce = media.matches
-      setAllowMotion(!reduce)
-      if (reduce) {
-        setStoryIn(true)
-        observer?.disconnect()
-        observer = null
-        return
-      }
-      const node = storyRef.current
-      if (!node) return
-      observer?.disconnect()
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry?.isIntersecting) return
-          setStoryIn(true)
-          observer?.disconnect()
-        },
-        { threshold: 0 },
-      )
-      observer.observe(node)
-    }
-
+    const sync = () => setAllowMotion(!media.matches)
     sync()
     media.addEventListener("change", sync)
-    return () => {
-      media.removeEventListener("change", sync)
-      observer?.disconnect()
-    }
+    return () => media.removeEventListener("change", sync)
   }, [])
 
   return (
     <PageShell className={`together-story create-join login-landing${allowMotion ? " login-landing--motion" : ""}`}>
-      <section className="landing-hero">
+      <section className="landing-pane landing-hero">
         {allowMotion ? (
           <video
             ref={mountHeroVideo}
@@ -142,7 +113,6 @@ export function LoginScreen({
             <source media="(min-width: 768px)" src="/landing/landing-hero-1080.mp4" type="video/mp4" />
           </video>
         ) : null}
-        <div className="landing-hero__scrim" aria-hidden="true" />
         <div className="landing-hero__copy">
           <p className="landing-hero__brand">Travel Calendar</p>
           <h1 className="landing-hero__title">Plan the trip together</h1>
@@ -326,15 +296,12 @@ export function LoginScreen({
         </div>
       </section>
 
-      <section
-        ref={storyRef}
-        className={`landing-story${storyIn ? " is-in" : ""}`}
-        aria-label="The shared trip"
-      >
-        <p>One calendar for everyone on the trip.</p>
+      <LandingDemo live={allowMotion} />
+
+      <section className="landing-pane landing-lines" aria-label="The shared trip">
+        <p className="landing-lines__lead">One calendar for everyone on the trip.</p>
         <p>Flights, stays, and the days between stay in sync.</p>
         <p>Add a plan. Everyone on the trip sees it.</p>
-        <LandingPreview />
       </section>
     </PageShell>
   )

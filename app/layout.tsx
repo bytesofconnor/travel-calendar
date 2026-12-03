@@ -9,6 +9,7 @@ import { SkipLink } from '@/components/ds'
 import { ThemeProvider } from '@/components/theme-provider'
 import './globals.css'
 import './theme-packs.css'
+import './landing.css'
 
 const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
