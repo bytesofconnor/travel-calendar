@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { publicError } from "@/lib/client-error"
+import { brand } from "@/lib/brand"
 
 interface PaywallScreenProps {
   userId: string
@@ -68,7 +69,7 @@ export function PaywallScreen({ userId, paymentLink, onAccessGranted }: PaywallS
 
         <div className="space-y-3">
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Travel Calendar
+            {brand.name}
           </p>
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">
             Plan trips together.

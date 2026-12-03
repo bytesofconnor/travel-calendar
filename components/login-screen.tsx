@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { ChevronDown, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { brand } from "@/lib/brand"
 import { Input } from "@/components/ui/input"
 import { LandingPreview } from "@/components/landing-preview"
 import { PageShell } from "@/components/page-shell"
@@ -144,7 +145,7 @@ export function LoginScreen({
         ) : null}
         <div className="landing-hero__scrim" aria-hidden="true" />
         <div className="landing-hero__copy">
-          <p className="landing-hero__brand">Travel Calendar</p>
+          <p className="landing-hero__brand">{brand.name}</p>
           <h1 className="landing-hero__title">Plan the trip together</h1>
           <p className="landing-hero__place">Painted hills, west of Ireland.</p>
           <div className="landing-hero__actions">

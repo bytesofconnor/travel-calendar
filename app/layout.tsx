@@ -7,6 +7,7 @@ import { ConvexClientProvider } from '@/components/convex-client-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { SkipLink } from '@/components/ds'
 import { ThemeProvider } from '@/components/theme-provider'
+import { brand } from '@/lib/brand'
 import './globals.css'
 import './theme-packs.css'
 
@@ -26,8 +27,8 @@ const dmSans = DM_Sans({
 })
 
 const SITE_URL = 'https://www.travelcalendar.space'
-const SITE_NAME = 'Travel Calendar'
-const TITLE = 'Travel Calendar — One shared calendar for the trip'
+const SITE_NAME = brand.name
+const TITLE = `${SITE_NAME} — One shared calendar for the trip`
 const DESCRIPTION =
   'One shared calendar for the people on a trip. Plan every flight, stay, and day together, from one person to a group of ten.'
 
@@ -106,7 +107,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Together",
+    title: brand.name,
     statusBarStyle: "black-translucent",
   },
   formatDetection: {

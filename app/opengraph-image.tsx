@@ -1,6 +1,8 @@
 import { ImageResponse } from 'next/og'
 
-export const alt = 'Travel Calendar — a shared trip calendar'
+import { brand } from '@/lib/brand'
+
+export const alt = `${brand.name} — a shared trip calendar`
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -31,7 +33,7 @@ export default function OGImage() {
             fontFamily: 'system-ui, sans-serif',
           }}
         >
-          Travel Calendar
+          {brand.name}
         </div>
 
         <div

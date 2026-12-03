@@ -1,5 +1,7 @@
 # Travel Calendar design system
 
+The bento tokens and the Tile plan are in [`DESIGN-SYSTEM.md`](../DESIGN-SYSTEM.md). This file still describes the trip workspace on main.
+
 Source of truth for **product principles & primitives**.  
 **Trip workspace UI:** see [`together-story-spec.md`](./together-story-spec.md) (Together Story — locked for build).
 
