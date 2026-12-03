@@ -166,18 +166,65 @@ test("plan essentials fit in the phone dialog without scrolling", async ({ page 
 
 test("the signed-out landing is high contrast and filled in", async ({ page }, testInfo) => {
   for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+    const height = width === 390 ? 844 : 900
+    await page.setViewportSize({ width, height })
     await page.goto("/", { waitUntil: "domcontentloaded" })
-    await expect(page.getByRole("heading", { name: "Plan the trip together" })).toBeVisible()
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+    const heading = page.getByRole("heading", { name: "Plan the trip together" })
+    const google = page.getByRole("button", { name: "Continue with Google" })
+    await expect(heading).toBeVisible()
+    await expect(google).toBeVisible()
+    const cta = await google.boundingBox()
+    expect(cta).not.toBeNull()
+    expect(cta!.y).toBeGreaterThanOrEqual(0)
+    expect(cta!.y + cta!.height).toBeLessThanOrEqual(height + 1)
+    expect(cta!.height).toBeGreaterThanOrEqual(44)
+
+    const video = page.locator(".landing-hero video")
+    await expect(video).toHaveCount(1)
+    const file = width === 390 ? "landing-hero-540.mp4" : "landing-hero-1080.mp4"
+    const sources = await video.evaluate((node) =>
+      [...node.querySelectorAll("source")].map((source) => ({
+        media: source.media,
+        src: source.getAttribute("src"),
+      })),
+    )
+    expect(sources).toEqual([
+      { media: "(max-width: 767px)", src: "/landing/landing-hero-540.mp4" },
+      { media: "(min-width: 768px)", src: "/landing/landing-hero-1080.mp4" },
+    ])
+    const playback = await video.evaluate((node) => {
+      const element = node as HTMLVideoElement
+      return {
+        muted: element.muted,
+        loop: element.loop,
+        inline: element.hasAttribute("playsinline"),
+        preload: element.getAttribute("preload"),
+        poster: element.getAttribute("poster"),
+      }
+    })
+    expect(playback.muted).toBe(true)
+    expect(playback.loop).toBe(true)
+    expect(playback.inline).toBe(true)
+    expect(playback.preload).toBe("metadata")
+    expect(playback.poster).toBe("/landing/landing-hero-poster.jpg")
+    if (testInfo.project.name !== "webkit") {
+      await expect.poll(async () => video.evaluate((node) => (node as HTMLVideoElement).currentSrc)).toContain(file)
+    }
+
+    const story = page.locator(".landing-story")
+    await story.scrollIntoViewIfNeeded()
+    await expect(story).toContainText("One calendar for everyone on the trip.")
+    await expect(story).toContainText("Flights, stays, and the days between stay in sync.")
+    await expect(story).toContainText("Add a plan. Everyone on the trip sees it.")
     const preview = page.locator(".landing-preview")
     await expect(preview).toBeVisible()
     await expect(preview).toContainText("Lisbon with you")
     await expect(preview).toContainText("TAP to Lisbon")
     const placed = await preview.boundingBox()
+    const storyBox = await story.boundingBox()
     expect(placed).not.toBeNull()
-    if (width === 1440) expect(placed!.x).toBeGreaterThan(500)
-    if (width === 390) expect(placed!.y).toBeLessThan(844)
+    expect(storyBox).not.toBeNull()
+    expect(placed!.y).toBeGreaterThan(storyBox!.y)
     expect(await overflow(page)).toBeLessThanOrEqual(1)
   }
 
@@ -197,6 +244,16 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   await page.addStyleTag({ content: "html { font-size: 32px !important; }" })
   await expect(page.getByRole("heading", { name: "Plan the trip together" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+  expect(await overflow(page)).toBeLessThanOrEqual(1)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await page.evaluate(() => {
+    document.documentElement.style.zoom = "4"
+  })
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+  await page.locator(".landing-story").scrollIntoViewIfNeeded()
+  await expect(page.locator(".landing-preview")).toContainText("Lisbon with you")
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -225,6 +282,33 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   expect(zoomed?.height ?? 0).toBeGreaterThan(8)
   expect(zoomed?.overflow ?? 99).toBeLessThanOrEqual(1)
   expect(await overflow(page)).toBeLessThanOrEqual(1)
+})
+
+test("the landing holds still when motion is reduced", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  const google = page.getByRole("button", { name: "Continue with Google" })
+  await expect(google).toBeVisible()
+  await expect(page.locator(".landing-hero video")).toHaveCount(0)
+  const held = await page.locator(".landing-hero").evaluate((hero) => {
+    const title = hero.querySelector(".landing-hero__title")
+    const titleStyle = title ? getComputedStyle(title) : null
+    return {
+      poster: getComputedStyle(hero).backgroundImage,
+      animation: titleStyle?.animationName ?? "",
+    }
+  })
+  expect(held.poster).toContain("landing-hero-poster.jpg")
+  expect(held.animation).toBe("none")
+  const box = await google.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.height).toBeGreaterThanOrEqual(44)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(845)
+  await google.focus()
+  await expect(google).toBeFocused()
+  expect(await overflow(page)).toBeLessThanOrEqual(1)
+  await expect(page.locator(".landing-story")).toContainText("One calendar for everyone on the trip.")
 })
 
 test("the phone list keeps one rhythm and the first plan near the top", async ({ page }) => {
