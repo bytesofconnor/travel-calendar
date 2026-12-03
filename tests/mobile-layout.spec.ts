@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 
 const screens = [
-  { path: "/", ready: "Continue with Google" },
+  { path: "/", ready: "Sign in with Google" },
   { path: "/?join=ab12cd34ef56", ready: "Invite ab12cd34ef56 is ready" },
   { path: "/privacy", ready: "Privacy Policy" },
   { path: "/terms", ready: "Terms of Service" },
@@ -55,7 +55,7 @@ test("primary controls are at least 44px and stay on screen", async ({ page }) =
   expect(viewport).toBeTruthy()
 
   await page.goto("/")
-  const google = page.getByRole("button", { name: "Continue with Google" })
+  const google = page.getByRole("button", { name: "Sign in with Google" }).first()
   await expect(google).toBeVisible()
   expect((await google.boundingBox())?.height).toBeGreaterThanOrEqual(44)
 

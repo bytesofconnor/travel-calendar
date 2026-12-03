@@ -5,8 +5,10 @@ import { ChevronDown, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { brand } from "@/lib/brand"
 import { Input } from "@/components/ui/input"
-import { LandingPreview } from "@/components/landing-preview"
+import { LandingBoard } from "@/components/landing/landing-board"
 import { PageShell } from "@/components/page-shell"
+
+import "@/components/landing/landing.css"
 
 function GoogleIcon() {
   return (
@@ -17,17 +19,6 @@ function GoogleIcon() {
       <path fill="#EA4335" d="M12 6.1c1.5 0 2.8.5 3.8 1.5l2.8-2.8C16.9 3.2 14.7 2 12 2A10 10 0 0 0 3.2 7.6l3.2 2.6C7.2 7.8 9.4 6.1 12 6.1Z" />
     </svg>
   )
-}
-
-function mountHeroVideo(node: HTMLVideoElement | null) {
-  if (!node) return
-  node.muted = true
-  node.defaultMuted = true
-  const start = () => {
-    void node.play().catch(() => {})
-  }
-  if (node.readyState >= 2) start()
-  else node.addEventListener("canplay", start, { once: true })
 }
 
 interface LoginScreenProps {
@@ -75,59 +66,63 @@ export function LoginScreen({
   onStartDevBypass,
   emailAuthEnabled = true,
 }: LoginScreenProps) {
-  const storyRef = useRef<HTMLElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const wantsPlay = useRef(true)
   const [showInviteCode, setShowInviteCode] = useState(Boolean(joinInput))
-  const [showEmailAuth, setShowEmailAuth] = useState(Boolean(joinInput) && emailAuthEnabled)
+  const [emailOpened, setEmailOpened] = useState(false)
+  const showEmailAuth = emailOpened || (Boolean(joinInput) && emailAuthEnabled) || (hasPendingCode && emailAuthEnabled)
   const [allowMotion, setAllowMotion] = useState(false)
-  const [storyIn, setStoryIn] = useState(false)
-
-  useEffect(() => {
-    if (hasPendingCode && emailAuthEnabled) {
-      setShowEmailAuth(true)
-    }
-  }, [hasPendingCode, emailAuthEnabled])
+  const [paused, setPaused] = useState(true)
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    let observer: IntersectionObserver | null = null
-
-    const sync = () => {
-      const reduce = media.matches
-      setAllowMotion(!reduce)
-      if (reduce) {
-        setStoryIn(true)
-        observer?.disconnect()
-        observer = null
-        return
-      }
-      const node = storyRef.current
-      if (!node) return
-      observer?.disconnect()
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry?.isIntersecting) return
-          setStoryIn(true)
-          observer?.disconnect()
-        },
-        { threshold: 0 },
-      )
-      observer.observe(node)
-    }
-
+    const sync = () => setAllowMotion(!media.matches)
     sync()
     media.addEventListener("change", sync)
-    return () => {
-      media.removeEventListener("change", sync)
-      observer?.disconnect()
-    }
+    return () => media.removeEventListener("change", sync)
   }, [])
 
+  useEffect(() => {
+    const node = videoRef.current
+    if (!node || !allowMotion) return
+    node.muted = true
+    node.defaultMuted = true
+    const start = () => {
+      void node.play().then(() => {
+        if (!wantsPlay.current) {
+          node.pause()
+          setPaused(true)
+          return
+        }
+        setPaused(false)
+      }).catch(() => setPaused(true))
+    }
+    if (node.readyState >= 2) start()
+    else node.addEventListener("canplay", start, { once: true })
+    return () => node.removeEventListener("canplay", start)
+  }, [allowMotion])
+
+  function toggleFilm() {
+    const node = videoRef.current
+    if (!node) return
+    if (node.paused) {
+      wantsPlay.current = true
+      void node.play().then(() => {
+        if (wantsPlay.current) setPaused(false)
+      }).catch(() => setPaused(true))
+      return
+    }
+    wantsPlay.current = false
+    node.pause()
+    setPaused(true)
+  }
+
   return (
-    <PageShell className={`together-story create-join login-landing${allowMotion ? " login-landing--motion" : ""}`}>
+    <PageShell className="landing">
       <section className="landing-hero">
         {allowMotion ? (
           <video
-            ref={mountHeroVideo}
+            ref={videoRef}
             className="landing-hero__video"
             autoPlay
             muted
@@ -143,55 +138,52 @@ export function LoginScreen({
             <source media="(min-width: 768px)" src="/landing/landing-hero-1080.mp4" type="video/mp4" />
           </video>
         ) : null}
-        <div className="landing-hero__scrim" aria-hidden="true" />
-        <div className="landing-hero__copy">
-          <p className="landing-hero__brand">{brand.name}</p>
-          <h1 className="landing-hero__title">Plan the trip together</h1>
-          <p className="landing-hero__place">Painted hills, west of Ireland.</p>
-          <div className="landing-hero__actions">
-            <button
-              type="button"
-              className="create-join__submit landing-hero__cta"
-              onClick={onContinueWithGoogle}
-              disabled={isSigningInWithGoogle}
-            >
-              {isSigningInWithGoogle ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Redirecting…
-                </>
-              ) : (
-                <>
-                  <span className="landing-hero__cta-label">
-                    <GoogleIcon />
-                    <span className="landing-hero__cta-text">Continue with Google</span>
-                  </span>
-                  <span className="create-join__submit-arrow landing-hero__arrow" aria-hidden="true">
-                    →
-                  </span>
-                </>
-              )}
+        <div className="landing-hero__fade" aria-hidden="true" />
+        <header className="landing-bar">
+          <p className="landing-bar__brand">{brand.name}</p>
+          <div className="landing-bar__actions">
+            {allowMotion ? (
+              <button type="button" className="landing-pause" aria-pressed={paused} onClick={toggleFilm}>
+                {paused ? "Play" : "Pause"}
+              </button>
+            ) : null}
+            <button type="button" className="landing-bar__sign" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
+              Sign in
             </button>
-
+          </div>
+        </header>
+        <div className="landing-hero__copy">
+          <div className="landing-sun" aria-hidden="true" />
+          <h1 className="landing-hero__title">The trip, in one place.</h1>
+          <p className="landing-hero__sub">Flights, stays, and plans. And who is handling them.</p>
+          <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
+            {isSigningInWithGoogle ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Redirecting…
+              </>
+            ) : (
+              <>
+                <GoogleIcon />
+                Sign in with Google
+              </>
+            )}
+          </button>
+          <div className="landing-auth">
             {joinInput && !emailAuthEnabled ? (
-              <p className="landing-hero__aside" role="status">
+              <p className="landing-note" role="status">
                 Invite {joinInput} is ready. You join that trip after you sign in.
               </p>
             ) : null}
-
             {emailAuthEnabled ? (
-              <div className="landing-hero__email">
+              <>
                 {!showEmailAuth ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowEmailAuth(true)}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 text-[0.875rem] font-semibold"
-                  >
+                  <button type="button" className="landing-auth__toggle" onClick={() => setEmailOpened(true)}>
                     Continue with email
                     <ChevronDown className="h-4 w-4" aria-hidden="true" />
                   </button>
                 ) : (
-                  <div className="space-y-3.5">
+                  <div className="landing-auth__panel">
                     <label className="block space-y-1.5">
                       <span className="create-join__label">Email</span>
                       <Input
@@ -206,15 +198,9 @@ export function LoginScreen({
                         className="create-join__field"
                       />
                     </label>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowInviteCode((current) => !current)}
-                      className="inline-flex min-h-11 items-center text-[0.8125rem] font-medium text-muted-foreground hover:text-foreground"
-                    >
+                    <button type="button" className="landing-auth__quiet" onClick={() => setShowInviteCode((current) => !current)}>
                       {showInviteCode ? "Hide invite code" : "Have an invite code?"}
                     </button>
-
                     {showInviteCode ? (
                       <label className="block space-y-1.5">
                         <span className="create-join__label">Invite code</span>
@@ -227,39 +213,26 @@ export function LoginScreen({
                         />
                       </label>
                     ) : null}
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        variant="secondary"
-                        className="h-11 rounded-lg text-sm font-semibold"
-                        onClick={onSendEmailCode}
-                        disabled={isSendingEmailCode || !email.trim()}
-                      >
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <Button variant="secondary" className="h-11 rounded-lg text-sm font-semibold" onClick={onSendEmailCode} disabled={isSendingEmailCode || !email.trim()}>
                         {isSendingEmailCode ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="mr-1.5 h-3.5 w-3.5" />}
                         Code
                       </Button>
-                      <Button
-                        variant="secondary"
-                        className="h-11 rounded-lg text-sm font-semibold"
-                        onClick={onSendMagicLink}
-                        disabled={isSendingAuth || !email.trim()}
-                      >
+                      <Button variant="secondary" className="h-11 rounded-lg text-sm font-semibold" onClick={onSendMagicLink} disabled={isSendingAuth || !email.trim()}>
                         {isSendingAuth ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="mr-1.5 h-3.5 w-3.5" />}
                         Link
                       </Button>
                     </div>
-
-                    <p className="flex items-start gap-2 text-[0.75rem] leading-5 text-muted-foreground">
+                    <p className="mt-3 flex items-start gap-2 text-[0.75rem] leading-5 text-foreground">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       Email is only used to sign you in.
                     </p>
                   </div>
                 )}
-
                 {hasPendingCode ? (
-                  <div className="mt-5 space-y-2.5">
+                  <div className="landing-auth__panel">
                     <p className="text-sm font-semibold">Check your inbox</p>
-                    <label className="block space-y-1.5">
+                    <label className="mt-2 block space-y-1.5">
                       <span className="create-join__label">Verification code</span>
                       <Input
                         inputMode="numeric"
@@ -273,69 +246,37 @@ export function LoginScreen({
                         autoComplete="one-time-code"
                       />
                     </label>
-                    <button
-                      type="button"
-                      className="create-join__submit"
-                      onClick={onVerifyEmailCode}
-                      disabled={isVerifyingCode || verificationCode.trim().length < 6}
-                    >
-                      {isVerifyingCode ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          Verifying…
-                        </>
-                      ) : (
-                        <>
-                          <span>Verify</span>
-                          <span className="create-join__submit-arrow" aria-hidden="true">
-                            →
-                          </span>
-                        </>
-                      )}
+                    <button type="button" className="landing-primary" onClick={onVerifyEmailCode} disabled={isVerifyingCode || verificationCode.trim().length < 6}>
+                      {isVerifyingCode ? "Verifying…" : "Verify"}
                     </button>
                   </div>
                 ) : null}
-              </div>
+              </>
             ) : null}
-
             {authMessage ? (
-              <p className="landing-hero__aside" role="status">
+              <p className="landing-note" role="status">
                 {authMessage}
               </p>
             ) : null}
             {errorMessage ? (
-              <p className="landing-hero__alert" role="alert">
+              <p className="landing-alert" role="alert">
                 {errorMessage}
               </p>
             ) : null}
-
-            <p className="landing-hero__aside">
-              After you sign in, you create or join one trip. That trip is home.
-            </p>
-
             {onStartDevBypass ? (
-              <button
-                type="button"
-                onClick={onStartDevBypass}
-                disabled={isStartingDevBypass}
-                className="landing-hero__quiet"
-              >
+              <button type="button" className="landing-auth__quiet" onClick={onStartDevBypass} disabled={isStartingDevBypass}>
                 {isStartingDevBypass ? "Starting dev session…" : "Dev sign-in"}
               </button>
             ) : null}
           </div>
         </div>
       </section>
-
-      <section
-        ref={storyRef}
-        className={`landing-story${storyIn ? " is-in" : ""}`}
-        aria-label="The shared trip"
-      >
-        <p>One calendar for everyone on the trip.</p>
-        <p>Flights, stays, and the days between stay in sync.</p>
-        <p>Add a plan. Everyone on the trip sees it.</p>
-        <LandingPreview />
+      <LandingBoard />
+      <section className="landing-close">
+        <h2>Start the trip together.</h2>
+        <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
+          {isSigningInWithGoogle ? "Redirecting…" : "Sign in with Google"}
+        </button>
       </section>
     </PageShell>
   )

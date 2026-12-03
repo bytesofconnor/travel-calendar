@@ -169,8 +169,8 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     const height = width === 390 ? 844 : 900
     await page.setViewportSize({ width, height })
     await page.goto("/", { waitUntil: "domcontentloaded" })
-    const heading = page.getByRole("heading", { name: "Plan the trip together" })
-    const google = page.getByRole("button", { name: "Continue with Google" })
+    const heading = page.getByRole("heading", { name: "The trip, in one place." })
+    const google = page.getByRole("button", { name: "Sign in with Google" }).first()
     await expect(heading).toBeVisible()
     await expect(google).toBeVisible()
     const cta = await google.boundingBox()
@@ -210,27 +210,34 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     if (testInfo.project.name !== "webkit") {
       await expect.poll(async () => video.evaluate((node) => (node as HTMLVideoElement).currentSrc)).toContain(file)
     }
+    const film = page.getByRole("button", { name: /^(Pause|Play)$/ })
+    await expect(film).toBeVisible()
+    const filmBox = await film.boundingBox()
+    expect(filmBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+    if (testInfo.project.name !== "webkit") {
+      const pause = page.getByRole("button", { name: "Pause" })
+      await expect(pause).toBeVisible()
+      await pause.click()
+      await expect(page.getByRole("button", { name: "Play" })).toHaveAttribute("aria-pressed", "true")
+      expect(await video.evaluate((node) => (node as HTMLVideoElement).paused)).toBe(true)
+    }
 
-    const story = page.locator(".landing-story")
-    await story.scrollIntoViewIfNeeded()
-    await expect(story).toContainText("One calendar for everyone on the trip.")
-    await expect(story).toContainText("Flights, stays, and the days between stay in sync.")
-    await expect(story).toContainText("Add a plan. Everyone on the trip sees it.")
-    const preview = page.locator(".landing-preview")
-    await expect(preview).toBeVisible()
-    await expect(preview).toContainText("Lisbon with you")
-    await expect(preview).toContainText("TAP to Lisbon")
-    const placed = await preview.boundingBox()
-    const storyBox = await story.boundingBox()
-    expect(placed).not.toBeNull()
-    expect(storyBox).not.toBeNull()
-    expect(placed!.y).toBeGreaterThan(storyBox!.y)
+    const board = page.locator(".landing-board")
+    await board.scrollIntoViewIfNeeded()
+    await expect(board).toContainText("Vietnam '27")
+    await expect(board).toContainText("Alex is handling this")
+    await expect(board).toContainText("Hoi An house")
+    await expect(page.locator(".landing-dock .tile").first()).toBeVisible()
+    const dockShadow = await page.locator(".landing-dock .tile").first().evaluate((element) => getComputedStyle(element).boxShadow)
+    expect(dockShadow).not.toBe("none")
+    const laterShadow = await page.locator(".landing-rest .tile").first().evaluate((element) => getComputedStyle(element).boxShadow)
+    expect(laterShadow).toBe("none")
     expect(await overflow(page)).toBeLessThanOrEqual(1)
   }
 
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto("/", { waitUntil: "domcontentloaded" })
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   if (testInfo.project.name !== "firefox") {
     for (const theme of themes) {
       await applyTheme(page, theme.theme, theme.scheme)
@@ -242,8 +249,8 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.addStyleTag({ content: "html { font-size: 32px !important; }" })
-  await expect(page.getByRole("heading", { name: "Plan the trip together" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "The trip, in one place." })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 
   await page.setViewportSize({ width: 390, height: 844 })
@@ -251,9 +258,9 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   await page.evaluate(() => {
     document.documentElement.style.zoom = "4"
   })
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
-  await page.locator(".landing-story").scrollIntoViewIfNeeded()
-  await expect(page.locator(".landing-preview")).toContainText("Lisbon with you")
+  await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
+  await page.locator(".landing-board").scrollIntoViewIfNeeded()
+  await expect(page.locator(".landing-board")).toContainText("Vietnam '27")
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -288,9 +295,10 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/", { waitUntil: "domcontentloaded" })
-  const google = page.getByRole("button", { name: "Continue with Google" })
+  const google = page.getByRole("button", { name: "Sign in with Google" }).first()
   await expect(google).toBeVisible()
   await expect(page.locator(".landing-hero video")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0)
   const held = await page.locator(".landing-hero").evaluate((hero) => {
     const title = hero.querySelector(".landing-hero__title")
     const titleStyle = title ? getComputedStyle(title) : null
@@ -308,7 +316,7 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await google.focus()
   await expect(google).toBeFocused()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
-  await expect(page.locator(".landing-story")).toContainText("One calendar for everyone on the trip.")
+  await expect(page.locator(".landing-board")).toContainText("Vietnam '27")
 })
 
 test("the phone list keeps one rhythm and the first plan near the top", async ({ page }) => {
