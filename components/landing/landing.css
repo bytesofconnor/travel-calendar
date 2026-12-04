@@ -1,9 +1,10 @@
 .landing {
   --landing-ground: oklch(0.24 0.02 155);
   --landing-ground-ink: oklch(0.96 0.01 150);
-  --hill-far: color-mix(in oklab, oklch(0.82 0.04 145) 62%, var(--paper));
-  --hill-mid: color-mix(in oklab, oklch(0.7 0.045 150) 58%, var(--paper));
-  --hill-near: color-mix(in oklab, oklch(0.58 0.04 155) 50%, var(--paper));
+  --hill-far: color-mix(in oklab, oklch(0.74 0.07 140) 80%, var(--paper));
+  --hill-mid: color-mix(in oklab, oklch(0.6 0.08 145) 86%, var(--paper));
+  --hill-near: color-mix(in oklab, oklch(0.48 0.07 150) 90%, var(--paper));
+  --hill-front: color-mix(in oklab, oklch(0.38 0.06 155) 92%, var(--paper));
   background: var(--paper);
   color: var(--ink);
 }
@@ -52,7 +53,7 @@ html:not(.dark):not([data-theme]) .landing {
 
 .landing-hero__copy {
   width: min(46rem, calc(100% - 2 * var(--layout-gutter)));
-  margin: var(--space-8) auto 0;
+  margin: var(--space-5) auto 0;
   text-align: center;
 }
 
@@ -123,11 +124,11 @@ html:not(.dark):not([data-theme]) .landing {
   outline-offset: 3px;
 }
 
-.landing-hero__hills {
+svg.landing-hero__hills {
   display: block;
   width: 100%;
-  height: 168px;
-  margin-top: var(--space-8);
+  height: 280px;
+  margin-top: 0;
 }
 
 .landing-hills {
@@ -139,23 +140,37 @@ html:not(.dark):not([data-theme]) .landing {
 .landing-hills__far { fill: var(--hill-far); }
 .landing-hills__mid { fill: var(--hill-mid); }
 .landing-hills__near { fill: var(--hill-near); }
+.landing-hills__front { fill: var(--hill-front); }
+
+.landing-hills__posts {
+  fill: none;
+  stroke: color-mix(in oklab, var(--ink) 62%, var(--hill-front));
+  stroke-width: 1.5px;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+
+.landing-close__hills .landing-hills__posts {
+  display: none;
+}
 
 .landing-interlude__sun {
   position: absolute;
-  top: 34%;
-  right: 16%;
+  top: 28%;
+  right: 14%;
   z-index: 1;
-  width: 2rem;
-  height: 2rem;
-  border: 1.5px solid var(--together-solid);
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--together-solid);
   border-radius: 50%;
   pointer-events: none;
 }
 
 .landing-hills--on-dark {
-  --hill-far: color-mix(in oklab, oklch(0.46 0.04 150) 55%, var(--landing-ground));
-  --hill-mid: color-mix(in oklab, oklch(0.38 0.035 155) 70%, var(--landing-ground));
-  --hill-near: color-mix(in oklab, oklch(0.32 0.03 158) 82%, var(--landing-ground));
+  --hill-far: color-mix(in oklab, oklch(0.46 0.05 145) 70%, var(--landing-ground));
+  --hill-mid: color-mix(in oklab, oklch(0.38 0.05 150) 80%, var(--landing-ground));
+  --hill-near: color-mix(in oklab, oklch(0.32 0.04 155) 88%, var(--landing-ground));
+  --hill-front: color-mix(in oklab, oklch(0.26 0.03 158) 92%, var(--landing-ground));
 }
 
 .landing-auth {
@@ -285,36 +300,6 @@ html:not(.dark):not([data-theme]) .landing {
   flex: 1 1 auto;
 }
 
-.landing-book.tile {
-  display: grid;
-  grid-template-columns: 7.25rem minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
-  column-gap: var(--space-3);
-  align-items: start;
-}
-
-.landing-book .tile__media {
-  position: relative;
-  display: block;
-  grid-row: 1 / -1;
-  min-height: 6.5rem;
-  height: 100%;
-  align-self: stretch;
-}
-
-.landing-book .tile__copy {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
-}
-
-.landing-book .tile__footer {
-  grid-column: 2;
-  grid-row: 2;
-  align-self: start;
-  margin-top: 0;
-}
-
 .landing-switch {
   display: flex;
   gap: var(--space-2);
@@ -354,7 +339,10 @@ html:not(.dark):not([data-theme]) .landing {
   align-items: center;
   grid-template-columns: 4.25rem minmax(0, 1fr) auto;
   gap: var(--space-2);
-  padding-left: var(--space-3);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--tile);
 }
 
 .landing-rows li::before {
@@ -362,7 +350,7 @@ html:not(.dark):not([data-theme]) .landing {
   position: absolute;
   top: 8px;
   bottom: 8px;
-  left: 0;
+  left: 6px;
   width: var(--rail-width);
   border-radius: var(--radius-rail);
   background: var(--ink);
@@ -386,17 +374,47 @@ html:not(.dark):not([data-theme]) .landing {
   background: var(--together-solid);
 }
 
-.landing-portrait {
-  position: absolute;
-  top: var(--tile-pad);
-  right: var(--tile-pad);
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.4rem;
+.landing-faces {
+  display: flex;
+  margin-bottom: var(--space-2);
 }
 
-.landing-stack > .tile:first-child .tile__copy {
-  padding-right: 3.25rem;
+.landing-faces svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -0.45rem;
+  border: 2px solid var(--tile);
+  border-radius: 50%;
+}
+
+.landing-faces svg:first-child {
+  margin-left: 0;
+}
+
+.landing-book.tile {
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-book .tile__copy {
+  order: 1;
+}
+
+.landing-book .tile__media {
+  position: relative;
+  display: block;
+  order: 2;
+  width: 100%;
+  height: 9.5rem;
+  min-height: 9.5rem;
+  flex: 1 1 auto;
+  border-radius: var(--radius-inner);
+  background: transparent;
+}
+
+.landing-book .tile__footer {
+  order: 3;
+  margin-top: var(--space-2);
 }
 
 .landing-photo {
@@ -405,22 +423,29 @@ html:not(.dark):not([data-theme]) .landing {
   display: block;
   overflow: hidden;
   border-radius: var(--radius-inner);
-  background: color-mix(in oklab, oklch(0.9 0.03 145) 40%, var(--paper));
+  background: color-mix(in oklab, var(--hill-far) 70%, var(--paper));
 }
 
 .landing-photo .landing-hills {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 72%;
+  inset: 0;
+  height: 100%;
 }
 
-.landing .tile__footer .landing-open {
-  min-height: var(--control-min);
+.landing .tile__footer .landing-open-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.8125rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   padding: 0 var(--space-3);
-  border: none;
-  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+  background: var(--tile);
+  color: var(--ink);
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -441,30 +466,43 @@ html:not(.dark):not([data-theme]) .landing {
   background: color-mix(in oklab, var(--ink) 18%, var(--paper));
 }
 
-.landing-night > .tile[data-variant="hills"] {
+.landing .landing-interlude.tile {
+  position: relative;
   align-self: stretch;
   width: 100%;
   min-height: 240px;
+  height: auto;
+  overflow: hidden;
+  background: var(--tile);
+  color: var(--ink);
 }
 
-.landing .tile[data-variant="hills"] {
-  min-height: 240px;
-  background: var(--landing-ground);
-  color: var(--landing-ground-ink);
-}
-
-.landing .tile[data-variant="hills"] .tile__media,
-.landing .tile[data-variant="hills"] .tile__copy {
+.landing-interlude .tile__media {
+  position: static;
+  min-height: 0;
+  flex: none;
   background: transparent;
-  color: var(--landing-ground-ink);
 }
 
-.landing .tile[data-variant="hills"] .tile__title {
+.landing-interlude .tile__copy {
+  position: relative;
+  z-index: 1;
+}
+
+.landing-interlude .landing-hills {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 46%;
+}
+
+.landing-interlude .tile__title {
   font-family: var(--type-ui);
   font-size: clamp(1.75rem, 3vw, 2.5rem);
   font-weight: 500;
   letter-spacing: -0.04em;
-  color: var(--landing-ground-ink);
+  color: var(--ink);
 }
 
 .landing-month__week,
@@ -491,11 +529,30 @@ html:not(.dark):not([data-theme]) .landing {
   font-variant-numeric: tabular-nums;
 }
 
-.landing-month__grid span.is-mark {
+.landing-month__grid span.is-range {
   border-radius: 4px;
-  background: color-mix(in oklab, var(--ink) 14%, var(--paper));
+  background: color-mix(in oklab, var(--ink) 10%, var(--paper));
   color: var(--ink);
-  font-weight: 600;
+}
+
+.landing-month__grid span.is-claim {
+  position: relative;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--ink) 82%, var(--paper));
+  color: var(--paper);
+  font-weight: 650;
+}
+
+.landing-month__grid span.is-claim::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--together-solid);
+  transform: translateX(-50%);
 }
 
 .landing-night {
@@ -599,36 +656,15 @@ html:not(.dark):not([data-theme]) .landing {
     grid-column: 1 / -1;
   }
 
+  svg.landing-hero__hills {
+    height: 220px;
+  }
+
   .landing-dock {
-    margin-top: -4.5rem;
+    margin-top: -3.25rem;
   }
 
   .landing-ground {
-    padding-top: 3.5rem;
-  }
-
-  .landing-book.tile,
-  .landing-book .tile__media,
-  .landing-book .tile__copy,
-  .landing-book .tile__footer {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .landing-book.tile {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .landing-book.tile {
-    grid-template-rows: auto;
-  }
-
-  .landing-book .tile__media {
-    position: relative;
-    height: 8rem;
-  }
-
-  .landing-photo {
-    position: absolute;
+    padding-top: 2.25rem;
   }
 }

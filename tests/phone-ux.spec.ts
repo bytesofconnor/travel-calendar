@@ -227,32 +227,89 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(straddle).toBeGreaterThan(8)
     const stay = page.getByRole("article", { name: "Hoi An house" })
     await expect(stay).toHaveAttribute("data-rail", "stay")
-    const open = stay.getByRole("link", { name: "Open" })
+    const open = stay.getByRole("link", { name: /Open/ })
     await expect(open).toHaveAttribute("href", "https://www.airbnb.com")
+    await expect(open).toContainText("airbnb.com")
     const openBox = await open.boundingBox()
     expect(openBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-    await expect(page.locator(".landing-portrait")).toBeVisible()
+    await expect(page.locator(".landing-faces")).toHaveCount(2)
+    const photo = await stay.locator(".landing-photo").boundingBox()
+    expect(photo).not.toBeNull()
+    expect(photo!.width).toBeGreaterThan(photo!.height)
+    const stayBox = await stay.boundingBox()
+    expect(Math.abs((photo?.width ?? 0) - ((stayBox?.width ?? 0) - 24))).toBeLessThan(48)
     await expect(stay.locator(".landing-hills")).toHaveCount(1)
+    const hills = await page.evaluate(() => {
+      const button = document.querySelector(".landing-hero .landing-primary")
+      const hill = document.querySelector(".landing-hero__hills")
+      const tile = document.querySelector(".landing-dock .tile")
+      if (!(button instanceof Element) || !(hill instanceof Element) || !(tile instanceof Element)) return null
+      const buttonBox = button.getBoundingClientRect()
+      const hillBox = hill.getBoundingClientRect()
+      const tileBox = tile.getBoundingClientRect()
+      return {
+        height: hillBox.height,
+        underButton: hillBox.top - buttonBox.bottom,
+        aboveTile: tileBox.top - hillBox.top,
+      }
+    })
+    expect(hills?.height ?? 0).toBeGreaterThan(140)
+    expect(hills?.underButton ?? 99).toBeLessThan(40)
+    expect(hills?.aboveTile ?? 0).toBeGreaterThan(80)
+    const chip = await page.locator(".landing-rows li").first().evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { width: Number.parseFloat(style.borderTopWidth), style: style.borderTopStyle }
+    })
+    expect(chip.style).toBe("solid")
+    expect(chip.width).toBeGreaterThan(0)
     const paperColor = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
     expect(paperColor).toBe("rgb(245, 244, 239)")
-    const mark = await page.locator(".landing-month__grid .is-mark").first().evaluate((element) => {
-      const [red, green, blue] = getComputedStyle(element).backgroundColor.match(/\d+/g)?.map(Number) ?? []
-      return (red ?? 0) + (green ?? 0) + (blue ?? 0)
+    const tone = await page.locator(".landing-rest .landing-month__grid").evaluate((grid) => {
+      function channels(color: string) {
+        const rgb = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+        if (rgb) return Number(rgb[1]) + Number(rgb[2]) + Number(rgb[3])
+        const oklab = color.match(/oklab\(([0-9.]+)/)
+        if (oklab) return Number(oklab[1]) * 765
+        const lab = color.match(/lab\(([0-9.]+)/)
+        return lab ? Number(lab[1]) * 7.65 : 0
+      }
+      const range = grid.querySelector(".is-range")
+      const claim = grid.querySelector(".is-claim")
+      return {
+        range: range ? channels(getComputedStyle(range).backgroundColor) : 0,
+        claim: claim ? channels(getComputedStyle(claim).backgroundColor) : 999,
+        dot: claim ? Number.parseFloat(getComputedStyle(claim, "::after").width) : 0,
+      }
     })
-    expect(mark).toBeGreaterThan(500)
+    expect(tone.range).toBeGreaterThan(500)
+    expect(tone.claim).toBeLessThan(400)
+    expect(tone.dot).toBeGreaterThan(0)
     const sunPlace = await page.evaluate(() => {
-      const tile = document.querySelector('.tile[data-variant="hills"]')
+      const tile = document.querySelector(".landing-interlude")
       const sun = document.querySelector(".landing-interlude__sun")
       if (!(tile instanceof HTMLElement) || !(sun instanceof HTMLElement)) return null
       const tileBox = tile.getBoundingClientRect()
       const sunBox = sun.getBoundingClientRect()
+      const background = getComputedStyle(tile).backgroundColor
+      const rgb = background.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+      const oklab = background.match(/oklab\(([0-9.]+)/)
+      const lab = background.match(/lab\(([0-9.]+)/)
+      const tone = rgb
+        ? Number(rgb[1]) + Number(rgb[2]) + Number(rgb[3])
+        : oklab
+          ? Number(oklab[1]) * 765
+          : lab
+            ? Number(lab[1]) * 7.65
+            : 0
       return {
         inside: sunBox.top >= tileBox.top - 1 && sunBox.bottom <= tileBox.bottom + 1 && sunBox.right <= tileBox.right + 1,
         fromTop: (sunBox.top - tileBox.top) / tileBox.height,
+        light: tone > 500,
       }
     })
     expect(sunPlace?.inside).toBe(true)
-    expect(sunPlace?.fromTop ?? 0).toBeGreaterThan(0.2)
+    expect(sunPlace?.light).toBe(true)
+    expect(sunPlace?.fromTop ?? 0).toBeGreaterThan(0.15)
     expect(sunPlace?.fromTop ?? 1).toBeLessThan(0.55)
     if (width !== 390) {
       const column = await page.evaluate(() => {
