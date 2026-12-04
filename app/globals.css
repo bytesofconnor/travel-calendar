@@ -34,9 +34,9 @@
   --landing-accent: 210 196 168;
   --landing-ai: 142 169 255;
   --landing-panel: 24 23 28;
-  --font-display: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
-  --font-serif: var(--font-instrument-serif, "Libre Baskerville", Georgia, serif);
-  --font-landing-ui: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
+  --font-display: var(--font-dm-sans, "Inter", "Segoe UI", sans-serif);
+  --font-serif: var(--font-instrument-serif, Fraunces, Georgia, serif);
+  --font-landing-ui: var(--font-dm-sans, "Inter", "Segoe UI", sans-serif);
   color-scheme: light dark;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -103,9 +103,9 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
-  --font-display: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
-  --font-serif: var(--font-instrument-serif, "Libre Baskerville", Georgia, serif);
+  --font-sans: var(--font-dm-sans, "Inter", "Segoe UI", sans-serif);
+  --font-display: var(--font-dm-sans, "Inter", "Segoe UI", sans-serif);
+  --font-serif: var(--font-instrument-serif, Fraunces, Georgia, serif);
   --font-mono: "SFMono-Regular", "SF Mono", "Menlo", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
