@@ -329,16 +329,18 @@
     --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
   }
 
-  /* Month ends its scrollport above the add button. The month grid is a
-     flex child with min-height 0; its own padding clears the day detail.
-     List overrides the margin and scrolls under the glass. */
+  /* Month and List end their scrollport above the add button. The month
+     grid is a flex child with min-height 0; its own padding clears the
+     day detail. */
   .page-frame__column--add .story-scroll {
     margin-bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
-    margin-bottom: 0;
-    scroll-padding-bottom: var(--list-edge-clear);
+    /* The scrollport ends a gap above the 56px add button, so a card
+       never sits under it. */
+    margin-bottom: calc(56px + 12px + 1rem + min(var(--safe-bottom), 5rem));
+    scroll-padding-bottom: 12px;
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll :focus-visible {
@@ -390,7 +392,7 @@
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
-    padding-bottom: calc(72px + 56px + 1.5rem + min(var(--safe-bottom), 5rem));
+    padding-bottom: 12px;
   }
 
   .page-frame__column--add .month-view {
@@ -1108,6 +1110,18 @@
       position: sticky;
       top: var(--safe-top);
       z-index: 30;
+    }
+  }
+
+  /* The phone toolbar is three rows. Leaving it in normal flow keeps a
+     scrolled card from sliding under Mine, Everyone, and the faces. */
+  @media (max-width: 767px) {
+    .story-chrome-sticky {
+      position: static;
+      top: auto;
+      z-index: auto;
+      background: var(--background);
+      border-bottom: 1px solid var(--border);
     }
   }
 

@@ -15,7 +15,7 @@ import { readTravelMode } from "@/lib/travel-mode"
 import { firstName } from "@/lib/travelers"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 import { Tile, type TileRail } from "@/components/tile/tile"
-import { describePlanWhen, type WhenPart, type WhenPlan } from "@/lib/plan-when"
+import { describePlanWhen, formatClock, type WhenPart, type WhenPlan } from "@/lib/plan-when"
 import { stayNights } from "@/lib/trip-kind"
 
 import "./trip-home.css"
@@ -71,24 +71,40 @@ function UpcomingMark({ item }: { item: UpcomingItem }) {
   )
 }
 
-function factParts(item: UpcomingItem, plan: TripHomePlan | undefined, plans: readonly TripHomePlan[]): WhenPart[] {
-  if (!plan) {
-    const route = item.locationTo?.trim() ? `${item.location} → ${item.locationTo.trim()}` : item.location.trim()
-    return route ? [{ text: route }] : []
+function ownerStatus(author: string, confirm: string): string {
+  const name = firstName(author)
+  let rest = confirm.trim()
+  if (name && rest.toLowerCase().startsWith(name.toLowerCase())) {
+    rest = rest.slice(name.length).replace(/^[\s,·]+/, "").trim()
   }
-  const described = describePlanWhen(plan, plan.startDate, plans).parts.filter((part) => part.text !== "All day")
-  const parts = [...described]
-  const destination = plan.locationTo?.trim() ?? ""
-  const origin = plan.location.trim()
-  const route = origin && destination ? `${origin} → ${destination}` : origin || destination
-  if (route && !parts.some((part) => part.text === route)) parts.push({ text: route })
-  if (item.kind === "stay") {
+  rest = rest.replace(/^proposed\b[\s·]*/i, "").trim()
+  if (!name) return rest
+  if (!rest) return name
+  return `${name} · ${rest}`
+}
+
+function emphasisPart(parts: readonly WhenPart[]): WhenPart | null {
+  return parts.find((part) => part.text === "Sleep here tonight") ?? parts.find((part) => part.text === "Wake up here") ?? null
+}
+
+function cardLine(item: UpcomingItem, plan: TripHomePlan | undefined): string {
+  const origin = (plan?.location ?? item.location).trim()
+  const destination = (plan?.locationTo ?? item.locationTo ?? "").trim()
+  const route = origin && destination ? `${origin} → ${destination}` : ""
+  const end = plan ? formatClock(plan.endTime) : null
+  const start = plan ? formatClock(plan.startTime) : null
+  if (route) {
+    const when = end ? `arrive ${end}` : start
+    return when ? `${route} · ${when}` : route
+  }
+  if (plan && item.kind === "stay") {
     const nights = stayNights(plan.startDate, plan.endDate)
-    const label = `${nights} night${nights === 1 ? "" : "s"}`
-    const counted = parts.some((part) => /^\d+ nights?$/i.test(part.text) || /^Night \d+ of \d+$/i.test(part.text))
-    if (!counted) parts.push({ text: label })
+    const nightsLabel = `${nights} night${nights === 1 ? "" : "s"}`
+    return origin ? `${origin} · ${nightsLabel}` : nightsLabel
   }
-  return parts
+  const when = end ? `arrive ${end}` : start
+  if (origin && when) return `${origin} · ${when}`
+  return origin || when || ""
 }
 
 export function noteOthers<T extends { id: string }>(
@@ -154,9 +170,11 @@ export function TripHome({
           <div className="bento">
             {[next, ...rest].map((item) => {
               const plan = plans.find((entry) => entry.id === item.id)
-              const parts = factParts(item, plan, plans)
+              const described = plan ? describePlanWhen(plan, plan.startDate, plans).parts : []
+              const emphasis = emphasisPart(described)
+              const line = cardLine(item, plan)
               const author = plan?.authorName?.trim() ?? ""
-              const confirm = plan?.confirmLine?.trim() ?? ""
+              const status = ownerStatus(author, plan?.confirmLine?.trim() ?? "")
               const going = goingLine(plan?.attendeeIds, members)
               const roster: AttendeeMember[] = members
               return (
@@ -168,26 +186,20 @@ export function TripHome({
                   forOthers={Boolean(item.faces?.length)}
                   rail={railFor(item.kind)}
                   label={item.title}
-                  kicker={<UpcomingMark item={item} />}
+                  kicker={
+                    <span className="trip-home__head">
+                      <UpcomingMark item={item} />
+                      <span className="trip-home__chip">{item.countdown}</span>
+                    </span>
+                  }
                   title={item.title}
                   body={
                     <>
-                      <span className="trip-home__facts">
-                        {parts.length > 0 ? (
-                          <span className="trip-home__bits">
-                            {parts.map((part) => (
-                              <FactTag key={`${part.icon ?? "text"}-${part.text}`} part={part} />
-                            ))}
-                          </span>
-                        ) : (
-                          <span className="trip-home__bits" />
-                        )}
-                        <span className="trip-home__chip">{item.countdown}</span>
-                      </span>
-                      {author || confirm || roster.length > 0 || item.faces?.length ? (
+                      {emphasis ? <FactTag part={emphasis} /> : null}
+                      {line ? <span className="trip-home__line">{line}</span> : null}
+                      {status || roster.length > 0 || item.faces?.length ? (
                         <span className="trip-home__people">
-                          {author ? <span className="trip-home__owner">{firstName(author)}</span> : null}
-                          {confirm ? <span className="trip-home__confirm">{confirm}</span> : null}
+                          {status ? <span className="trip-home__owner">{status}</span> : <span />}
                           {roster.length > 0 ? (
                             <AttendeeStack attendeeIds={plan?.attendeeIds} members={roster} />
                           ) : null}
