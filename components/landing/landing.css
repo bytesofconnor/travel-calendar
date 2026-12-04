@@ -1,12 +1,30 @@
 .landing {
   --landing-ground: oklch(0.24 0.02 155);
   --landing-ground-ink: oklch(0.96 0.01 150);
-  --hill-far: color-mix(in oklab, oklch(0.74 0.07 140) 80%, var(--paper));
-  --hill-mid: color-mix(in oklab, oklch(0.6 0.08 145) 86%, var(--paper));
-  --hill-near: color-mix(in oklab, oklch(0.48 0.07 150) 90%, var(--paper));
-  --hill-front: color-mix(in oklab, oklch(0.38 0.06 155) 92%, var(--paper));
+  --sky-top: oklch(0.905 0.025 232);
+  --sky-haze: oklch(0.89 0.03 78);
+  --sky-field: var(--sky-top);
+  --hill-far: oklch(0.84 0.02 215);
+  --hill-ridge: oklch(0.78 0.028 185);
+  --hill-mid: oklch(0.7 0.035 165);
+  --hill-near: oklch(0.62 0.04 155);
+  --hill-front: oklch(0.54 0.04 148);
+  --land: oklch(0.46 0.038 150);
+  --land-ink: oklch(0.97 0.008 95);
   background: var(--paper);
   color: var(--ink);
+}
+
+html.dark .landing {
+  --sky-top: oklch(0.27 0.03 245);
+  --sky-haze: oklch(0.34 0.028 75);
+  --sky-field: var(--sky-haze);
+  --hill-far: oklch(0.4 0.025 225);
+  --hill-ridge: oklch(0.37 0.03 190);
+  --hill-mid: oklch(0.34 0.032 165);
+  --hill-near: oklch(0.3 0.03 155);
+  --hill-front: oklch(0.26 0.028 148);
+  --land: oklch(0.22 0.025 150);
 }
 
 html:not(.dark):not([data-theme]) .landing {
@@ -17,7 +35,8 @@ html:not(.dark):not([data-theme]) .landing {
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  background-color: var(--sky-field);
+  background-image: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-haze) 100%);
   color: var(--ink);
 }
 
@@ -72,16 +91,6 @@ html:not(.dark):not([data-theme]) .landing {
   line-height: 1.15;
 }
 
-.landing-sun {
-  position: absolute;
-  top: 0.1em;
-  right: -2.75rem;
-  width: 2rem;
-  height: 2rem;
-  border: 1.5px solid var(--together-solid);
-  border-radius: 50%;
-}
-
 .landing-hero__sub {
   margin: var(--space-3) auto 0;
   max-width: 28rem;
@@ -111,7 +120,8 @@ html:not(.dark):not([data-theme]) .landing {
 
 .landing-bar__sign:focus-visible,
 .landing-auth button:focus-visible,
-.landing-switch button:focus-visible {
+.landing-switch button:focus-visible,
+.landing-footer a:focus-visible {
   outline: 2px solid var(--focus-color);
   outline-offset: 2px;
   box-shadow:
@@ -138,40 +148,10 @@ svg.landing-hero__hills {
 }
 
 .landing-hills__far { fill: var(--hill-far); }
+.landing-hills__ridge { fill: var(--hill-ridge); }
 .landing-hills__mid { fill: var(--hill-mid); }
 .landing-hills__near { fill: var(--hill-near); }
 .landing-hills__front { fill: var(--hill-front); }
-
-.landing-hills__posts {
-  fill: none;
-  stroke: color-mix(in oklab, var(--ink) 62%, var(--hill-front));
-  stroke-width: 1.5px;
-  stroke-linecap: square;
-  vector-effect: non-scaling-stroke;
-}
-
-.landing-close__hills .landing-hills__posts {
-  display: none;
-}
-
-.landing-interlude__sun {
-  position: absolute;
-  top: 28%;
-  right: 14%;
-  z-index: 1;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 2px solid var(--together-solid);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.landing-hills--on-dark {
-  --hill-far: color-mix(in oklab, oklch(0.46 0.05 145) 70%, var(--landing-ground));
-  --hill-mid: color-mix(in oklab, oklch(0.38 0.05 150) 80%, var(--landing-ground));
-  --hill-near: color-mix(in oklab, oklch(0.32 0.04 155) 88%, var(--landing-ground));
-  --hill-front: color-mix(in oklab, oklch(0.26 0.03 158) 92%, var(--landing-ground));
-}
 
 .landing-auth {
   margin-top: var(--space-3);
@@ -321,6 +301,9 @@ svg.landing-hero__hills {
 .landing-switch button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.22),
+    0 1px 2px oklch(0.2 0.02 250 / 0.22);
 }
 
 .landing-rows {
@@ -385,6 +368,9 @@ svg.landing-hero__hills {
   margin-left: -0.45rem;
   border: 2px solid var(--tile);
   border-radius: 50%;
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.5),
+    0 1px 2px oklch(0.2 0.02 250 / 0.2);
 }
 
 .landing-faces svg:first-child {
@@ -423,7 +409,8 @@ svg.landing-hero__hills {
   display: block;
   overflow: hidden;
   border-radius: var(--radius-inner);
-  background: color-mix(in oklab, var(--hill-far) 70%, var(--paper));
+  background-color: var(--sky-haze);
+  background-image: linear-gradient(180deg, var(--sky-top), var(--sky-haze) 72%);
 }
 
 .landing-photo .landing-hills {
@@ -466,42 +453,9 @@ svg.landing-hero__hills {
   background: color-mix(in oklab, var(--ink) 18%, var(--paper));
 }
 
-.landing .landing-interlude.tile {
-  position: relative;
-  align-self: stretch;
-  width: 100%;
-  min-height: 240px;
-  height: auto;
-  overflow: hidden;
-  background: var(--tile);
-  color: var(--ink);
-}
-
-.landing-interlude .tile__media {
-  position: static;
-  min-height: 0;
-  flex: none;
-  background: transparent;
-}
-
-.landing-interlude .tile__copy {
-  position: relative;
-  z-index: 1;
-}
-
-.landing-interlude .landing-hills {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 46%;
-}
-
-.landing-interlude .tile__title {
-  font-family: var(--type-ui);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
+.landing-finale {
+  background-color: var(--sky-field);
+  background-image: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-haze) 62%);
   color: var(--ink);
 }
 
@@ -555,35 +509,27 @@ svg.landing-hero__hills {
   transform: translateX(-50%);
 }
 
-.landing-night {
-  display: flex;
-  flex-direction: column;
-  gap: var(--grid-gutter);
-  margin-top: var(--grid-gutter);
-  padding: var(--space-8) max(var(--layout-gutter), var(--safe-right)) calc(var(--space-8) + var(--safe-bottom))
-    max(var(--layout-gutter), var(--safe-left));
-  background: var(--landing-ground);
-  color: var(--landing-ground-ink);
-}
-
 .landing-close {
   position: relative;
   display: flex;
-  min-height: 280px;
+  min-height: 22rem;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: var(--space-3);
   overflow: hidden;
-  padding: 9rem var(--space-5) var(--space-8);
-  border-radius: var(--radius-tile);
+  margin-top: var(--grid-gutter);
+  padding: var(--space-8) var(--space-5) 12rem;
   text-align: center;
 }
 
 .landing-close__hills {
   position: absolute;
-  inset: 0;
-  height: 100%;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 52%;
+  pointer-events: none;
 }
 
 .landing-close h2,
@@ -603,6 +549,32 @@ svg.landing-hero__hills {
 
 .landing-close .landing-primary {
   margin-top: var(--space-2);
+}
+
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: var(--space-2) max(var(--layout-gutter), var(--safe-right)) calc(var(--space-4) + var(--safe-bottom))
+    max(var(--layout-gutter), var(--safe-left));
+  background: var(--land);
+  color: var(--land-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.011em;
+}
+
+.landing-footer a {
+  display: inline-flex;
+  min-height: max(var(--control-min), 2.75rem);
+  align-items: center;
+  color: var(--land-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
 @keyframes landing-settle {
@@ -642,14 +614,8 @@ svg.landing-hero__hills {
     width: calc(100% - 2 * var(--layout-gutter));
   }
 
-  .landing-sun {
-    right: 0;
-    top: -0.2rem;
-  }
-
   .landing-hero__headline {
     display: block;
-    padding-right: 2.5rem;
   }
 
   .landing-stack {

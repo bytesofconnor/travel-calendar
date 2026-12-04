@@ -74,7 +74,6 @@ export function LoginScreen({
             <h1 className="landing-hero__title">
               <span className="landing-hero__line">The trip,</span> <span className="landing-hero__line">in one place.</span>
             </h1>
-            <span className="landing-sun" aria-hidden="true" />
           </div>
           <p className="landing-hero__sub">Flights, stays and plans — and who is handling them.</p>
           <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
