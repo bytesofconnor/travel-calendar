@@ -2,10 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { PageInset, PageShell } from "@/components/page-shell"
+import { brand } from "@/lib/brand"
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "Privacy policy for Travel Calendar.",
+  description: `Privacy policy for ${brand.name}.`,
 }
 
 export default function PrivacyPage() {
@@ -14,7 +15,7 @@ export default function PrivacyPage() {
       <PageInset width="read">
         <div className="legal-card">
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
-            Travel Calendar
+            {brand.name}
           </p>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground">
             Privacy Policy
@@ -27,7 +28,7 @@ export default function PrivacyPage() {
             <section>
               <h2 className="text-lg font-semibold text-foreground">What we collect</h2>
               <p className="mt-2">
-                Travel Calendar collects the information needed to run the app, such as your
+                {brand.name} collects the information needed to run the app, such as your
                 account details, trip plans, notes, invite codes, and packing lists you choose to
                 create or share.
               </p>
@@ -85,7 +86,7 @@ export default function PrivacyPage() {
 
           <div className="mt-10">
             <Link className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4" href="/">
-              Return to Travel Calendar
+              Return to {brand.name}
             </Link>
           </div>
         </div>

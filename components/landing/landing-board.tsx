@@ -49,10 +49,10 @@ const plans: TripItem[] = [
   }),
   item({
     id: "stay",
-    title: "Jane Street",
+    title: "The Ludlow",
     startDate: "2027-06-11",
     endDate: "2027-06-16",
-    location: "Greenwich Village",
+    location: "Lower East Side",
     planType: "stay",
     authorName: "Luis Ortega",
     attendeeIds: everyone,
@@ -196,7 +196,7 @@ function MonthCrop() {
       </div>
       <div className="shot-month__track">
         <span className="shot-month__flight">JFK</span>
-        <span className="shot-month__stay">Jane Street</span>
+        <span className="shot-month__stay">The Ludlow</span>
         <span className="shot-month__flight">LGA</span>
       </div>
     </div>
@@ -234,10 +234,10 @@ export function LandingBoard({
             </button>
           </div>
           <div className="landing-pair">
-            <TripWindow name="Mia" initials="M" hue="2" side="mia" />
-            <TripWindow name="Alex" initials="A" hue="0" side="alex" />
+            <TripWindow name="Maya" initials="M" hue="2" side="mia" />
+            <TripWindow name="Luis" initials="L" hue="0" side="alex" />
           </div>
-          <p className="landing-crew">Alex, Mia, Sam, and Jordan</p>
+          <p className="landing-crew">Maya, Luis, Priya, and Jonah</p>
         </Scene>
         <div className="landing-caption">
           <h2 className="landing-caption__lead">Everyone sees the same trip.</h2>
@@ -248,7 +248,7 @@ export function LandingBoard({
         </Scene>
         <div className="landing-caption">
           <h2 className="landing-caption__lead">Every night, sorted.</h2>
-          <p>Jane Street covers Friday through Tuesday.</p>
+          <p>The Ludlow covers Friday through Tuesday.</p>
         </div>
       </section>
 

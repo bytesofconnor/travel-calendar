@@ -73,7 +73,7 @@ export default function OGImage() {
             fontFamily: 'system-ui, sans-serif',
           }}
         >
-          www.travelcalendar.space
+          jauntcal.app
         </div>
       </div>
     ),

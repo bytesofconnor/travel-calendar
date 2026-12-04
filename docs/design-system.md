@@ -1,4 +1,4 @@
-# Travel Calendar design system
+# Jaunt Cal design system
 
 The bento tokens and the Tile plan are in [`DESIGN-SYSTEM.md`](../DESIGN-SYSTEM.md). This file still describes the trip workspace on main.
 

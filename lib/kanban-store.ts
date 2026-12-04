@@ -726,7 +726,7 @@ export function generateICS(items: TripItem[]): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Travel Calendar//EN",
+    "PRODID:-//Jaunt Cal//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ]
