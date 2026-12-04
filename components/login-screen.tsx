@@ -1,25 +1,15 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { ChevronDown, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { brand } from "@/lib/brand"
 import { Input } from "@/components/ui/input"
 import { LandingBoard } from "@/components/landing/landing-board"
+import { LandingHills } from "@/components/landing/landing-hills"
 import { PageShell } from "@/components/page-shell"
 
 import "@/components/landing/landing.css"
-
-function GoogleIcon() {
-  return (
-    <svg className="h-[1.05em] w-[1.05em] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-1.9 3v2.5h3.1c1.8-1.7 3.1-4.2 3.1-7.3Z" />
-      <path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.5l-3.1-2.5c-.9.6-2 .9-3.5.9-2.6 0-4.8-1.8-5.6-4.1H3.2v2.6A10 10 0 0 0 12 22Z" />
-      <path fill="#FBBC05" d="M6.4 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8V7.6H3.2A10 10 0 0 0 2 12c0 1.6.4 3 1.2 4.4l3.2-2.6Z" />
-      <path fill="#EA4335" d="M12 6.1c1.5 0 2.8.5 3.8 1.5l2.8-2.8C16.9 3.2 14.7 2 12 2A10 10 0 0 0 3.2 7.6l3.2 2.6C7.2 7.8 9.4 6.1 12 6.1Z" />
-    </svg>
-  )
-}
 
 interface LoginScreenProps {
   email: string
@@ -66,95 +56,27 @@ export function LoginScreen({
   onStartDevBypass,
   emailAuthEnabled = true,
 }: LoginScreenProps) {
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const wantsPlay = useRef(true)
   const [showInviteCode, setShowInviteCode] = useState(Boolean(joinInput))
   const [emailOpened, setEmailOpened] = useState(false)
   const showEmailAuth = emailOpened || (Boolean(joinInput) && emailAuthEnabled) || (hasPendingCode && emailAuthEnabled)
-  const [allowMotion, setAllowMotion] = useState(false)
-  const [paused, setPaused] = useState(true)
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const sync = () => setAllowMotion(!media.matches)
-    sync()
-    media.addEventListener("change", sync)
-    return () => media.removeEventListener("change", sync)
-  }, [])
-
-  useEffect(() => {
-    const node = videoRef.current
-    if (!node || !allowMotion) return
-    node.muted = true
-    node.defaultMuted = true
-    const start = () => {
-      void node.play().then(() => {
-        if (!wantsPlay.current) {
-          node.pause()
-          setPaused(true)
-          return
-        }
-        setPaused(false)
-      }).catch(() => setPaused(true))
-    }
-    if (node.readyState >= 2) start()
-    else node.addEventListener("canplay", start, { once: true })
-    return () => node.removeEventListener("canplay", start)
-  }, [allowMotion])
-
-  function toggleFilm() {
-    const node = videoRef.current
-    if (!node) return
-    if (node.paused) {
-      wantsPlay.current = true
-      void node.play().then(() => {
-        if (wantsPlay.current) setPaused(false)
-      }).catch(() => setPaused(true))
-      return
-    }
-    wantsPlay.current = false
-    node.pause()
-    setPaused(true)
-  }
 
   return (
     <PageShell className="landing">
       <section className="landing-hero">
-        {allowMotion ? (
-          <video
-            ref={videoRef}
-            className="landing-hero__video"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            poster="/landing/landing-hero-poster.jpg"
-            width={1920}
-            height={1056}
-            aria-hidden="true"
-          >
-            <source media="(max-width: 767px)" src="/landing/landing-hero-540.mp4" type="video/mp4" />
-            <source media="(min-width: 768px)" src="/landing/landing-hero-1080.mp4" type="video/mp4" />
-          </video>
-        ) : null}
-        <div className="landing-hero__fade" aria-hidden="true" />
         <header className="landing-bar">
           <p className="landing-bar__brand">{brand.name}</p>
-          <div className="landing-bar__actions">
-            {allowMotion ? (
-              <button type="button" className="landing-pause" aria-pressed={paused} onClick={toggleFilm}>
-                {paused ? "Play" : "Pause"}
-              </button>
-            ) : null}
-            <button type="button" className="landing-bar__sign" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
-              Sign in
-            </button>
-          </div>
+          <button type="button" className="landing-bar__sign" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
+            Sign in
+          </button>
         </header>
         <div className="landing-hero__copy">
-          <h1 className="landing-hero__title">The trip, in one place.</h1>
-          <p className="landing-hero__sub">Flights, stays, and plans. And who is handling them.</p>
+          <div className="landing-hero__headline">
+            <h1 className="landing-hero__title">
+              <span className="landing-hero__line">The trip,</span> <span className="landing-hero__line">in one place.</span>
+            </h1>
+            <span className="landing-sun" aria-hidden="true" />
+          </div>
+          <p className="landing-hero__sub">Flights, stays and plans — and who is handling them.</p>
           <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
             {isSigningInWithGoogle ? (
               <>
@@ -162,10 +84,7 @@ export function LoginScreen({
                 Redirecting…
               </>
             ) : (
-              <>
-                <GoogleIcon />
-                Sign in with Google
-              </>
+              "Sign in with Google"
             )}
           </button>
           <div className="landing-auth">
@@ -269,16 +188,9 @@ export function LoginScreen({
             ) : null}
           </div>
         </div>
+        <LandingHills className="landing-hero__hills" />
       </section>
-      <LandingBoard />
-      <section className="landing-close">
-        <p className="landing-close__brand">{brand.name}</p>
-        <h2>Start the trip together.</h2>
-        <p>One calendar for the people on the trip.</p>
-        <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
-          {isSigningInWithGoogle ? "Redirecting…" : "Sign in with Google"}
-        </button>
-      </section>
+      <LandingBoard onSignIn={onContinueWithGoogle} signingIn={isSigningInWithGoogle} />
     </PageShell>
   )
 }

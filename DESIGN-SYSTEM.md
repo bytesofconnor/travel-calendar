@@ -26,7 +26,7 @@ Color has two files.
 
 Components sit in three layers. `components/ui/` is shadcn. `components/ds/` is the segmented control, the status banner, the empty state, and the skip link. Feature screens use classes in `globals.css`.
 
-The signed-out landing already plays the quiet hills film. A phone loads `public/landing/landing-hero-540.mp4`. A wide window loads `public/landing/landing-hero-1080.mp4`. Reduced motion shows `public/landing/landing-hero-poster.jpg`. Closed pull request 83 is not a base. Its Lisbon frames were rejected.
+The signed-out landing draws flat layered hills in SVG. The fills mix sage with `--paper`, and the dark dock and closing band use `--landing-ground`. There is no film and no pause control. A hill drift runs once for 4 seconds and is off when motion is reduced. Closed pull request 83 is not a base. Its Lisbon frames were rejected.
 
 `prefers-reduced-motion: reduce` already forces animation and transition duration to 0.01ms in `globals.css`.
 
@@ -114,7 +114,7 @@ The landing passes only `2x1`, `2x2`, and `4x1`. Below the width where two colum
 
 Slots are `kicker`, `title`, `body`, `media`, and `footer`. A slot can be empty. The footer holds a link or a control that is at least 44px. The orange button is 52px and sits in the hero and the closing band, not in a tile footer.
 
-Variants are `light`, `dark`, and `hills`. Light is the default tile. Dark is the closing band. Hills is a still or a photo. The page plays one film, in the hero. A hills tile does not play a second film.
+Variants are `light`, `dark`, and `hills`. Light is the default tile. Dark is a solid ink tile. Hills is the flat illustrated bands, used for the interlude. The hero and the closing band use the same hills. None of them play a film.
 
 States are `rest`, `hover`, `focus`, `selected`, `empty`, and `loading`. Hover and focus come from CSS (`:hover` and `:focus-visible`). The gallery may force a state with `data-state` so a screenshot can show it. Hover is a 1px ink ring, 2px outside the tile. Focus is the 2px paper gap and the 4px orange ring. Selected is a 2px ink stroke. Empty is a dashed tile and a short prompt. Loading is three quiet bars.
 
@@ -126,7 +126,7 @@ Each phase is its own pull request. The next phase starts after the previous one
 
 1. Tokens and this file. No screen reads the new color tokens yet, so existing screens keep their colors. The name chrome reads `brand.name`. The installed app name and the Apple web app title were `Together`. They now read `brand.name`.
 2. The Tile component, slots, variants, and six states, with tests. The gallery is `/design`. It returns 404 unless `UI_REVIEW=1`, and nothing in the product links to it. It shows every size, variant, and state on all five papers, light and dark.
-3. The signed-out landing is concept E. The first row docks over the hills film. The film has a pause control, and reduced motion shows the poster.
+3. The signed-out landing is concept E. The headline sits on paper over flat hills. The first row docks on a dark band with a 40px fade. The header is the name and Sign in.
 4. Trip home uses tiles for what is next and for who is handling it. The gap data, the claim mutation, and the MCP tools stay as they are. The home column is one tile wide, including on a desktop window.
 
 `docs/design-system.md` and the shadcn `--radius` stay until a screen moves. Month chips keep `--kind-flight` and `--kind-stay` until a phase says otherwise. This plan does not restyle month, list, or the add sheet.
