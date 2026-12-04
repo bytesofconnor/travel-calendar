@@ -1,4 +1,9 @@
 .landing {
+  --type-mono: var(--font-dm-mono), "DM Mono", ui-monospace, monospace;
+  --shot: min(72rem, 100%);
+  --shot-gap: 1.5rem;
+  --shot-pad: 1.75rem;
+  --shot-radius: 1.5rem;
   --landing-ground: oklch(0.24 0.02 155);
   --landing-ground-ink: oklch(0.96 0.01 150);
   --sky-top: oklch(0.905 0.025 232);
@@ -13,6 +18,8 @@
   --land-ink: oklch(0.97 0.008 95);
   background: var(--paper);
   color: var(--ink);
+  font-family: var(--type-ui);
+  font-weight: 400;
 }
 
 html.dark .landing {
@@ -84,18 +91,20 @@ html:not(.dark):not([data-theme]) .landing {
 
 .landing-hero__title {
   margin: 0;
-  font-family: var(--type-ui);
-  font-size: clamp(2rem, 3.2vw, 2.75rem);
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 1.15;
+  font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
+  font-size: clamp(2.75rem, 4.8vw, 4rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
 }
 
 .landing-hero__sub {
-  margin: var(--space-3) auto 0;
-  max-width: 28rem;
-  font-size: 1.0625rem;
-  line-height: 1.4;
+  margin: var(--space-4) auto 0;
+  max-width: 34rem;
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: -0.011em;
+  line-height: 1.5;
 }
 
 .landing-primary {
@@ -121,6 +130,8 @@ html:not(.dark):not([data-theme]) .landing {
 .landing-bar__sign:focus-visible,
 .landing-auth button:focus-visible,
 .landing-switch button:focus-visible,
+.landing-pause:focus-visible,
+.landing-credit a:focus-visible,
 .landing-footer a:focus-visible {
   outline: 2px solid var(--focus-color);
   outline-offset: 2px;
@@ -540,11 +551,11 @@ svg.landing-hero__hills {
 
 .landing-close h2 {
   margin: 0;
-  font-family: var(--type-ui);
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 1.15;
+  font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
+  font-size: clamp(2.5rem, 4vw, 3.5rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
 .landing-close .landing-primary {
@@ -632,5 +643,460 @@ svg.landing-hero__hills {
 
   .landing-ground {
     padding-top: 2.25rem;
+  }
+}
+
+
+.landing-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  margin-top: -6.5rem;
+  padding: 0 max(var(--layout-gutter), var(--safe-right)) 4rem max(var(--layout-gutter), var(--safe-left));
+}
+
+.landing-card {
+  width: var(--shot);
+  margin-inline: auto;
+  padding: var(--shot-pad);
+  border: 1px solid var(--line);
+  border-radius: var(--shot-radius);
+  background: var(--tile);
+  box-shadow: 0 28px 50px -24px color-mix(in oklab, var(--ink) 18%, transparent);
+}
+
+.landing-desk__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: var(--shot-gap);
+}
+
+.landing-tag,
+.landing-kicker,
+.landing-live {
+  color: var(--ink);
+  font-family: var(--type-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.landing-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.landing-live__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--together-solid);
+}
+
+.landing-pause {
+  min-width: 2.8125rem;
+  min-height: 2.8125rem;
+  margin-left: auto;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--ink);
+  font-family: var(--type-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.011em;
+}
+
+.landing-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--shot-gap);
+  align-items: stretch;
+}
+
+.landing-window {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--tile);
+}
+
+.landing-window__chrome {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.landing-dots {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.landing-dots i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--ink) 32%, var(--tile));
+}
+
+.landing-window .avatar {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+}
+
+.landing-window__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.landing-window__body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+}
+
+.shot-row {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.shot-day {
+  display: block;
+  color: var(--ink);
+  font-family: var(--type-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shot-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shot-stay__name {
+  margin: 0.65rem 0 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.shot-photo {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+
+.shot-claim {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.landing-check {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.landing-check circle {
+  fill: none;
+  stroke: var(--together-solid);
+  stroke-width: 1.5;
+}
+
+.landing-check__mark {
+  fill: none;
+  stroke: var(--together-solid);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shot-onit,
+.shot-added {
+  align-self: flex-start;
+  min-height: 2rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.011em;
+}
+
+.shot-onit {
+  background: var(--together-solid);
+  color: var(--together-ink);
+}
+
+.shot-added {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.landing-crew {
+  margin: var(--shot-gap) 0 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.011em;
+}
+
+.landing-caption {
+  width: var(--shot);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.landing-caption__lead {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.landing-caption p {
+  max-width: 36rem;
+  margin: 0.65rem auto 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: -0.011em;
+  line-height: 1.5;
+}
+
+.landing-credit {
+  margin: -0.75rem 0 0;
+  text-align: center;
+}
+
+.landing-credit a {
+  display: inline-flex;
+  min-height: var(--control-min);
+  align-items: center;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.shot-month__title,
+.shot-month__days,
+.shot-month__track {
+  margin: 0;
+}
+
+.shot-month__title {
+  color: var(--ink);
+  font-family: var(--type-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.shot-month__days {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 1rem;
+  color: var(--ink);
+  font-family: var(--type-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.shot-month__track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.shot-month__track .shot-month__flight:first-of-type {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.shot-month__track .shot-month__flight:last-of-type {
+  grid-column: 6;
+  grid-row: 1;
+}
+
+.shot-month__track .shot-month__stay {
+  grid-column: 1 / 6;
+  grid-row: 2;
+}
+
+.shot-month__flight,
+.shot-month__stay {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.shot-month__flight {
+  border: 1px solid var(--line);
+}
+
+.shot-month__stay {
+  background: color-mix(in oklab, var(--together-solid) 22%, var(--tile));
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+@media (max-width: 47.99rem) {
+  .landing {
+    --shot-gap: 1rem;
+    --shot-pad: 1.15rem;
+  }
+
+  .landing-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-stage {
+    gap: 1.35rem;
+  }
+}
+
+@keyframes dinner-mia {
+  0%, 16% { clip-path: inset(0 0 100% 0); transform: translateY(-8px); }
+  28%, 100% { clip-path: inset(0); transform: none; }
+}
+
+@keyframes dinner-alex {
+  0%, 30% { clip-path: inset(0 0 100% 0); transform: translateY(-8px); }
+  42%, 100% { clip-path: inset(0); transform: none; }
+}
+
+@keyframes claim-drop {
+  0%, 50% { clip-path: inset(0 0 100% 0); transform: translateY(-8px); }
+  66%, 100% { clip-path: inset(0); transform: none; }
+}
+
+@keyframes onit-press {
+  0%, 44% {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  58%, 100% {
+    background: var(--together-solid);
+    color: var(--together-ink);
+    box-shadow: none;
+  }
+}
+
+@keyframes draw-check {
+  0%, 56% { stroke-dashoffset: 16; }
+  74%, 100% { stroke-dashoffset: 0; }
+}
+
+@keyframes live-dot {
+  0%, 28% { opacity: 0.45; }
+  40%, 70% { opacity: 1; }
+  100% { opacity: 0.45; }
+}
+
+@keyframes bar-grow {
+  0%, 42% { transform: scaleX(0); }
+  70%, 100% { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-desk[data-playing="true"] .shot-dinner--mia,
+  .landing-desk[data-playing="true"] .shot-added {
+    animation: dinner-mia 5.5s linear infinite;
+  }
+
+  .landing-desk[data-playing="true"] .shot-dinner--alex {
+    animation: dinner-alex 5.5s linear infinite;
+  }
+
+  .landing-desk[data-playing="true"] .shot-claim--live {
+    animation: claim-drop 5.5s linear infinite;
+  }
+
+  .landing-desk[data-playing="true"] .shot-onit {
+    animation: onit-press 5.5s step-end infinite;
+  }
+
+  .landing-desk[data-playing="true"] .landing-check__mark {
+    stroke-dasharray: 16;
+    animation: draw-check 5.5s linear infinite;
+  }
+
+  .landing-desk[data-playing="true"] .landing-live__dot {
+    animation: live-dot 5.5s linear infinite;
+  }
+
+  .landing-month[data-playing="true"] .shot-month__stay {
+    animation: bar-grow 5s linear infinite;
+  }
+}
+
+.landing-board[data-motion="paused"] * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-pause {
+    display: none;
   }
 }
