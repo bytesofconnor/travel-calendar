@@ -325,7 +325,7 @@
     flex: 1;
     flex-direction: column;
     /* Room so the last list block can rest above the 56px add button. */
-    --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
+    --list-edge-clear: calc(72px + 56px + 1.5rem + min(var(--safe-bottom), 5rem));
   }
 
   /* Month ends its scrollport above the add button. The month grid is a
@@ -338,6 +338,12 @@
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
     margin-bottom: 0;
     scroll-padding-bottom: var(--list-edge-clear);
+  }
+
+  @media (max-width: 767px) {
+    .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
+      margin-bottom: calc(72px + 56px + 1rem + min(var(--safe-bottom), 5rem));
+    }
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll :focus-visible {
@@ -910,19 +916,19 @@
     }
   }
 
-  /* Phone: nights stay in the list body, then the day, then What's next.
+  /* Phone: What's next sits above the nights strip, then the day list.
      The pane rules above are equally specific, so this block has to come later.
      The desktop grid keeps the rail beside the list and the nights across both. */
   @media (max-width: 63.99rem) {
-    .trip-list[data-pane] .trip-list__nights {
+    .trip-list[data-pane] .trip-list__rail {
       order: 0;
     }
 
-    .trip-list[data-pane] .trip-list__story {
+    .trip-list[data-pane] .trip-list__nights {
       order: 1;
     }
 
-    .trip-list[data-pane] .trip-list__rail {
+    .trip-list[data-pane] .trip-list__story {
       order: 2;
     }
   }
@@ -2185,7 +2191,7 @@
     font-size: 0.9375rem;
     font-weight: 450;
     line-height: 1.5;
-    color: var(--muted-foreground);
+    color: var(--foreground);
   }
 
   .story-secondary {
@@ -2440,7 +2446,14 @@
     margin-top: 0.2rem;
     font-size: 0.8125rem;
     line-height: 1.4;
-    color: var(--muted-foreground);
+    color: var(--foreground);
+  }
+
+  .plan-card__by {
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
   }
 
   .kind-chip {
@@ -2704,7 +2717,7 @@
     font-weight: 600;
     letter-spacing: -0.01em;
     text-transform: none;
-    color: var(--muted-foreground);
+    color: var(--foreground);
   }
 
   .story-chapter__place {
@@ -2720,7 +2733,7 @@
     margin-top: 0.35rem;
     font-size: 0.8125rem;
     line-height: 1.4;
-    color: var(--muted-foreground);
+    color: var(--foreground);
   }
 
   .invite-banner {
@@ -4115,6 +4128,17 @@
 
     .month-chip[data-fit="route"] .month-chip__route {
       display: block;
+    }
+
+    .month-day__chips .month-chip,
+    .month-day__chips .month-more,
+    .month-bar__title,
+    .month-bar__kind {
+      display: none;
+    }
+
+    .month-day__chips .month-squeeze {
+      display: flex;
     }
 
     .month-day__chips .month-chip:nth-child(n + 3) {

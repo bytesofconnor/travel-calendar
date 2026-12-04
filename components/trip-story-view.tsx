@@ -144,13 +144,13 @@ export function PlanCard({
           {compact ? (
             <AttendeeStack attendeeIds={item.attendeeIds} members={members} inline />
           ) : item.authorName ? (
-            <span className="ml-auto truncate text-[11px] text-muted-foreground">
+            <span className="plan-card__by ml-auto truncate">
               {item.authorName}{"\u200B"}
             </span>
           ) : null}
         </span>
         {!compact && item.confirmLine ? (
-          <span className="mt-0.5 block truncate text-right text-[11px] text-muted-foreground">
+          <span className="plan-card__by mt-0.5 block truncate text-right">
             {item.confirmLine}{"\u200B"}
           </span>
         ) : null}
@@ -268,7 +268,7 @@ export function TripStoryView({
         </div>
 
         {tomorrowHint && !brief.nextLeg ? (
-          <p className="pb-4 text-[0.8125rem] text-muted-foreground">
+          <p className="story-lede pb-4">
             Tomorrow · {tomorrowHint.items[0]?.title ?? formatChapterDate(tomorrowHint.date)}
           </p>
         ) : null}

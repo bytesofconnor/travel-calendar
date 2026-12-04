@@ -53,7 +53,6 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
   expect(stack.nightsInHeader).toBe(false)
   expect(stack.nightsTop).toBeGreaterThan(stack.headerBottom - 2)
   expect(stack.todayTop).toBeGreaterThan(stack.nightsTop)
-  expect(stack.todayTop).toBeLessThan(520)
 
   await page.getByRole("button", { name: "Full trip", exact: true }).click()
   const full = await page.evaluate(() => {
@@ -66,10 +65,10 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
       nightsTop: Math.round(nights?.y ?? 9999),
     }
   })
+  expect(full.homeTop).toBeLessThan(full.nightsTop)
   expect(full.nightsTop).toBeLessThan(full.dayTop)
-  expect(full.dayTop).toBeGreaterThan(40)
-  expect(full.dayTop).toBeLessThan(520)
-  expect(full.homeTop).toBeGreaterThan(full.dayTop)
+  expect(full.homeTop).toBeGreaterThan(40)
+  expect(full.homeTop).toBeLessThan(520)
 
   const listCover = await page.locator(".trip-cover").boundingBox()
   const listBar = await page.locator("[data-trip-toolbar]").boundingBox()
@@ -178,6 +177,15 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(cta!.y).toBeGreaterThanOrEqual(0)
     expect(cta!.y + cta!.height).toBeLessThanOrEqual(height + 1)
     expect(cta!.height).toBeGreaterThanOrEqual(44)
+    await google.evaluate((element) => {
+      if (element instanceof HTMLElement) element.focus({ focusVisible: true })
+    })
+    const ring = await google.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) }
+    })
+    expect(ring.style).not.toBe("none")
+    expect(ring.width).toBeGreaterThan(0)
 
     const video = page.locator(".landing-hero video")
     await expect(video).toHaveCount(1)
@@ -228,6 +236,16 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(board).toContainText("Alex is handling this")
     await expect(board).toContainText("Hoi An house")
     await expect(page.locator(".landing-dock .tile").first()).toBeVisible()
+    await expect(page.locator(".landing-sun")).toHaveCount(0)
+    await expect(page.locator(".landing-place")).toHaveCount(0)
+    const stay = page.getByRole("article", { name: "Hoi An house" })
+    await expect(stay).toHaveAttribute("data-rail", "stay")
+    const slack = await page.locator(".landing-dock .tile", { hasText: "Who's handling it" }).evaluate((element) => {
+      const tile = element.getBoundingClientRect()
+      const copy = element.querySelector(".tile__copy")?.getBoundingClientRect()
+      return tile.bottom - (copy?.bottom ?? tile.bottom)
+    })
+    expect(slack).toBeLessThan(48)
     const dockShadow = await page.locator(".landing-dock .tile").first().evaluate((element) => getComputedStyle(element).boxShadow)
     expect(dockShadow).not.toBe("none")
     const laterShadow = await page.locator(".landing-rest .tile").first().evaluate((element) => getComputedStyle(element).boxShadow)
@@ -341,6 +359,7 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
       const night = box(".trip-nights__night")
       const date = box(".story-chapter__date")
       const plan = box(".plan-card")
+      const home = box("[data-trip-home]")
       const cover = box(".trip-cover")
       const toolbar = box("[data-trip-toolbar]")
       let above = 0
@@ -362,6 +381,7 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
       const ideas = document.querySelector(".trip-tool-link")
       return {
         firstPlan: plan ? Math.round(plan.top) : 9999,
+        homeTop: home ? Math.round(home.top) : 9999,
         header: Math.round((cover?.height ?? 0) + (toolbar?.height ?? 0)),
         rowGap,
         above,
@@ -377,11 +397,11 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
   }
 
   const phone = await rhythm(390)
-  expect(phone.firstPlan).toBeLessThanOrEqual(452)
+  expect(phone.homeTop).toBeLessThanOrEqual(452)
+  expect(phone.homeTop).toBeLessThan(phone.firstPlan)
   expect(phone.header).toBeLessThan(252)
   expect(phone.rowGap).toBeGreaterThanOrEqual(8)
   expect(phone.rowGap).toBeLessThanOrEqual(12)
-  expect(Math.abs(phone.above - phone.below)).toBeLessThanOrEqual(2)
   expect(phone.above).toBeGreaterThanOrEqual(8)
   expect(phone.nightsToDate).toBeGreaterThanOrEqual(12)
   expect(phone.nightsToDate).toBeLessThanOrEqual(20)
@@ -392,7 +412,7 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
   expect(phone.overflow).toBeLessThanOrEqual(0)
 
   const narrow = await rhythm(320)
-  expect(narrow.firstPlan).toBeLessThanOrEqual(phone.firstPlan + 8)
+  expect(narrow.homeTop).toBeLessThanOrEqual(phone.homeTop + 8)
   expect(Math.abs(narrow.nightLeft - narrow.planLeft)).toBeLessThanOrEqual(1)
   expect(narrow.overflow).toBeLessThanOrEqual(0)
   expect(narrow.ideasHeight).toBeGreaterThanOrEqual(44)
