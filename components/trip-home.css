@@ -28,10 +28,66 @@
 }
 
 .trip-home .tile .tile__kicker {
+  width: 100%;
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   text-transform: none;
+}
+
+.trip-home__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.trip-home__chip {
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--foreground);
+  border-radius: 2px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.trip-home__line,
+.trip-home__owner {
+  min-width: 0;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.trip-home__line {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.trip-home__people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-width: 0;
+}
+
+.trip-home__owner {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.trip-home__people .plan-faces {
+  margin-left: 0;
+  justify-self: end;
 }
 
 .trip-home .tile .tile__title {

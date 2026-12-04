@@ -26,6 +26,10 @@ test("screens stay inside the window without console or hydration errors", async
     const url = message.location().url ?? ""
     if (url.includes("/_vercel/") || text.includes("/_vercel/")) return
     if (text.startsWith("Failed to load resource")) return
+    // WebKit reports a cancelled same-origin fetch this way, including a
+    // Next.js prefetch and a place lookup the next screen abandons.
+    // Chromium says "Failed to load resource", which the line above drops.
+    if (text.includes("localhost:59316") && text.includes("due to access control checks")) return
     // Playwright's WebKit build logs this for interactive-widget. iOS Safari
     // honors the key, and it is what keeps the in-flow add bar above the keyboard.
     if (text.includes("Viewport argument key \"interactive-widget\" not recognized")) return
@@ -36,7 +40,11 @@ test("screens stay inside the window without console or hydration errors", async
     if (response.url().includes("/_vercel/")) return
     problems.push(`${response.status()} ${response.url()}`)
   })
-  page.on("pageerror", (error) => problems.push(error.message))
+  page.on("pageerror", (error) => {
+    const text = error.message
+    if (text.includes("localhost:59316") && text.includes("due to access control checks")) return
+    problems.push(text)
+  })
 
   for (const screen of screens) {
     await page.goto(screen.path, { waitUntil: "domcontentloaded" })
