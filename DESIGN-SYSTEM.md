@@ -4,7 +4,7 @@ Updated 2026-12-03.
 
 This file is the plan for the bento landing and the shared Tile component. The trip workspace that is on main today is still described in `docs/design-system.md`. That file stays until a later phase moves a screen onto these tokens.
 
-The product name stays Travel Calendar. A rebrand edits `lib/brand.ts`, `--type-ui`, `--type-display`, and the color tokens below. Domains stay as they are.
+The product name is Jaunt Cal. It lives in `lib/brand.ts`. `--type-ui` and `--type-display` are below. The canonical origin is https://jauntcal.app. https://www.travelcalendar.space still serves the app.
 
 ## What is on main today
 

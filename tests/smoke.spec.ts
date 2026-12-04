@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-const CANONICAL_ORIGIN = "https://www.travelcalendar.space"
+const CANONICAL_ORIGIN = "https://jauntcal.app"
 
 const pages = [
   {

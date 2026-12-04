@@ -1,8 +1,8 @@
-# Travel Calendar
+# Jaunt Cal
 
 Shared trip calendar for the people on a trip. One calendar, from one person to a group of ten, always in sync.
 
-Production: **https://www.travelcalendar.space**
+Canonical site: **https://jauntcal.app**. https://www.travelcalendar.space still serves the app and is not redirected.
 
 Backend is Convex (Auth, database, and realtime). The package manager is pnpm.
 
@@ -18,7 +18,7 @@ pnpm dev          # terminal B
 
 Or both: `pnpm dev:all`.
 
-Copy [`.env.example`](.env.example) to `.env.local` and set `NEXT_PUBLIC_CONVEX_URL` (and `NEXT_PUBLIC_CONVEX_SITE_URL`) from `npx convex dev`. Convex deployment env, not Next env, holds `SITE_URL`, Google OAuth, and the Resend OTP key. Local `SITE_URL` is `http://localhost:59316`. Production `SITE_URL` is `https://www.travelcalendar.space`.
+Copy [`.env.example`](.env.example) to `.env.local` and set `NEXT_PUBLIC_CONVEX_URL` (and `NEXT_PUBLIC_CONVEX_SITE_URL`) from `npx convex dev`. Convex deployment env, not Next env, holds `SITE_URL`, Google OAuth, and the Resend OTP key. Local `SITE_URL` is `http://localhost:59316`. Production Convex `SITE_URL` is still `https://www.travelcalendar.space`. The site canonical is `https://jauntcal.app`. Google OAuth needs `https://jauntcal.app` as an authorized JavaScript origin.
 
 ## Checks
 

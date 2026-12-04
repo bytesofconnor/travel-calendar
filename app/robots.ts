@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
     },
-    sitemap: 'https://www.travelcalendar.space/sitemap.xml',
-    host: 'https://www.travelcalendar.space',
+    sitemap: 'https://jauntcal.app/sitemap.xml',
+    host: 'https://jauntcal.app',
   }
 }

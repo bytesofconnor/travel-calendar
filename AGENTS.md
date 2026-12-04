@@ -12,11 +12,11 @@ For non-trivial tasks, work under `/poteto-mode` and use the model mapping in `.
 
 ## App
 
-Travel Calendar is Next.js 16, React 19, TypeScript, Tailwind 4, and shadcn. The package manager is pnpm 10. Local dev is http://localhost:59316 (`pnpm dev`). Do not use port 3000. Convex is auth, database, and realtime (`pnpm dev:convex`, or both with `pnpm dev:all`). Google OAuth, Convex `SITE_URL`, and local scripts assume **59316**.
+Jaunt Cal is Next.js 16, React 19, TypeScript, Tailwind 4, and shadcn. The package manager is pnpm 10. Local dev is http://localhost:59316 (`pnpm dev`). Do not use port 3000. Convex is auth, database, and realtime (`pnpm dev:convex`, or both with `pnpm dev:all`). Google OAuth, Convex `SITE_URL`, and local scripts assume **59316**.
 
-The canonical production origin is https://www.travelcalendar.space. Apex `travelcalendar.space` redirects to www. `ourcalendar.space` and `www.ourcalendar.space` 308-redirect to https://www.travelcalendar.space and keep the path and query (`vercel.json` host redirects; `www.ourcalendar.space` is also a Vercel domain redirect). `v0-travel-calendar.vercel.app` still serves this deployment.
+The canonical production origin is https://jauntcal.app. https://www.travelcalendar.space still serves this deployment and is not redirected. Apex `travelcalendar.space` redirects to www. `ourcalendar.space` and `www.ourcalendar.space` 308-redirect to https://www.travelcalendar.space and keep the path and query (`vercel.json` host redirects; `www.ourcalendar.space` is also a Vercel domain redirect). `v0-travel-calendar.vercel.app` still serves this deployment.
 
-Convex Auth (Google OAuth and Resend email OTP) returns the browser to the Convex deployment's `SITE_URL`. Production `SITE_URL` must be `https://www.travelcalendar.space`. Local `SITE_URL` stays `http://localhost:59316`. The Google redirect URI stays on the Convex HTTP actions host (`https://<deployment>.convex.site/api/auth/callback/google`), not on the app domain. Email OTP is a code, not a link; the Resend sender domain is the apex `travelcalendar.space`.
+Convex Auth (Google OAuth and Resend email OTP) returns the browser to the Convex deployment's `SITE_URL`. Production Convex `SITE_URL` is still `https://www.travelcalendar.space`. Local `SITE_URL` stays `http://localhost:59316`. The Google redirect URI stays on the Convex HTTP actions host (`https://<deployment>.convex.site/api/auth/callback/google`), not on the app domain. Google OAuth must list `https://jauntcal.app` as an authorized JavaScript origin. Email OTP is a code, not a link; the Resend sender domain is the apex `travelcalendar.space`.
 
 ## CI and pull requests
 

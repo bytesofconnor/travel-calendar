@@ -205,7 +205,7 @@ export function buildCalendar(source: TripCalendarSource, origin = CANONICAL_ORI
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Travel Calendar//travelcalendar.space//EN",
+    "PRODID:-//Jaunt Cal//jauntcal.app//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     line(`X-WR-CALNAME:${escapeText(name)}`),

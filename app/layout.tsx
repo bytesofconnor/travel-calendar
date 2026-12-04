@@ -39,7 +39,7 @@ const dmMono = DM_Mono({
   preload: true,
 })
 
-const SITE_URL = 'https://www.travelcalendar.space'
+const SITE_URL = 'https://jauntcal.app'
 const SITE_NAME = brand.name
 const TITLE = `${SITE_NAME} — One shared calendar for the trip`
 const DESCRIPTION =
@@ -64,9 +64,9 @@ export const metadata: Metadata = {
     'shared holiday planner',
     'vacation planner for groups',
   ],
-  authors: [{ name: 'Travel Calendar', url: SITE_URL }],
-  creator: 'Travel Calendar',
-  publisher: 'Travel Calendar',
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   applicationName: SITE_NAME,
   generator: SITE_NAME,
   referrer: 'origin-when-cross-origin',
@@ -93,7 +93,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Travel Calendar — a shared trip calendar',
+        alt: `${SITE_NAME} — a shared trip calendar`,
       },
     ],
   },

@@ -22,9 +22,9 @@ export const ResendOTP = Email({
 
     const resend = new ResendAPI(provider.apiKey)
     const { error } = await resend.emails.send({
-      from: "Travel Calendar <onboarding@resend.dev>",
+      from: "Jaunt Cal <onboarding@resend.dev>",
       to: [email],
-      subject: "Your Travel Calendar sign-in code",
+      subject: "Your Jaunt Cal sign-in code",
       text: `Your code is ${token}`,
     })
 
