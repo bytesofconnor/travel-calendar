@@ -1,8 +1,8 @@
 /* Generated from lib/design-tokens.ts. Regenerate with pnpm design-tokens:write. */
 
 :root {
-  --type-ui: var(--font-dm-sans), "Inter", "Segoe UI", sans-serif;
-  --type-display: var(--font-instrument-serif), Fraunces, Georgia, serif;
+  --type-ui: var(--font-dm-sans), "DM Sans", "Segoe UI", sans-serif;
+  --type-display: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
 
   --space-1: 4px;
   --space-2: 8px;
