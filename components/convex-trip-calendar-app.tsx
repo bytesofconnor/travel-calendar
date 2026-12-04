@@ -1394,6 +1394,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                       scope.kind === "everyone",
                     ),
                   }}
+                  plans={datedItems}
                   members={members}
                   claims={homeClaims}
                   currentUserId={userId}

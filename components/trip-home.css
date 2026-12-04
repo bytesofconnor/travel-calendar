@@ -1,11 +1,54 @@
 .trip-home .bento {
   grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
 }
 
 .trip-home .bento > .tile[data-size] {
   grid-column: 1 / -1;
   grid-row: auto;
   min-height: 0;
+}
+
+.trip-home .tile.trip-home__hero,
+.trip-home .tile.trip-home__row {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 10px 12px 10px 16px;
+  text-align: left;
+}
+
+.trip-home .tile .tile__copy {
+  width: 100%;
+  align-self: stretch;
+  gap: 2px;
+}
+
+.trip-home .tile .tile__kicker {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.trip-home .tile .tile__title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.trip-home .tile .tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trip-home .tile__media:empty {
+  display: none;
+  min-height: 0;
+  flex: none;
 }
 
 .trip-home .tile[data-for="others"] {

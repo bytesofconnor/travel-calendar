@@ -1335,15 +1335,47 @@
     font: inherit;
   }
 
-  .trip-home__hero {
+  .trip-home .tile.trip-home__hero,
+  .trip-home .tile.trip-home__row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.75rem 0.85rem;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    padding: 10px 12px 10px 16px;
+    text-align: left;
+  }
+
+  .trip-home .tile .tile__copy {
+    width: 100%;
+    align-self: stretch;
+    gap: 0.2rem;
+  }
+
+  .trip-home .tile .tile__kicker {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+
+  .trip-home .tile .tile__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .trip-home .tile .tile__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .trip-home__hero {
     border-radius: 0.75rem;
-    border-left-width: 3px;
-    border-left-color: var(--foreground);
   }
 
   .trip-home__hero[data-kind="flight"] { border-left-color: var(--kind-flight); }
@@ -1403,6 +1435,71 @@
     max-width: var(--layout-measure);
   }
 
+  .trip-home__facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 4px;
+    min-width: 0;
+  }
+
+  .trip-home__bits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .trip-home__bits .plan-when__tag {
+    min-height: 0;
+  }
+
+  .trip-home .plan-when {
+    margin-top: 0;
+  }
+
+  .trip-home__chip {
+    justify-self: end;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--foreground);
+    border-radius: 2px;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .trip-home__people {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+
+  .trip-home__owner,
+  .trip-home__confirm {
+    min-width: 0;
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .trip-home__people .plan-faces {
+    margin-left: auto;
+  }
+
+  .trip-home .weather-row {
+    margin-top: 10px;
+    max-width: calc(100% - 4.75rem);
+  }
+
   .trip-home__meta {
     display: flex;
     align-items: center;
@@ -1428,12 +1525,7 @@
   }
 
   .trip-home .tile.trip-home__row {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.35rem;
     min-height: 2.75rem;
-    padding: 0.7rem 0.85rem 0.7rem 1rem;
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     background: var(--card);
