@@ -2,7 +2,7 @@
 
 Shared trip calendar for the people on a trip. One calendar, from one person to a group of ten, always in sync.
 
-Canonical site: **https://jauntcal.app**. https://www.travelcalendar.space still serves the app and is not redirected.
+Canonical site: **https://jauntcal.app**. `travelcalendar.space` and `www.travelcalendar.space` 308 there and keep the path and query.
 
 Backend is Convex (Auth, database, and realtime). The package manager is pnpm.
 
@@ -18,7 +18,7 @@ pnpm dev          # terminal B
 
 Or both: `pnpm dev:all`.
 
-Copy [`.env.example`](.env.example) to `.env.local` and set `NEXT_PUBLIC_CONVEX_URL` (and `NEXT_PUBLIC_CONVEX_SITE_URL`) from `npx convex dev`. Convex deployment env, not Next env, holds `SITE_URL`, Google OAuth, and the Resend OTP key. Local `SITE_URL` is `http://localhost:59316`. Production Convex `SITE_URL` is still `https://www.travelcalendar.space`. The site canonical is `https://jauntcal.app`. Google OAuth needs `https://jauntcal.app` as an authorized JavaScript origin.
+Copy [`.env.example`](.env.example) to `.env.local` and set `NEXT_PUBLIC_CONVEX_URL` (and `NEXT_PUBLIC_CONVEX_SITE_URL`) from `npx convex dev`. Convex deployment env, not Next env, holds `SITE_URL`, Google OAuth, and the Resend OTP key. Local `SITE_URL` is `http://localhost:59316`. Production Convex `SITE_URL` is `https://www.jauntcal.app`. `www.jauntcal.app` 308s to https://jauntcal.app and keeps the query. The Google redirect URI stays on `https://<deployment>.convex.site/api/auth/callback/google`.
 
 ## Checks
 
@@ -30,7 +30,7 @@ Pull requests use `.github/pull_request_template.md` (**Summary**, **Verificatio
 
 Convex production deploys from `main` when `convex/**` changes (`.github/workflows/convex-deploy.yml`, secret `CONVEX_DEPLOY_KEY`).
 
-Vercel project `travelcalendar.space` builds the Next app. `scripts/vercel-ignore-build.sh` skips preview builds for `dependabot/` and `cursor/` branches, and skips a build when the commit does not change the app. `ourcalendar.space` and `www.ourcalendar.space` 308 to https://www.travelcalendar.space and keep the path and query.
+Vercel project `travelcalendar.space` builds the Next app. `scripts/vercel-ignore-build.sh` skips preview builds for `dependabot/` and `cursor/` branches, and skips a build when the commit does not change the app. `travelcalendar.space`, `www.travelcalendar.space`, `ourcalendar.space`, and `www.ourcalendar.space` 308 to https://jauntcal.app and keep the path and query.
 
 ## MCP
 

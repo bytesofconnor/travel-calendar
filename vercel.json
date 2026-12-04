@@ -3,26 +3,50 @@
   "redirects": [
     {
       "source": "/",
+      "has": [{ "type": "host", "value": "travelcalendar.space" }],
+      "destination": "https://jauntcal.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "travelcalendar.space" }],
+      "destination": "https://jauntcal.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "www.travelcalendar.space" }],
+      "destination": "https://jauntcal.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.travelcalendar.space" }],
+      "destination": "https://jauntcal.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
       "has": [{ "type": "host", "value": "ourcalendar.space" }],
-      "destination": "https://www.travelcalendar.space/",
+      "destination": "https://jauntcal.app/",
       "permanent": true
     },
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "ourcalendar.space" }],
-      "destination": "https://www.travelcalendar.space/:path*",
+      "destination": "https://jauntcal.app/:path*",
       "permanent": true
     },
     {
       "source": "/",
       "has": [{ "type": "host", "value": "www.ourcalendar.space" }],
-      "destination": "https://www.travelcalendar.space/",
+      "destination": "https://jauntcal.app/",
       "permanent": true
     },
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "www.ourcalendar.space" }],
-      "destination": "https://www.travelcalendar.space/:path*",
+      "destination": "https://jauntcal.app/:path*",
       "permanent": true
     }
   ]
