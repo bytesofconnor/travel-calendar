@@ -3,9 +3,9 @@
 import { useState } from "react"
 import { ChevronDown, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { brand } from "@/lib/brand"
 import { Input } from "@/components/ui/input"
 import { LandingBoard } from "@/components/landing/landing-board"
+import { LandingGoogleButton, LandingWordmark } from "@/components/landing/landing-chrome"
 import { LandingHills } from "@/components/landing/landing-hills"
 import { PageShell } from "@/components/page-shell"
 
@@ -64,7 +64,7 @@ export function LoginScreen({
     <PageShell className="landing">
       <section className="landing-hero">
         <header className="landing-bar">
-          <p className="landing-bar__brand">{brand.name}</p>
+          <LandingWordmark />
           <button type="button" className="landing-bar__sign" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
             Sign in
           </button>
@@ -72,20 +72,11 @@ export function LoginScreen({
         <div className="landing-hero__copy">
           <div className="landing-hero__headline">
             <h1 className="landing-hero__title">
-              <span className="landing-hero__line">The trip,</span> <span className="landing-hero__line">in one place.</span>
+              <span className="landing-hero__line">The jaunt,</span> <span className="landing-hero__line">in one place.</span>
             </h1>
           </div>
           <p className="landing-hero__sub">Flights, stays and plans — and who is handling them.</p>
-          <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
-            {isSigningInWithGoogle ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Redirecting…
-              </>
-            ) : (
-              "Sign in with Google"
-            )}
-          </button>
+          <LandingGoogleButton onClick={onContinueWithGoogle} busy={isSigningInWithGoogle} />
           <div className="landing-auth">
             {joinInput && !emailAuthEnabled ? (
               <p className="landing-note" role="status">

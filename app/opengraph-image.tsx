@@ -46,7 +46,7 @@ export default function OGImage() {
             letterSpacing: '-0.03em',
           }}
         >
-          The trip, in one place.
+          The jaunt, in one place.
         </div>
 
         <div

@@ -1,13 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 
+import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
 import { PlanCard } from "@/components/trip-story-view"
-import type { AttendeeMember } from "@/components/attendee-faces"
+import { Avatar } from "@/components/avatar"
 import { brand } from "@/lib/brand"
 import type { TripItem } from "@/lib/kanban-store"
-import { inferPlanKind } from "@/lib/trip-kind"
+import { stayBarsForWeek, tripEdges, type MonthDayCell } from "@/lib/month-layout"
+import { inferPlanKind, shownMode } from "@/lib/trip-kind"
+import { BedDouble, MapPin, Plane, TrainFront } from "lucide-react"
 
+import { LandingGoogleButton } from "./landing-chrome"
 import { LandingHills } from "./landing-hills"
 import "./landing.css"
 
@@ -84,80 +88,113 @@ const plans: TripItem[] = [
   }),
 ]
 
-function useReducedMotion() {
-  const [reduce, setReduce] = useState(false)
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const apply = () => setReduce(media.matches)
-    apply()
-    media.addEventListener("change", apply)
-    return () => media.removeEventListener("change", apply)
-  }, [])
-  return reduce
+const tripStart = "2027-06-11"
+const tripEnd = "2027-06-16"
+const weekStart = "2027-06-11"
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const
+
+function isoAdd(iso: string, days: number) {
+  const [year, month, day] = iso.split("-").map(Number)
+  const date = new Date(year, month - 1, day + days)
+  const nextMonth = String(date.getMonth() + 1).padStart(2, "0")
+  const nextDay = String(date.getDate()).padStart(2, "0")
+  return `${date.getFullYear()}-${nextMonth}-${nextDay}`
 }
 
-function Scene({
-  className,
-  scene,
-  reduce,
-  children,
-}: {
-  className: string
-  scene?: string
-  reduce: boolean
-  children: ReactNode
-}) {
+const monthDays: MonthDayCell[] = Array.from({ length: 7 }, (_, index) => ({
+  iso: isoAdd(weekStart, index),
+  inMonth: true,
+}))
+
+function riseStyle(index: number): CSSProperties {
+  return { "--i": index } as CSSProperties
+}
+
+export function LandingReveal({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [onScreen, setOnScreen] = useState(false)
   useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: 0.2 })
-    observer.observe(node)
+    const root = ref.current
+    if (!root) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const nodes = [...root.querySelectorAll<HTMLElement>(".landing-rise")]
+    if (nodes.length === 0) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!(entry.target instanceof HTMLElement)) continue
+          if (!entry.isIntersecting) {
+            entry.target.inert = true
+            continue
+          }
+          entry.target.inert = false
+          entry.target.dataset.shown = "true"
+          observer.unobserve(entry.target)
+        }
+      },
+      { threshold: 0.4 },
+    )
+    for (const node of nodes) observer.observe(node)
     return () => observer.disconnect()
   }, [])
   return (
-    <div
-      ref={ref}
-      className={className}
-      data-scene={scene}
-      data-playing={!reduce && onScreen ? "true" : "false"}
-    >
+    <div ref={ref} className={className}>
       {children}
     </div>
   )
 }
 
-function Face({ initials, hue }: { initials: string; hue: string }) {
-  return <span className="avatar" data-hue={hue} data-initials={initials} data-size="card" aria-hidden="true" />
+function PlanGlyph({ item }: { item: TripItem }) {
+  const mode = shownMode(item)
+  const kind = inferPlanKind(item)
+  const className = "landing-span__icon"
+  if (mode === "train") return <TrainFront className={className} aria-hidden="true" />
+  if (mode === "flight" || kind === "flight") return <Plane className={className} aria-hidden="true" />
+  if (kind === "stay") return <BedDouble className={className} aria-hidden="true" />
+  return <MapPin className={className} aria-hidden="true" />
 }
 
-function WindowCard({ plan, dinner }: { plan: TripItem; dinner?: "mia" | "alex" }) {
-  const card = (
-    <PlanCard
-      item={plan}
-      day={plan.startDate}
-      dayItems={plans}
-      kind={inferPlanKind(plan)}
-      members={members}
-      onClick={() => {}}
-    />
+function eventSpans(days: MonthDayCell[]) {
+  const singles = plans
+    .filter((item) => inferPlanKind(item) !== "stay")
+    .sort((left, right) => left.startDate.localeCompare(right.startDate) || left.title.localeCompare(right.title))
+  const laneEnds: number[] = []
+  return singles.flatMap((item) => {
+    const start = days.findIndex((day) => day.iso === item.startDate)
+    if (start < 0) return []
+    const width = item.title.length > 14 ? 3 : 2
+    const end = Math.min(days.length - 1, start + width - 1)
+    const open = laneEnds.findIndex((taken) => taken < start)
+    const lane = open < 0 ? laneEnds.length : open
+    laneEnds[lane] = end
+    return [{ item, start, end, lane }]
+  })
+}
+
+function WindowCard({ plan, index }: { plan: TripItem; index: number }) {
+  return (
+    <div className="landing-rise" style={riseStyle(index)}>
+      <PlanCard
+        item={plan}
+        day={plan.startDate}
+        dayItems={plans}
+        kind={inferPlanKind(plan)}
+        members={members}
+        onClick={() => {}}
+      />
+    </div>
   )
-  if (!dinner) return card
-  return <div className={`shot-dinner shot-dinner--${dinner}`}>{card}</div>
 }
 
 function TripWindow({
-  name,
-  initials,
-  hue,
+  person,
   side,
+  step,
 }: {
-  name: string
-  initials: string
-  hue: string
+  person: AttendeeMember
   side: "mia" | "alex"
+  step: number
 }) {
+  const given = person.displayName.split(" ")[0]
   return (
     <div
       className={`landing-window landing-window--${side}`}
@@ -170,34 +207,110 @@ function TripWindow({
           <i />
           <i />
         </span>
-        <Face initials={initials} hue={hue} />
-        <span className="landing-window__name">{name}</span>
+        <Avatar person={person} roster={members} size="header" />
+        <span className="landing-window__name">{given}</span>
       </div>
       <div className="landing-window__body">
-        {plans.map((plan) => (
-          <WindowCard key={plan.id} plan={plan} dinner={plan.id === "dinner" ? side : undefined} />
+        {plans.map((plan, index) => (
+          <WindowCard key={plan.id} plan={plan} index={index + step} />
         ))}
       </div>
     </div>
   )
 }
 
-function MonthCrop() {
+function TripWeek({ days }: { days: MonthDayCell[] }) {
+  const stays = stayBarsForWeek(days, plans)
+  const events = eventSpans(days)
   return (
-    <div className="shot-month">
-      <p className="shot-month__title">June</p>
-      <div className="shot-month__days">
-        <span>Fri 11</span>
-        <span>Sat 12</span>
-        <span>Sun 13</span>
-        <span>Mon 14</span>
-        <span>Tue 15</span>
-        <span>Wed 16</span>
+    <div className="month-week">
+      {days.map((day, column) => {
+        const edges = tripEdges(days, column, tripStart, tripEnd)
+        return (
+          <span
+            key={day.iso}
+            className="month-day"
+            data-trip={edges.inTrip ? "true" : "false"}
+            style={{ gridColumn: column + 1 }}
+          />
+        )
+      })}
+      <div className="month-face" aria-hidden="true">
+        {days.map((day, column) => {
+          const edges = tripEdges(days, column, tripStart, tripEnd)
+          return (
+            <span
+              key={`bg-${day.iso}`}
+              className="month-bg"
+              data-trip={edges.inTrip ? "true" : "false"}
+              data-outside="false"
+              data-edge={edges.edges || undefined}
+              data-join-left={edges.joinLeft ? "true" : "false"}
+              data-join-top={edges.joinTop ? "true" : "false"}
+              data-column={column}
+              style={{ gridColumn: column + 1 }}
+            />
+          )
+        })}
+        {days.map((day, column) => (
+          <span key={`num-${day.iso}`} className="month-day__num" style={{ gridColumn: column + 1 }}>
+            <span className="month-day__date">{Number(day.iso.slice(8))}</span>
+          </span>
+        ))}
+        <div className="month-bars">
+          {stays.map((bar, index) => {
+            const item = plans.find((plan) => plan.id === bar.id)
+            return (
+              <span
+                key={`${bar.id}-${bar.start}`}
+                className="month-bar landing-rise"
+                data-kind={bar.kind}
+                style={{ ...riseStyle(index), gridColumn: `${bar.start + 1} / ${bar.end + 2}`, gridRow: 1 }}
+              >
+                {item ? <PlanGlyph item={item} /> : null}
+                {item ? <AttendeeStack attendeeIds={item.attendeeIds} members={members} /> : null}
+                <span className="month-bar__title">{bar.title}</span>
+              </span>
+            )
+          })}
+          {events.map(({ item, start, end, lane }, index) => (
+            <span
+              key={item.id}
+              className="month-bar landing-rise"
+              data-kind={inferPlanKind(item)}
+              style={{ ...riseStyle(stays.length + index), gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 2 }}
+            >
+              <PlanGlyph item={item} />
+              <span className="month-bar__title">{item.title}</span>
+            </span>
+          ))}
+        </div>
       </div>
-      <div className="shot-month__track">
-        <span className="shot-month__flight">JFK</span>
-        <span className="shot-month__stay">The Ludlow</span>
-        <span className="shot-month__flight">LGA</span>
+    </div>
+  )
+}
+
+function MonthDemo() {
+  return (
+    <div className="month-view landing-month">
+      <div className="month-scale">
+        <div className="month-body">
+          <div className="month-grid" role="img" aria-label="June 11 to June 17, 2027. The Ludlow runs Friday through Wednesday, with the flight, the train, and dinner.">
+            <div className="month-dow-row">
+              {monthDays.map((day) => {
+                const [year, month, date] = day.iso.split("-").map(Number)
+                const name = WEEKDAYS[new Date(year, month - 1, date).getDay()] ?? ""
+                return (
+                  <div key={day.iso} className="month-dow">
+                    <span className="month-dow__long">{name.slice(0, 3)}</span>
+                    <span className="month-dow__short">{name.slice(0, 1)}</span>
+                  </div>
+                )
+              })}
+            </div>
+            <TripWeek days={monthDays} />
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -210,55 +323,50 @@ export function LandingBoard({
   onSignIn: () => void
   signingIn: boolean
 }) {
-  const reduce = useReducedMotion()
-  const [paused, setPaused] = useState(false)
-
+  const maya = members[0]
+  const luis = members[1]
+  if (!maya || !luis) return null
   return (
-    <div className="landing-board" data-motion={paused ? "paused" : "play"}>
-      <section className="landing-stage" aria-label="New York ’27">
-        <Scene className="landing-card landing-desk" reduce={reduce}>
-          <div className="landing-desk__bar">
-            <span className="landing-tag">Trip</span>
-            <span className="landing-kicker">New York ’27</span>
-            <span className="landing-live">
-              <i className="landing-live__dot" aria-hidden="true" />
-              Live
-            </span>
-            <button
-              type="button"
-              className="landing-pause"
-              aria-pressed={paused}
-              onClick={() => setPaused((value) => !value)}
-            >
-              {paused ? "Play" : "Pause"}
-            </button>
+    <div className="landing-board">
+      <LandingReveal>
+        <section className="landing-stage" aria-label="New York ’27">
+          <div className="landing-card landing-desk">
+            <div className="landing-desk__bar landing-rise" style={riseStyle(0)}>
+              <span className="landing-tag">Trip</span>
+              <span className="landing-kicker">New York ’27</span>
+              <span className="landing-live">Live</span>
+            </div>
+            <div className="landing-pair">
+              <TripWindow person={maya} side="mia" step={0} />
+              <TripWindow person={luis} side="alex" step={0} />
+            </div>
+            <p className="landing-crew landing-rise" style={riseStyle(5)}>Maya, Luis, Priya, and Jonah</p>
           </div>
-          <div className="landing-pair">
-            <TripWindow name="Maya" initials="M" hue="2" side="mia" />
-            <TripWindow name="Luis" initials="L" hue="0" side="alex" />
+          <div className="landing-caption landing-rise" style={riseStyle(0)}>
+            <h2 className="landing-caption__lead">Maya adds it. Luis already sees it.</h2>
+            <p>
+              Dinner on Grove shows on both phones, with the person handling it. A shared Apple or Google calendar does not say who is on it.
+            </p>
           </div>
-          <p className="landing-crew">Maya, Luis, Priya, and Jonah</p>
-        </Scene>
-        <div className="landing-caption">
-          <h2 className="landing-caption__lead">Everyone sees the same trip.</h2>
-          <p>Add a plan on one phone and it shows up on everyone&apos;s, instantly.</p>
-        </div>
-        <Scene className="landing-card landing-month" scene="month" reduce={reduce}>
-          <MonthCrop />
-        </Scene>
-        <div className="landing-caption">
-          <h2 className="landing-caption__lead">Every night, sorted.</h2>
-          <p>The Ludlow covers Friday through Tuesday.</p>
-        </div>
-      </section>
+          <div className="landing-card landing-month">
+            <MonthDemo />
+          </div>
+          <div className="landing-caption landing-rise" style={riseStyle(0)}>
+            <h2 className="landing-caption__lead">You can see the night you sleep there.</h2>
+            <p>The Ludlow runs across the nights. Friday&apos;s flight, Tuesday&apos;s train, and dinner sit on their days with the people on each.</p>
+          </div>
+        </section>
+      </LandingReveal>
 
-      <section className="landing-close">
-        <h2>Start the trip together.</h2>
-        <button type="button" className="landing-primary" onClick={onSignIn} disabled={signingIn}>
-          {signingIn ? "Redirecting…" : "Sign in with Google"}
-        </button>
-        <LandingHills className="landing-close__hills" />
-      </section>
+      <LandingReveal>
+        <section className="landing-close">
+          <h2 className="landing-rise" style={riseStyle(0)}>Start the trip together.</h2>
+          <div className="landing-rise" style={riseStyle(1)}>
+            <LandingGoogleButton onClick={onSignIn} busy={signingIn} />
+          </div>
+          <LandingHills className="landing-close__hills" />
+        </section>
+      </LandingReveal>
       <footer className="landing-footer">
         <span>{brand.name}</span>
         <span>© 2026–2027</span>

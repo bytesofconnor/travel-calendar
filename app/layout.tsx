@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ConvexAuthNextjsServerProvider } from '@convex-dev/auth/nextjs/server'
-import { DM_Mono, DM_Sans, Instrument_Serif } from 'next/font/google'
+import { DM_Sans, Instrument_Serif } from 'next/font/google'
 import { ConvexClientProvider } from '@/components/convex-client-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { SkipLink } from '@/components/ds'
@@ -25,15 +25,6 @@ const dmSans = DM_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-dm-sans',
-  display: 'swap',
-  adjustFontFallback: true,
-  preload: true,
-})
-
-const dmMono = DM_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-dm-mono',
   display: 'swap',
   adjustFontFallback: true,
   preload: true,
@@ -184,7 +175,7 @@ export default function RootLayout({
             dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
           />
         </head>
-        <body className={`${instrumentSerif.variable} ${dmSans.variable} ${dmMono.variable} font-sans antialiased`}>
+        <body className={`${instrumentSerif.variable} ${dmSans.variable} font-sans antialiased`}>
           <SkipLink href="#main-content" />
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <ConvexClientProvider>
