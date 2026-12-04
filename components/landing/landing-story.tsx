@@ -99,28 +99,28 @@ const plans = [flight, stay, train, dinner]
 
 const photos = [
   {
-    src: "/landing/story/skyline.jpg",
-    alt: "Golden-hour Manhattan skyline, with the Empire State and Chrysler buildings.",
-    credit: "Photo on Unsplash",
-    href: "https://unsplash.com/photos/1485871981521-5b1fd3805eee",
+    src: "/landing/story/jfk.jpg",
+    alt: "A JetBlue plane at a gate at JFK Airport.",
+    credit: "Photo: Tim, CC0",
+    href: "https://commons.wikimedia.org/wiki/File:JetBlue_E190_N328JB_at_JFK.jpg",
   },
   {
-    src: "/landing/story/hotel.jpg",
-    alt: "A hotel room with a made bed and warm lamps.",
-    credit: "Photo on Unsplash",
-    href: "https://unsplash.com/photos/1618773928121-c32242e63f39",
+    src: "/landing/story/ludlow.jpg",
+    alt: "Ludlow Street on the Lower East Side, fire escapes over the storefronts.",
+    credit: "Photo: Tim Rodenberg, CC BY 2.0",
+    href: "https://commons.wikimedia.org/wiki/File:Ludlow_Street.jpg",
   },
   {
-    src: "/landing/story/moynihan.jpg",
-    alt: "Moynihan Train Hall in New York, under the glass roof.",
-    credit: "Photo: D. Benjamin Miller, CC0",
-    href: "https://commons.wikimedia.org/wiki/File:Interior_of_Moynihan_Train_Hall.jpg",
+    src: "/landing/story/platform.jpg",
+    alt: "An Acela train beside the platform at New York Penn Station.",
+    credit: "Photo: Bonnachoven, CC0",
+    href: "https://commons.wikimedia.org/wiki/File:Acela_Express_in_New_York_Penn_Station_Platform.jpg",
   },
   {
-    src: "/landing/story/hotel.jpg",
-    alt: "A hotel room with a made bed and warm lamps.",
-    credit: "Photo on Unsplash",
-    href: "https://unsplash.com/photos/1618773928121-c32242e63f39",
+    src: "/landing/story/rooftop.jpg",
+    alt: "A rooftop bar in New York in late-day light, the skyline behind the crowd.",
+    credit: "Photo: Alex Proimos, CC BY 2.0",
+    href: "https://commons.wikimedia.org/wiki/File:Rooftop_Bar,_Metropolitan_Museum_Of_Art_(5894065780).jpg",
   },
 ]
 
@@ -174,11 +174,52 @@ function StoryCards({
   )
 }
 
-function StoryPhoto({ beat }: { beat: number }) {
-  const photo = photos[beat] ?? photos[0]
+function StoryProgress({ beat, onSelect }: { beat: number; onSelect?: (index: number) => void }) {
+  return (
+    <div className="story-progress" role="group" aria-label="Story beats">
+      {captions.map((caption, index) =>
+        onSelect ? (
+          <button
+            key={caption.lead}
+            type="button"
+            aria-current={index === beat ? "step" : undefined}
+            aria-label={`${caption.lead} ${index + 1} of ${captions.length}`}
+            onClick={() => onSelect(index)}
+          >
+            <span />
+          </button>
+        ) : (
+          <span key={caption.lead} className="story-progress__mark" aria-current={index === beat ? "step" : undefined} />
+        ),
+      )}
+    </div>
+  )
+}
+
+function StoryPhoto({ beat, crossfade }: { beat: number; crossfade: boolean }) {
+  if (!crossfade) {
+    const photo = photos[beat] ?? photos[0]
+    return (
+      <figure className="story-photo">
+        <Image src={photo.src} alt={photo.alt} width={1600} height={640} sizes="(max-width: 48rem) 92vw, 960px" />
+      </figure>
+    )
+  }
   return (
     <figure className="story-photo">
-      <Image src={photo.src} alt={photo.alt} width={1500} height={1000} sizes="(max-width: 48rem) 92vw, 720px" preload={beat === 0} />
+      {photos.map((photo, index) => (
+        <Image
+          key={photo.src}
+          src={photo.src}
+          alt={index === beat ? photo.alt : ""}
+          width={1600}
+          height={640}
+          sizes="(max-width: 48rem) 92vw, 960px"
+          className={index === beat ? "is-on" : "is-off"}
+          aria-hidden={index === beat ? undefined : true}
+          preload={index === 0}
+        />
+      ))}
     </figure>
   )
 }
@@ -220,7 +261,8 @@ export function LandingStory({
               <h2 className="landing-caption__lead">{caption.lead}</h2>
               <p>{caption.line}</p>
             </div>
-            <StoryPhoto beat={index} />
+            <StoryProgress beat={index} />
+            <StoryPhoto beat={index} crossfade={false} />
             <div className="story-pair">
               <div className="story-frame">
                 <p className="story-frame__name">Phone</p>
@@ -234,8 +276,11 @@ export function LandingStory({
           </section>
         ))}
         <p className="landing-credit">
-          <a href={photos[2].href}>{photos[2].credit}</a>
-          <a href={photos[0].href}>Skyline and room on Unsplash</a>
+          {photos.map((photo) => (
+            <a key={photo.href} href={photo.href}>
+              {photo.credit}
+            </a>
+          ))}
         </p>
       </div>
     )
@@ -263,7 +308,8 @@ export function LandingStory({
         <h2 className="landing-caption__lead">{caption.lead}</h2>
         <p>{caption.line}</p>
       </div>
-      <StoryPhoto beat={beat} />
+      <StoryProgress beat={beat} onSelect={setBeat} />
+      <StoryPhoto beat={beat} crossfade />
       <div className="story-pair">
         <div className="story-frame">
           <p className="story-frame__name">Phone</p>
