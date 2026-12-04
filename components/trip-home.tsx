@@ -1,18 +1,22 @@
 "use client"
 
 import { useState } from "react"
+import { BedDouble, MapPin, Moon, Sunrise } from "lucide-react"
 
 import type { GapAction, TripGap, TripHomeModel, UpcomingItem } from "@/lib/trip-home/detect"
-import { resolveAttendance } from "@/lib/attendees"
+import { goingLine, resolveAttendance } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
 import { Avatar } from "@/components/avatar"
+import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
 import { hueFor } from "@/lib/person-hue"
-import { OtherFaces, type FaceMark } from "@/components/audience-toggle"
+import { type FaceMark } from "@/components/audience-toggle"
 import { TravelMark } from "@/components/travel-mark"
 import { readTravelMode } from "@/lib/travel-mode"
 import { firstName } from "@/lib/travelers"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 import { Tile, type TileRail } from "@/components/tile/tile"
+import { describePlanWhen, type WhenPart, type WhenPlan } from "@/lib/plan-when"
+import { stayNights } from "@/lib/trip-kind"
 
 import "./trip-home.css"
 
@@ -29,8 +33,16 @@ export type TripHomeClaim = {
   displayName: string
 }
 
+export type TripHomePlan = WhenPlan & {
+  authorName?: string
+  confirmLine?: string
+  attendeeIds?: readonly string[]
+  travelMode?: string
+}
+
 type TripHomeProps = {
   model: TripHomeModel
+  plans?: readonly TripHomePlan[]
   members: TripHomeMember[]
   claims: TripHomeClaim[]
   currentUserId?: string
@@ -49,8 +61,34 @@ function railFor(kind: string): TileRail {
 
 function UpcomingMark({ item }: { item: UpcomingItem }) {
   const mode = readTravelMode(item.mark.toLowerCase()) ?? (item.mark === "Ride" ? "ride" : undefined)
-  if (!mode) return <>{item.mark}</>
-  return <TravelMark mode={mode} label={item.mark} />
+  if (mode) return <TravelMark mode={mode} label={item.mark} />
+  const Icon = item.kind === "stay" || item.mark === "Stay" ? BedDouble : MapPin
+  return (
+    <span className="inline-flex items-center gap-1">
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <span>{item.mark}</span>
+    </span>
+  )
+}
+
+function factParts(item: UpcomingItem, plan: TripHomePlan | undefined, plans: readonly TripHomePlan[]): WhenPart[] {
+  if (!plan) {
+    const route = item.locationTo?.trim() ? `${item.location} → ${item.locationTo.trim()}` : item.location.trim()
+    return route ? [{ text: route }] : []
+  }
+  const described = describePlanWhen(plan, plan.startDate, plans).parts.filter((part) => part.text !== "All day")
+  const parts = [...described]
+  const destination = plan.locationTo?.trim() ?? ""
+  const origin = plan.location.trim()
+  const route = origin && destination ? `${origin} → ${destination}` : origin || destination
+  if (route && !parts.some((part) => part.text === route)) parts.push({ text: route })
+  if (item.kind === "stay") {
+    const nights = stayNights(plan.startDate, plan.endDate)
+    const label = `${nights} night${nights === 1 ? "" : "s"}`
+    const counted = parts.some((part) => /^\d+ nights?$/i.test(part.text) || /^Night \d+ of \d+$/i.test(part.text))
+    if (!counted) parts.push({ text: label })
+  }
+  return parts
 }
 
 export function noteOthers<T extends { id: string }>(
@@ -74,18 +112,19 @@ export function noteOthers<T extends { id: string }>(
   })
 }
 
-function OthersNote({ people }: { people: readonly FaceMark[] | undefined }) {
-  if (!people || people.length === 0) return null
+function FactTag({ part }: { part: WhenPart }) {
   return (
-    <>
-      <OtherFaces people={people} />
-      <span className="sr-only">{`${people.map((person) => person.name).join(", ")}. Not you`}</span>
-    </>
+    <span className="plan-when__tag">
+      {part.icon === "sunrise" ? <Sunrise className="plan-when__icon" aria-hidden="true" /> : null}
+      {part.icon === "moon" ? <Moon className="plan-when__icon" aria-hidden="true" /> : null}
+      <span>{part.text}</span>
+    </span>
   )
 }
 
 export function TripHome({
   model,
+  plans = [],
   members,
   claims,
   currentUserId,
@@ -113,29 +152,57 @@ export function TripHome({
         <h2 className="trip-home__kicker">What&apos;s next</h2>
         {next ? (
           <div className="bento">
-            {[next, ...rest].map((item, index) => (
-              <Tile
-                key={item.id}
-                size={index === 0 ? "2x2" : "2x1"}
-                className={index === 0 ? "trip-home__hero" : "trip-home__row"}
-                kind={item.kind}
-                forOthers={Boolean(item.faces?.length)}
-                rail={railFor(item.kind)}
-                label={item.title}
-                kicker={<UpcomingMark item={item} />}
-                title={item.title}
-                body={
-                  <>
-                    {index === 0 ? <span className="trip-home__when">{item.whenLabel}</span> : null}
-                    <span className="trip-home__meta">
-                      <OthersNote people={item.faces} />
-                      <span className="trip-home__countdown">{item.countdown}</span>
-                    </span>
-                  </>
-                }
-                onClick={() => onOpenItem(item.id)}
-              />
-            ))}
+            {[next, ...rest].map((item) => {
+              const plan = plans.find((entry) => entry.id === item.id)
+              const parts = factParts(item, plan, plans)
+              const author = plan?.authorName?.trim() ?? ""
+              const confirm = plan?.confirmLine?.trim() ?? ""
+              const going = goingLine(plan?.attendeeIds, members)
+              const roster: AttendeeMember[] = members
+              return (
+                <Tile
+                  key={item.id}
+                  size="2x1"
+                  className="trip-home__row"
+                  kind={item.kind}
+                  forOthers={Boolean(item.faces?.length)}
+                  rail={railFor(item.kind)}
+                  label={item.title}
+                  kicker={<UpcomingMark item={item} />}
+                  title={item.title}
+                  body={
+                    <>
+                      <span className="trip-home__facts">
+                        {parts.length > 0 ? (
+                          <span className="trip-home__bits">
+                            {parts.map((part) => (
+                              <FactTag key={`${part.icon ?? "text"}-${part.text}`} part={part} />
+                            ))}
+                          </span>
+                        ) : (
+                          <span className="trip-home__bits" />
+                        )}
+                        <span className="trip-home__chip">{item.countdown}</span>
+                      </span>
+                      {author || confirm || roster.length > 0 || item.faces?.length ? (
+                        <span className="trip-home__people">
+                          {author ? <span className="trip-home__owner">{firstName(author)}</span> : null}
+                          {confirm ? <span className="trip-home__confirm">{confirm}</span> : null}
+                          {roster.length > 0 ? (
+                            <AttendeeStack attendeeIds={plan?.attendeeIds} members={roster} />
+                          ) : null}
+                          {item.faces?.length ? (
+                            <span className="sr-only">{`${item.faces.map((person) => person.name).join(", ")}. Not you`}</span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                      {going ? <span className="sr-only">{going}</span> : null}
+                    </>
+                  }
+                  onClick={() => onOpenItem(item.id)}
+                />
+              )
+            })}
           </div>
         ) : (
           <p className="trip-home__quiet">Nothing else is coming up.</p>

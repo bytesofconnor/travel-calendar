@@ -58,6 +58,12 @@
   background: var(--paper);
 }
 
+.tile__media:empty {
+  display: none;
+  min-height: 0;
+  flex: none;
+}
+
 .tile__media > img,
 .tile__media > svg {
   width: 100%;

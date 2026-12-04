@@ -676,11 +676,11 @@ export function ReviewGallery({
   const skipIdeasFocus = useRef(false)
   const vietnam = screen === "vietnam"
   const timing = screen === "timing"
-  const showHome = screen === "trip" || screen === "covered" || vietnam || timing
+  const showHome = screen === "trip" || screen === "covered" || screen === "travel" || vietnam || timing
   const tripStartDate = vietnam || timing ? "2027-06-11" : "2026-11-18"
   const tripEndDate = vietnam ? "2027-07-02" : timing ? "2027-06-14" : screen === "covered" ? "2026-11-18" : "2026-11-24"
   const catalog = vietnam ? vietnamItems : timing ? timingItems : screen === "month" ? monthItems : screen === "covered" ? coveredItems : screen === "travel" ? travelItems : plans
-  const homePlans = vietnam ? vietnamItems : timing ? timingItems : screen === "covered" ? coveredItems : plans
+  const homePlans = vietnam ? vietnamItems : timing ? timingItems : screen === "covered" ? coveredItems : screen === "travel" ? travelItems : plans
   const homeNow = vietnam || timing ? LATER_NOW : REVIEW_NOW
   const home = useMemo(
     () =>
@@ -1003,6 +1003,7 @@ export function ReviewGallery({
                       scope.kind === "everyone",
                     ),
                   }}
+                  plans={homePlans}
                   members={roster}
                   claims={claims}
                   currentUserId={USER_ID}
