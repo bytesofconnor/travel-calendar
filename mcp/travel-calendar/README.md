@@ -1,6 +1,6 @@
-# Jaunt Cal MCP
+# Jaunt Calendar MCP
 
-MCP server for the Jaunt Cal agent HTTP API. One tool list drives list and call. Every tool takes `host`. The server sends it as `X-Travel-Calendar-Host` and does not put it in the JSON body.
+MCP server for the Jaunt Calendar agent HTTP API. One tool list drives list and call. Every tool takes `host`. The server sends it as `X-Travel-Calendar-Host` and does not put it in the JSON body.
 
 - `check_access`
 - `list_trips`

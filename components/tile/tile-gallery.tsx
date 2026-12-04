@@ -5,7 +5,7 @@ import { useEffect } from "react"
 import { PageInset, PageShell } from "@/components/page-shell"
 import { Tile } from "@/components/tile/tile"
 import { useTripThemePack } from "@/components/use-trip-theme-pack"
-import { brand } from "@/lib/brand"
+import { JauntHomeMark } from "@/components/jaunt-mark"
 import { THEME_PACKS, parseThemePack, type ThemePackId } from "@/lib/theme-packs"
 
 import "./tile-gallery.css"
@@ -34,7 +34,7 @@ export function TileGallery({ theme }: { theme: string | null }) {
     <PageShell className="tile-gallery">
       <PageInset>
         <header className="tile-gallery__header">
-          <p className="tile-gallery__brand">{brand.name}</p>
+          <JauntHomeMark />
           <h1>Tiles</h1>
           <nav className="tile-gallery__themes" aria-label="Theme pack">
             {packs.map((item) => (

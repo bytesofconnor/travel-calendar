@@ -17,9 +17,10 @@ import {
 const css = renderDesignTokensCss()
 const darkCard = { l: 0.19, c: 0.012, h: 255 }
 
-test("the product name is Jaunt Cal", () => {
-  assert.equal(brand.name, "Jaunt Cal")
-  assert.equal(brand.shortName, "Jaunt Cal")
+test("the product name is Jaunt", () => {
+  assert.equal(brand.name, "Jaunt")
+  assert.equal(brand.shortName, "Jaunt")
+  assert.equal(brand.fullName, "Jaunt Calendar")
 })
 
 test("the inner radius is the outer radius minus the padding", () => {

@@ -1256,14 +1256,31 @@
   }
 
   @media (max-width: 767px) {
-    .trip-cover__brand {
-      display: none;
+    .trip-cover--compact .trip-cover__content {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 0.15rem;
+      row-gap: 0.1rem;
+      padding-top: max(0.45rem, var(--safe-top));
+      padding-bottom: 0.35rem;
     }
 
-    .trip-cover--compact .trip-cover__content {
-      gap: 0.2rem;
-      padding-top: max(0.7rem, var(--safe-top));
-      padding-bottom: 0.55rem;
+    .trip-cover--compact .trip-cover__brand {
+      grid-column: 1;
+      grid-row: 1;
+      width: max-content;
+    }
+
+    .trip-cover--compact .trip-cover__content > h1 {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 0;
+    }
+
+    .trip-cover--compact .trip-cover__meta {
+      grid-column: 1 / -1;
+      grid-row: 2;
     }
 
     .trip-cover__switch {
@@ -1318,15 +1335,47 @@
     font: inherit;
   }
 
-  .trip-home__hero {
+  .trip-home .tile.trip-home__hero,
+  .trip-home .tile.trip-home__row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0.75rem 0.85rem;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    padding: 10px 12px 10px 16px;
+    text-align: left;
+  }
+
+  .trip-home .tile .tile__copy {
+    width: 100%;
+    align-self: stretch;
+    gap: 0.2rem;
+  }
+
+  .trip-home .tile .tile__kicker {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: none;
+  }
+
+  .trip-home .tile .tile__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .trip-home .tile .tile__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .trip-home__hero {
     border-radius: 0.75rem;
-    border-left-width: 3px;
-    border-left-color: var(--foreground);
   }
 
   .trip-home__hero[data-kind="flight"] { border-left-color: var(--kind-flight); }
@@ -1386,6 +1435,71 @@
     max-width: var(--layout-measure);
   }
 
+  .trip-home__facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 4px;
+    min-width: 0;
+  }
+
+  .trip-home__bits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .trip-home__bits .plan-when__tag {
+    min-height: 0;
+  }
+
+  .trip-home .plan-when {
+    margin-top: 0;
+  }
+
+  .trip-home__chip {
+    justify-self: end;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid var(--foreground);
+    border-radius: 2px;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .trip-home__people {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+
+  .trip-home__owner,
+  .trip-home__confirm {
+    min-width: 0;
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .trip-home__people .plan-faces {
+    margin-left: auto;
+  }
+
+  .trip-home .weather-row {
+    margin-top: 10px;
+    max-width: calc(100% - 4.75rem);
+  }
+
   .trip-home__meta {
     display: flex;
     align-items: center;
@@ -1411,12 +1525,7 @@
   }
 
   .trip-home .tile.trip-home__row {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.35rem;
     min-height: 2.75rem;
-    padding: 0.7rem 0.85rem 0.7rem 1rem;
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     background: var(--card);
@@ -2942,48 +3051,55 @@
     content: none;
   }
 
-  .compass-loader {
-    width: 4.5rem;
-    height: 4.5rem;
-    overflow: visible;
-    color: var(--foreground);
-    --compass-accent: oklch(0.46 0.13 var(--h-together, 40));
+  .jaunt-home {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    color: #0e0f12;
+    border-radius: 0.5rem;
   }
 
-  .dark .compass-loader {
-    --compass-accent: oklch(0.8 0.11 var(--h-together, 40));
+  .jaunt-home__mark {
+    display: block;
+    width: 2.5rem;
+    height: auto;
   }
 
-  .compass-loader__rose,
-  .compass-loader__needle {
-    transform-box: fill-box;
-    transform-origin: center;
+  .jaunt-home--compact .jaunt-home__mark {
+    width: 1.75rem;
+  }
+
+  .dark .jaunt-home,
+  .jaunt-home--on-dark,
+  .dark .jaunt-home--on-dark {
+    color: #f7f5ef;
+  }
+
+  .jaunt-home:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .jaunt-tile,
+  .jaunt-splash {
+    display: block;
+  }
+
+  .jaunt-tile {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .jaunt-splash {
+    width: 4rem;
+    height: 4rem;
   }
 
   @media (forced-colors: active) {
-    .compass-loader {
-      --compass-accent: CanvasText;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .compass-loader__rose,
-    .compass-loader__needle {
-      will-change: transform;
-    }
-
-    .compass-loader__rose {
-      animation: compass-rose-spin 18s linear infinite;
-    }
-
-    .compass-loader__needle {
-      animation: compass-needle 3.4s cubic-bezier(0.16, 0.8, 0.2, 1) infinite;
-    }
-
-    .compass-loader__ring {
-      stroke-dasharray: 100;
-      stroke-dashoffset: 100;
-      animation: compass-ring-draw 0.75s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    .jaunt-home {
+      color: CanvasText;
     }
   }
 
@@ -4221,37 +4337,6 @@
 
   to {
     opacity: 1;
-  }
-}
-
-@keyframes compass-rose-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes compass-needle {
-  0% {
-    transform: rotate(-34deg);
-  }
-
-  46% {
-    transform: rotate(7deg);
-  }
-
-  64% {
-    transform: rotate(-2.5deg);
-  }
-
-  78%,
-  100% {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes compass-ring-draw {
-  to {
-    stroke-dashoffset: 0;
   }
 }
 

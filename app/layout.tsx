@@ -31,7 +31,7 @@ const dmSans = DM_Sans({
 })
 
 const SITE_URL = 'https://jauntcal.app'
-const SITE_NAME = brand.name
+const SITE_NAME = brand.fullName
 const TITLE = `${SITE_NAME} — One shared calendar for the trip`
 const DESCRIPTION =
   'One shared calendar for the people on a trip. Plan every flight, stay, and day together, from one person to a group of ten.'
@@ -84,7 +84,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} — a shared trip calendar`,
+        alt: `${brand.name} — a shared trip calendar`,
       },
     ],
   },
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
-    images: ['/og-image.png'],
+    images: ['/twitter-image.png'],
         creator: '@travelcalendar',
   },
   alternates: {
@@ -102,16 +102,19 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
       { url: '/icon.svg', type: 'image/svg+xml' },
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
-    shortcut: '/icon.svg',
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    shortcut: '/favicon.svg',
+    other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#DF7752' }],
   },
   appleWebApp: {
     capable: true,
-    title: brand.name,
+    title: brand.shortName,
     statusBarStyle: "black-translucent",
   },
   formatDetection: {
@@ -131,8 +134,8 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#1c1f27' },
-    { media: '(prefers-color-scheme: dark)', color: '#16181e' },
+    { media: '(prefers-color-scheme: light)', color: '#F7F5EF' },
+    { media: '(prefers-color-scheme: dark)', color: '#0E0F12' },
   ],
 }
 
@@ -170,6 +173,8 @@ export default function RootLayout({
       <html lang="en" suppressHydrationWarning>
         <head>
           <meta name="color-scheme" content="light dark" />
+          <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#DF7752" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

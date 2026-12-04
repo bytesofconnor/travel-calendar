@@ -1,4 +1,4 @@
-# Jaunt Cal
+# Jaunt Calendar
 
 Shared trip calendar for the people on a trip. One calendar, from one person to a group of ten, always in sync.
 
