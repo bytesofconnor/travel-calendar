@@ -187,48 +187,24 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(ring.style).not.toBe("none")
     expect(ring.width).toBeGreaterThan(0)
 
-    const video = page.locator(".landing-hero video")
-    await expect(video).toHaveCount(1)
-    const file = width === 390 ? "landing-hero-540.mp4" : "landing-hero-1080.mp4"
-    const sources = await video.evaluate((node) =>
-      [...node.querySelectorAll("source")].map((source) => ({
-        media: source.media,
-        src: source.getAttribute("src"),
-      })),
-    )
-    expect(sources).toEqual([
-      { media: "(max-width: 767px)", src: "/landing/landing-hero-540.mp4" },
-      { media: "(min-width: 768px)", src: "/landing/landing-hero-1080.mp4" },
-    ])
-    const playback = await video.evaluate((node) => {
-      const element = node as HTMLVideoElement
-      return {
-        muted: element.muted,
-        loop: element.loop,
-        inline: element.hasAttribute("playsinline"),
-        preload: element.getAttribute("preload"),
-        poster: element.getAttribute("poster"),
-      }
+    await expect(page.locator(".landing-hero video")).toHaveCount(0)
+    await expect(page.getByRole("button", { name: /^(Pause|Play)$/ })).toHaveCount(0)
+    await expect(page.locator(".landing-hero .landing-hills")).toHaveCount(1)
+    const lines = await heading.locator(".landing-hero__line").evaluateAll((nodes) => {
+      const tops = nodes.map((node) => Math.round(node.getBoundingClientRect().top))
+      return new Set(tops).size
     })
-    expect(playback.muted).toBe(true)
-    expect(playback.loop).toBe(true)
-    expect(playback.inline).toBe(true)
-    expect(playback.preload).toBe("metadata")
-    expect(playback.poster).toBe("/landing/landing-hero-poster.jpg")
-    if (testInfo.project.name !== "webkit") {
-      await expect.poll(async () => video.evaluate((node) => (node as HTMLVideoElement).currentSrc)).toContain(file)
-    }
-    const film = page.getByRole("button", { name: /^(Pause|Play)$/ })
-    await expect(film).toBeVisible()
-    const filmBox = await film.boundingBox()
-    expect(filmBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-    if (testInfo.project.name !== "webkit") {
-      const pause = page.getByRole("button", { name: "Pause" })
-      await expect(pause).toBeVisible()
-      await pause.click()
-      await expect(page.getByRole("button", { name: "Play" })).toHaveAttribute("aria-pressed", "true")
-      expect(await video.evaluate((node) => (node as HTMLVideoElement).paused)).toBe(true)
-    }
+    expect(lines).toBe(width === 390 ? 2 : 1)
+    const sun = await page.locator(".landing-sun").evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { width: Number.parseFloat(style.borderTopWidth), color: style.borderTopColor }
+    })
+    expect(sun.width).toBeGreaterThan(0)
+    expect(sun.color).not.toBe("rgba(0, 0, 0, 0)")
+    const signIn = page.getByRole("button", { name: "Sign in", exact: true })
+    await expect(signIn).toBeVisible()
+    const signBox = await signIn.boundingBox()
+    expect(signBox?.height ?? 0).toBeGreaterThanOrEqual(44)
 
     const board = page.locator(".landing-board")
     await board.scrollIntoViewIfNeeded()
@@ -236,8 +212,19 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(board).toContainText("Alex is handling this")
     await expect(board).toContainText("Hoi An house")
     await expect(page.locator(".landing-dock .tile").first()).toBeVisible()
-    await expect(page.locator(".landing-sun")).toHaveCount(0)
     await expect(page.locator(".landing-place")).toHaveCount(0)
+    await expect(page.getByRole("article", { name: "The same hills." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Start the trip together." })).toBeVisible()
+    const ground = await page.locator(".landing-ground").evaluate((element) => getComputedStyle(element).backgroundColor)
+    const paper = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
+    expect(ground).not.toBe(paper)
+    const straddle = await page.evaluate(() => {
+      const tile = document.querySelector(".landing-dock .tile")
+      const band = document.querySelector(".landing-ground")
+      if (!(tile instanceof HTMLElement) || !(band instanceof HTMLElement)) return 0
+      return band.getBoundingClientRect().top - tile.getBoundingClientRect().top
+    })
+    expect(straddle).toBeGreaterThan(8)
     const stay = page.getByRole("article", { name: "Hoi An house" })
     await expect(stay).toHaveAttribute("data-rail", "stay")
     const slack = await page.locator(".landing-dock .tile", { hasText: "Who's handling it" }).evaluate((element) => {
@@ -318,15 +305,19 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await expect(page.locator(".landing-hero video")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0)
   const held = await page.locator(".landing-hero").evaluate((hero) => {
+    const drift = hero.querySelector(".landing-hills__drift")
     const title = hero.querySelector(".landing-hero__title")
-    const titleStyle = title ? getComputedStyle(title) : null
     return {
+      hills: hero.querySelectorAll(".landing-hills").length,
+      drift: drift ? getComputedStyle(drift).animationName : "",
+      title: title ? getComputedStyle(title).animationName : "",
       poster: getComputedStyle(hero).backgroundImage,
-      animation: titleStyle?.animationName ?? "",
     }
   })
-  expect(held.poster).toContain("landing-hero-poster.jpg")
-  expect(held.animation).toBe("none")
+  expect(held.hills).toBe(1)
+  expect(held.drift).toBe("none")
+  expect(held.title).toBe("none")
+  expect(held.poster).not.toContain("landing-hero-poster")
   const box = await google.boundingBox()
   expect(box).not.toBeNull()
   expect(box!.height).toBeGreaterThanOrEqual(44)
