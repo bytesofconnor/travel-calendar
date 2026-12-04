@@ -43,6 +43,7 @@ export function LandingBoard({
             title="Jun 11–20"
             body={
               <>
+                <Faces />
                 <div className="landing-switch" role="group" aria-label="List or month">
                   <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
                     List
@@ -63,7 +64,7 @@ export function LandingBoard({
               title="Alex is handling this"
               body={
                 <>
-                  <AlexPortrait />
+                  <Faces />
                   <span className="landing-claim">
                     <span className="landing-claim__dot" aria-hidden="true" />
                     Street food walk · Sun 13
@@ -76,17 +77,17 @@ export function LandingBoard({
               rail="stay"
               className="landing-book"
               label="Hoi An house"
-              kicker="Stay"
+              kicker="Sat 12 · Stay"
               title="Hoi An house"
               media={
                 <span className="landing-photo">
-                  <LandingHills className="landing-hills--photo" />
+                  <LandingHills />
                 </span>
               }
-              body="airbnb.com"
               footer={
-                <a className="landing-open" href="https://www.airbnb.com" target="_blank" rel="noopener noreferrer">
-                  Open
+                <a className="landing-open-row" href="https://www.airbnb.com" target="_blank" rel="noopener noreferrer">
+                  <span>airbnb.com</span>
+                  <span>Open →</span>
                 </a>
               }
             />
@@ -117,12 +118,12 @@ export function LandingBoard({
       <div className="landing-night">
         <Tile
           size="4x1"
-          variant="hills"
+          className="landing-interlude"
           label="The same hills."
           title="The same hills."
           media={
             <>
-              <LandingHills className="landing-hills--on-dark" />
+              <LandingHills />
               <span className="landing-interlude__sun" aria-hidden="true" />
             </>
           }
@@ -139,14 +140,20 @@ export function LandingBoard({
   )
 }
 
-function AlexPortrait() {
+const faces = ["#C48A62", "#8C6A4A", "#D7B49A"]
+
+function Faces() {
   return (
-    <svg className="landing-portrait" viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" fill="#E4CDB8" />
-      <path d="M8 66c3-18 14-26 24-26s21 8 24 26" fill="#C48A62" />
-      <circle cx="32" cy="28" r="12" fill="#C48A62" />
-      <path d="M16 30c1-14 7-20 16-20s15 6 16 20c-4-6-10-8-16-8s-12 2-16 8Z" fill="#3A2A22" />
-    </svg>
+    <span className="landing-faces" aria-hidden="true">
+      {faces.map((fill) => (
+        <svg key={fill} viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="16" fill={fill} />
+          <circle cx="16" cy="14" r="6" fill="#F6E6D8" />
+          <path d="M7 28c1.2-6.5 4.4-10 9-10s7.8 3.5 9 10" fill="#F6E6D8" />
+          <path d="M8 15c1-8 4.2-12 8-12s7 4 8 12c-2.2-3.2-5-4.4-8-4.4s-5.8 1.2-8 4.4Z" fill="#3A2A22" />
+        </svg>
+      ))}
+    </span>
   )
 }
 
@@ -183,11 +190,16 @@ function June() {
         ))}
       </div>
       <div className="landing-month__grid">
-        {cells.map((day, index) => (
-          <span key={index} className={day && day >= 11 && day <= 20 ? "is-mark" : undefined}>
-            {day ?? ""}
-          </span>
-        ))}
+        {cells.map((day, index) => {
+          const claimed = day === 13 || day === 17
+          const range = day != null && day >= 11 && day <= 20
+          const mark = claimed ? "is-claim" : range ? "is-range" : undefined
+          return (
+            <span key={index} className={mark}>
+              {day ?? ""}
+            </span>
+          )
+        })}
       </div>
     </div>
   )

@@ -1410,15 +1410,16 @@
     border-top: 1px solid var(--border);
   }
 
-  .trip-home__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 0.5rem 0.75rem;
-    padding: 0.65rem 0.15rem;
-    border-width: 0 0 1px;
-    border-radius: 0;
-    background: transparent;
+  .trip-home .tile.trip-home__row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding: 0.7rem 0.85rem 0.7rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
   }
 
   .trip-home__gaps {
