@@ -126,7 +126,7 @@ Each phase is its own pull request. The next phase starts after the previous one
 
 1. Tokens and this file. No screen reads the new color tokens yet, so existing screens keep their colors. The name chrome reads `brand.name`. The installed app name and the Apple web app title were `Together`. They now read `brand.name`.
 2. The Tile component, slots, variants, and six states, with tests. The gallery is `/design`. It returns 404 unless `UI_REVIEW=1`, and nothing in the product links to it. It shows every size, variant, and state on all five papers, light and dark.
-3. The signed-out landing, concept E, at a desktop width and at 390px. The first row docks over the hills film. The film keeps the pause control and the poster fallback that reduced motion already uses.
+3. The signed-out landing is concept E. The first row docks over the hills film. The film has a pause control, and reduced motion shows the poster.
 4. Trip home uses tiles for what is next and for who is handling it. The gap data, the claim mutation, and the MCP tools stay as they are.
 
 `docs/design-system.md` and the shadcn `--radius` stay until a screen moves. Month chips keep `--kind-flight` and `--kind-stay` until a phase says otherwise. This plan does not restyle month, list, or the add sheet.

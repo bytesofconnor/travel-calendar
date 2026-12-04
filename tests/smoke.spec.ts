@@ -5,7 +5,7 @@ const CANONICAL_ORIGIN = "https://www.travelcalendar.space"
 const pages = [
   {
     path: "/",
-    heading: "Plan the trip together",
+    heading: "The trip, in one place.",
     login: true,
   },
   {
@@ -37,7 +37,7 @@ for (const pageDef of pages) {
 
     if (pageDef.login) {
       await expect(
-        page.getByRole("button", { name: "Continue with Google" }),
+        page.getByRole("button", { name: "Sign in with Google" }).first(),
       ).toBeVisible()
     }
 
@@ -55,9 +55,9 @@ test("invite link keeps join on the login screen", async ({ page }) => {
 
   expect(response?.status()).toBe(200)
   await expect(
-    page.getByRole("heading", { name: "Plan the trip together", level: 1 }),
+    page.getByRole("heading", { name: "The trip, in one place.", level: 1 }),
   ).toBeVisible()
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   await expect(page).toHaveURL(/[?&]join=ab12cd34ef56(?:&|$)/)
 })
 

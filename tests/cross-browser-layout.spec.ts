@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
 const coreScreens = [
-  { id: "landing", path: "/", ready: "Continue with Google" },
+  { id: "landing", path: "/", ready: "Sign in with Google" },
   { id: "join-link", path: "/?join=ab12cd34ef56", ready: "Invite ab12cd34ef56 is ready" },
   { id: "trip-list", path: "/review?screen=trips", ready: "Your trips" },
   { id: "trip", path: "/review?screen=trip", ready: "Lisbon with you" },

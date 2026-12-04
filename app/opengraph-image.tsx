@@ -46,7 +46,7 @@ export default function OGImage() {
             letterSpacing: '-0.03em',
           }}
         >
-          Plan the trip together.
+          The trip, in one place.
         </div>
 
         <div
