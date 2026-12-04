@@ -141,8 +141,8 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
         if (cardInBand) break
       }
       scroller.scrollTop = maxScroll
-      const home = scroller.querySelector(".trip-home")?.getBoundingClientRect()
-      const restingBottom = home?.bottom ?? 0
+      const lastCard = [...scroller.querySelectorAll(".plan-card")].at(-1)
+      const restingBottom = lastCard?.getBoundingClientRect().bottom ?? 0
       let cardClear = false
       for (let top = 0; top <= maxScroll && !cardClear; top += 24) {
         scroller.scrollTop = top

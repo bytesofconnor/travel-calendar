@@ -324,8 +324,9 @@
     min-height: 0;
     flex: 1;
     flex-direction: column;
-    /* Room so the last list block can rest above the 56px add button. */
-    --list-edge-clear: calc(72px + 56px + 1.5rem + min(var(--safe-bottom), 5rem));
+    /* Room so a focused row stays clear of the add button. The list
+       content uses a taller pad so the last card can rest above it. */
+    --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
   }
 
   /* Month ends its scrollport above the add button. The month grid is a
@@ -338,12 +339,6 @@
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
     margin-bottom: 0;
     scroll-padding-bottom: var(--list-edge-clear);
-  }
-
-  @media (max-width: 767px) {
-    .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
-      margin-bottom: calc(72px + 56px + 1rem + min(var(--safe-bottom), 5rem));
-    }
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll :focus-visible {
@@ -395,7 +390,7 @@
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
-    padding-bottom: var(--list-edge-clear);
+    padding-bottom: calc(72px + 56px + 1.5rem + min(var(--safe-bottom), 5rem));
   }
 
   .page-frame__column--add .month-view {
