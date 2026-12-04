@@ -1,5 +1,4 @@
 .landing {
-  --type-mono: var(--font-dm-mono), "DM Mono", ui-monospace, monospace;
   --shot: min(72rem, 100%);
   --shot-gap: 1.5rem;
   --shot-pad: 1.75rem;
@@ -59,22 +58,58 @@ html:not(.dark):not([data-theme]) .landing {
 }
 
 .landing-bar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  min-height: 2.75rem;
+  color: var(--ink);
+  font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.landing-bar__mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
 }
 
 .landing-bar__sign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: max(var(--control-min), 2.75rem);
   min-height: max(var(--control-min), 2.75rem);
-  padding: 0 var(--space-3);
-  border: none;
-  border-radius: var(--radius-inner);
+  padding: 0 0.95rem;
+  border: 1px solid color-mix(in oklab, var(--ink) 55%, transparent);
+  border-radius: 999px;
   background: transparent;
   color: var(--ink);
   font: inherit;
+  font-size: 0.875rem;
   font-weight: 600;
+  letter-spacing: -0.011em;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.landing-bar__sign:hover {
+  border-color: var(--ink);
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+  box-shadow: 0 8px 18px -14px var(--ink);
+  transform: translateY(-1px);
+}
+
+.landing-bar__sign:active {
+  background: color-mix(in oklab, var(--ink) 14%, transparent);
+  box-shadow: none;
+  transform: translateY(1px);
 }
 
 .landing-hero__copy {
@@ -108,23 +143,60 @@ html:not(.dark):not([data-theme]) .landing {
 }
 
 .landing-primary {
+  --landing-btn: #14120f;
+  --landing-btn-ink: #f7f4ee;
   display: inline-flex;
   min-height: max(var(--button-primary), 3.25rem);
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 0.7rem;
   margin-top: var(--space-4);
-  padding: 0 var(--space-5);
-  border: none;
+  padding: 0 1.35rem 0 1.05rem;
+  border: 1px solid #f7f4ee;
   border-radius: 999px;
-  background: var(--together-solid);
-  color: var(--together-ink);
+  background: var(--landing-btn);
+  color: var(--landing-btn-ink);
   font: inherit;
   font-weight: 600;
+  letter-spacing: -0.011em;
+  box-shadow: 0 1px 0 color-mix(in oklab, #f7f4ee 22%, transparent), 0 12px 24px -16px #14120f;
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.landing-g {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.landing-primary__spin {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.landing-primary:hover:not(:disabled) {
+  background: #2c2824;
+  box-shadow: 0 16px 30px -16px #14120f;
+  transform: translateY(-1px);
+}
+
+.landing-primary:hover:not(:disabled) .landing-g {
+  transform: translateX(3px);
+}
+
+.landing-primary:active:not(:disabled) {
+  background: #0c0b09;
+  box-shadow: none;
+  transform: translateY(1px);
 }
 
 .landing-primary:disabled {
-  opacity: 0.72;
+  background: #3a3632;
+  color: #f7f4ee;
 }
 
 .landing-bar__sign:focus-visible,
@@ -141,8 +213,9 @@ html:not(.dark):not([data-theme]) .landing {
 }
 
 .landing-primary:focus-visible {
-  outline: 3px solid var(--together-ink);
+  outline: 2px solid #14120f;
   outline-offset: 3px;
+  box-shadow: 0 0 0 2px #f7f4ee, 0 0 0 5px #14120f;
 }
 
 svg.landing-hero__hills {
@@ -602,6 +675,10 @@ svg.landing-hero__hills {
   .landing-hills__drift {
     animation: landing-hills-drift 4s var(--ease-settle) forwards;
   }
+
+  .landing-hero__copy {
+    animation: landing-settle 700ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
+  }
 }
 
 .landing-hero__line {
@@ -650,7 +727,7 @@ svg.landing-hero__hills {
 .landing-stage {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 2.5rem;
   margin-top: -6.5rem;
   padding: 0 max(var(--layout-gutter), var(--safe-right)) 4rem max(var(--layout-gutter), var(--safe-left));
 }
@@ -677,12 +754,12 @@ svg.landing-hero__hills {
 .landing-kicker,
 .landing-live {
   color: var(--ink);
-  font-family: var(--type-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  line-height: 1;
-  text-transform: uppercase;
+  font-family: var(--type-ui);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
 .landing-live {
@@ -753,12 +830,6 @@ svg.landing-hero__hills {
   background: color-mix(in oklab, var(--ink) 32%, var(--tile));
 }
 
-.landing-window .avatar {
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.75rem;
-}
-
 .landing-window__name {
   min-width: 0;
   overflow: hidden;
@@ -784,10 +855,6 @@ svg.landing-hero__hills {
   text-align: left;
 }
 
-.landing-window .shot-dinner {
-  min-width: 0;
-}
-
 .shot-row {
   display: grid;
   grid-template-columns: 1.5rem minmax(0, 1fr) auto;
@@ -805,7 +872,8 @@ svg.landing-hero__hills {
 .shot-day {
   display: block;
   color: var(--ink);
-  font-family: var(--type-mono);
+  font-family: var(--type-ui);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -902,15 +970,15 @@ svg.landing-hero__hills {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
-  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
   font-weight: 400;
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .landing-caption p {
-  max-width: 36rem;
-  margin: 0.65rem auto 0;
+  max-width: 38rem;
+  margin: 1rem auto 0;
   color: var(--ink);
   font-size: 1.125rem;
   font-weight: 400;
@@ -943,7 +1011,8 @@ svg.landing-hero__hills {
 
 .shot-month__title {
   color: var(--ink);
-  font-family: var(--type-mono);
+  font-family: var(--type-ui);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -956,7 +1025,8 @@ svg.landing-hero__hills {
   gap: 0.5rem;
   margin-top: 1rem;
   color: var(--ink);
-  font-family: var(--type-mono);
+  font-family: var(--type-ui);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -1020,92 +1090,106 @@ svg.landing-hero__hills {
   }
 
   .landing-stage {
-    gap: 1.35rem;
+    gap: 2rem;
   }
 }
 
-@keyframes dinner-mia {
-  0%, 16% { clip-path: inset(0 0 100% 0); transform: translateY(-8px); }
-  28%, 100% { clip-path: inset(0); transform: none; }
+.landing-month .month-view {
+  padding: 0;
 }
 
-@keyframes dinner-alex {
-  0%, 30% { clip-path: inset(0 0 100% 0); transform: translateY(-8px); }
-  42%, 100% { clip-path: inset(0); transform: none; }
+.landing-month .month-grid {
+  border: 0;
+  background: transparent;
 }
 
-@keyframes claim-drop {
-  0%, 50% { clip-path: inset(0 0 100% 0); transform: translateY(-8px); }
-  66%, 100% { clip-path: inset(0); transform: none; }
+.landing-month .month-bar__title,
+.landing-month .month-bar__kind,
+.landing-month .month-chip__kind {
+  display: inline;
 }
 
-@keyframes onit-press {
-  0%, 44% {
-    background: transparent;
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--line);
+.landing-month .month-day__chips .month-chip {
+  display: flex;
+}
+
+.landing-month .month-day__chips .month-squeeze,
+.landing-month .month-day__chips .month-more {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .landing-month .month-chip__title,
+  .landing-month .month-chip__kind > span > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
-  58%, 100% {
-    background: var(--together-solid);
-    color: var(--together-ink);
-    box-shadow: none;
+
+  .landing-month .month-chip__short {
+    display: block;
+  }
+
+  .landing-month .month-chip {
+    flex-wrap: wrap;
+    font-size: 0.6875rem;
   }
 }
 
-@keyframes draw-check {
-  0%, 56% { stroke-dashoffset: 16; }
-  74%, 100% { stroke-dashoffset: 0; }
-}
-
-@keyframes live-dot {
-  0%, 28% { opacity: 0.45; }
-  40%, 70% { opacity: 1; }
-  100% { opacity: 0.45; }
-}
-
-@keyframes bar-grow {
-  0%, 42% { transform: scaleX(0); }
-  70%, 100% { transform: scaleX(1); }
+@keyframes landing-rise {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(14px);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .landing-desk[data-playing="true"] .shot-dinner--mia,
-  .landing-desk[data-playing="true"] .shot-added {
-    animation: dinner-mia 5.5s linear infinite;
-  }
+  @supports (animation-timeline: view()) {
+    .landing-rise:not([data-shown="true"]) {
+      animation-name: landing-rise;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
 
-  .landing-desk[data-playing="true"] .shot-dinner--alex {
-    animation: dinner-alex 5.5s linear infinite;
-  }
+    .landing-window--mia .landing-rise:not([data-shown="true"]) {
+      animation-range: entry calc(var(--i, 0) * 5%) entry calc(28% + var(--i, 0) * 5%);
+    }
 
-  .landing-desk[data-playing="true"] .shot-claim--live {
-    animation: claim-drop 5.5s linear infinite;
-  }
+    .landing-window--alex .landing-rise:not([data-shown="true"]) {
+      animation-range: entry calc(12% + var(--i, 0) * 5%) entry calc(40% + var(--i, 0) * 5%);
+    }
 
-  .landing-desk[data-playing="true"] .shot-onit {
-    animation: onit-press 5.5s step-end infinite;
+    .landing-month .landing-rise:not([data-shown="true"]) {
+      animation-range: entry calc(var(--i, 0) * 3%) entry calc(22% + var(--i, 0) * 3%);
+    }
   }
-
-  .landing-desk[data-playing="true"] .landing-check__mark {
-    stroke-dasharray: 16;
-    animation: draw-check 5.5s linear infinite;
-  }
-
-  .landing-desk[data-playing="true"] .landing-live__dot {
-    animation: live-dot 5.5s linear infinite;
-  }
-
-  .landing-month[data-playing="true"] .shot-month__stay {
-    animation: bar-grow 5s linear infinite;
-  }
-}
-
-.landing-board[data-motion="paused"] * {
-  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-pause {
-    display: none;
+  .landing-primary,
+  .landing-primary .landing-g,
+  .landing-bar__sign {
+    transition: none;
+  }
+
+  .landing-primary__spin.animate-spin {
+    animation: none;
+  }
+
+  .landing-primary:hover:not(:disabled),
+  .landing-primary:active:not(:disabled),
+  .landing-bar__sign:hover,
+  .landing-bar__sign:active,
+  .landing-primary:hover:not(:disabled) .landing-g {
+    transform: none;
   }
 }
