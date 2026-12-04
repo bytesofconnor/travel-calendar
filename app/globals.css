@@ -1257,9 +1257,30 @@
 
   @media (max-width: 767px) {
     .trip-cover--compact .trip-cover__content {
-      gap: 0.2rem;
-      padding-top: max(0.7rem, var(--safe-top));
-      padding-bottom: 0.55rem;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 0.15rem;
+      row-gap: 0.1rem;
+      padding-top: max(0.45rem, var(--safe-top));
+      padding-bottom: 0.35rem;
+    }
+
+    .trip-cover--compact .trip-cover__brand {
+      grid-column: 1;
+      grid-row: 1;
+      width: max-content;
+    }
+
+    .trip-cover--compact .trip-cover__content > h1 {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 0;
+    }
+
+    .trip-cover--compact .trip-cover__meta {
+      grid-column: 1 / -1;
+      grid-row: 2;
     }
 
     .trip-cover__switch {
