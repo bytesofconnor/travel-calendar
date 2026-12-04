@@ -1103,39 +1103,64 @@ svg.landing-hero__hills {
   background: transparent;
 }
 
-.landing-month .month-bar__title,
-.landing-month .month-bar__kind,
-.landing-month .month-chip__kind {
+.landing-month .month-dow__long {
   display: inline;
 }
 
-.landing-month .month-day__chips .month-chip {
-  display: flex;
-}
-
-.landing-month .month-day__chips .month-squeeze,
-.landing-month .month-day__chips .month-more {
+.landing-month .month-dow__short {
   display: none;
 }
 
-@media (max-width: 47.99rem) {
-  .landing-month .month-chip__title,
-  .landing-month .month-chip__kind > span > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
+.landing-month .month-bg[data-trip="true"] {
+  --edge-t: 0px;
+  --edge-r: 0px;
+  --edge-b: 0px;
+  --edge-l: 0px;
+  background: color-mix(in oklab, var(--foreground) 7%, var(--background));
+}
 
-  .landing-month .month-chip__short {
-    display: block;
-  }
+.landing-month .month-bar {
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 2.25rem;
+  height: auto;
+  overflow: hidden;
+}
 
-  .landing-month .month-chip {
-    flex-wrap: wrap;
-    font-size: 0.6875rem;
-  }
+.landing-month .month-bar[data-kind="flight"] {
+  border-left-color: var(--kind-flight);
+}
+
+.landing-month .month-bar[data-kind="place"] {
+  border-left-color: var(--kind-place);
+}
+
+.landing-month .month-bar__title {
+  display: block;
+  flex: 1 1 7rem;
+  min-width: min(100%, 7rem);
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.landing-span__icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: 0 0 auto;
+}
+
+.landing-month .plan-faces {
+  flex: 0 0 auto;
+  max-width: none;
+  margin-top: 0;
+}
+
+.landing-month .plan-faces__row {
+  overflow: visible;
 }
 
 @keyframes landing-rise {

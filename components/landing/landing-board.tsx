@@ -2,16 +2,14 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 
-import { type AttendeeMember } from "@/components/attendee-faces"
-import { OtherFaces, type FaceMark } from "@/components/audience-toggle"
+import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
 import { PlanCard } from "@/components/trip-story-view"
 import { Avatar } from "@/components/avatar"
-import { TravelMark } from "@/components/travel-mark"
 import { brand } from "@/lib/brand"
 import type { TripItem } from "@/lib/kanban-store"
-import { itemsOnDay, phonePlanLabel, stayBarsForWeek, tripEdges, type MonthDayCell } from "@/lib/month-layout"
-import { hueFor } from "@/lib/person-hue"
-import { inferPlanKind, shownLabel, shownMode } from "@/lib/trip-kind"
+import { stayBarsForWeek, tripEdges, type MonthDayCell } from "@/lib/month-layout"
+import { inferPlanKind, shownMode } from "@/lib/trip-kind"
+import { BedDouble, MapPin, Plane, TrainFront } from "lucide-react"
 
 import { LandingGoogleButton } from "./landing-chrome"
 import { LandingHills } from "./landing-hills"
@@ -92,7 +90,7 @@ const plans: TripItem[] = [
 
 const tripStart = "2027-06-11"
 const tripEnd = "2027-06-16"
-const weekOne = "2027-06-06"
+const weekStart = "2027-06-11"
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const
 
 function isoAdd(iso: string, days: number) {
@@ -103,8 +101,8 @@ function isoAdd(iso: string, days: number) {
   return `${date.getFullYear()}-${nextMonth}-${nextDay}`
 }
 
-const monthDays: MonthDayCell[] = Array.from({ length: 14 }, (_, index) => ({
-  iso: isoAdd(weekOne, index),
+const monthDays: MonthDayCell[] = Array.from({ length: 7 }, (_, index) => ({
+  iso: isoAdd(weekStart, index),
   inMonth: true,
 }))
 
@@ -145,18 +143,31 @@ export function LandingReveal({ className, children }: { className?: string; chi
   )
 }
 
-function facesFor(item: TripItem): FaceMark[] {
-  return (item.attendeeIds ?? []).flatMap((id) => {
-    const member = members.find((entry) => entry.userId === id)
-    return member ? [{ name: member.displayName, hue: hueFor(member.userId, members) }] : []
-  })
+function PlanGlyph({ item }: { item: TripItem }) {
+  const mode = shownMode(item)
+  const kind = inferPlanKind(item)
+  const className = "landing-span__icon"
+  if (mode === "train") return <TrainFront className={className} aria-hidden="true" />
+  if (mode === "flight" || kind === "flight") return <Plane className={className} aria-hidden="true" />
+  if (kind === "stay") return <BedDouble className={className} aria-hidden="true" />
+  return <MapPin className={className} aria-hidden="true" />
 }
 
-function KindMark({ item }: { item: TripItem }) {
-  const label = shownLabel(item)
-  const mode = shownMode(item)
-  if (!mode) return <>{label}</>
-  return <TravelMark mode={mode} label={label} />
+function eventSpans(days: MonthDayCell[]) {
+  const singles = plans
+    .filter((item) => inferPlanKind(item) !== "stay")
+    .sort((left, right) => left.startDate.localeCompare(right.startDate) || left.title.localeCompare(right.title))
+  const laneEnds: number[] = []
+  return singles.flatMap((item) => {
+    const start = days.findIndex((day) => day.iso === item.startDate)
+    if (start < 0) return []
+    const width = item.title.length > 14 ? 3 : 2
+    const end = Math.min(days.length - 1, start + width - 1)
+    const open = laneEnds.findIndex((taken) => taken < start)
+    const lane = open < 0 ? laneEnds.length : open
+    laneEnds[lane] = end
+    return [{ item, start, end, lane }]
+  })
 }
 
 function WindowCard({ plan, index }: { plan: TripItem; index: number }) {
@@ -208,24 +219,13 @@ function TripWindow({
   )
 }
 
-function indexedGroups<T>(groups: T[][], start: number) {
-  const counts = groups.map((group) => group.length)
-  return groups.map((group, groupIndex) => {
-    const before = counts.slice(0, groupIndex).reduce((sum, count) => sum + count, 0)
-    return group.map((item, offset) => ({ item, index: start + before + offset }))
-  })
-}
-
-function TripWeek({ days, indexBase, indexStart }: { days: MonthDayCell[]; indexBase: number; indexStart: number }) {
-  const bars = stayBarsForWeek(days, plans).map((bar, index) => ({ bar, index: indexStart + index }))
-  const chips = indexedGroups(
-    days.map((day) => itemsOnDay(plans, day.iso).filter((item) => inferPlanKind(item) !== "stay")),
-    indexStart + bars.length,
-  )
+function TripWeek({ days }: { days: MonthDayCell[] }) {
+  const stays = stayBarsForWeek(days, plans)
+  const events = eventSpans(days)
   return (
     <div className="month-week">
       {days.map((day, column) => {
-        const edges = tripEdges(monthDays, indexBase + column, tripStart, tripEnd)
+        const edges = tripEdges(days, column, tripStart, tripEnd)
         return (
           <span
             key={day.iso}
@@ -237,7 +237,7 @@ function TripWeek({ days, indexBase, indexStart }: { days: MonthDayCell[]; index
       })}
       <div className="month-face" aria-hidden="true">
         {days.map((day, column) => {
-          const edges = tripEdges(monthDays, indexBase + column, tripStart, tripEnd)
+          const edges = tripEdges(days, column, tripStart, tripEnd)
           return (
             <span
               key={`bg-${day.iso}`}
@@ -258,79 +258,57 @@ function TripWeek({ days, indexBase, indexStart }: { days: MonthDayCell[]; index
           </span>
         ))}
         <div className="month-bars">
-          {bars.map(({ bar, index }) => {
+          {stays.map((bar, index) => {
             const item = plans.find((plan) => plan.id === bar.id)
             return (
               <span
                 key={`${bar.id}-${bar.start}`}
                 className="month-bar landing-rise"
                 data-kind={bar.kind}
-                data-continues-before={bar.continuesBefore ? "true" : "false"}
-                data-continues-after={bar.continuesAfter ? "true" : "false"}
-                style={{ ...riseStyle(index), gridColumn: `${bar.start + 1} / ${bar.end + 2}`, gridRow: bar.lane + 1 }}
+                style={{ ...riseStyle(index), gridColumn: `${bar.start + 1} / ${bar.end + 2}`, gridRow: 1 }}
               >
-                {bar.continuesBefore ? null : <span className="month-bar__kind">Stay</span>}
-                <OtherFaces people={item ? facesFor(item) : []} />
+                {item ? <PlanGlyph item={item} /> : null}
+                {item ? <AttendeeStack attendeeIds={item.attendeeIds} members={members} /> : null}
                 <span className="month-bar__title">{bar.title}</span>
               </span>
             )
           })}
+          {events.map(({ item, start, end, lane }, index) => (
+            <span
+              key={item.id}
+              className="month-bar landing-rise"
+              data-kind={inferPlanKind(item)}
+              style={{ ...riseStyle(stays.length + index), gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 2 }}
+            >
+              <PlanGlyph item={item} />
+              <span className="month-bar__title">{item.title}</span>
+            </span>
+          ))}
         </div>
-        {days.map((day, column) => (
-          <span key={`chips-${day.iso}`} className="month-day__chips" style={{ gridColumn: column + 1 }}>
-            {chips[column]?.map(({ item, index }) => {
-              const label = phonePlanLabel(item)
-              const route = label.includes("→") ? `${label.split("→")[0]}→` : ""
-              return (
-                <span
-                  key={item.id}
-                  className="month-chip landing-rise"
-                  data-kind={inferPlanKind(item)}
-                  style={riseStyle(index)}
-                >
-                  <OtherFaces people={facesFor(item)} />
-                  <span className="month-chip__kind">
-                    <KindMark item={item} />
-                  </span>
-                  <span className="month-chip__title">{item.title}</span>
-                  <span className="month-chip__short">{label}</span>
-                  {route ? <span className="month-chip__route">{route}</span> : null}
-                </span>
-              )
-            })}
-          </span>
-        ))}
       </div>
     </div>
   )
 }
 
-function riseCount(days: MonthDayCell[]) {
-  const bars = stayBarsForWeek(days, plans).length
-  const chips = days.reduce((sum, day) => {
-    return sum + itemsOnDay(plans, day.iso).filter((item) => inferPlanKind(item) !== "stay").length
-  }, 0)
-  return bars + chips
-}
-
 function MonthDemo() {
-  const firstWeek = monthDays.slice(0, 7)
-  const secondWeek = monthDays.slice(7)
   return (
     <div className="month-view landing-month">
       <div className="month-scale">
         <div className="month-body">
-          <div className="month-grid" role="img" aria-label="June 2027. The Ludlow across the nights, with the flight, the train, and dinner.">
+          <div className="month-grid" role="img" aria-label="June 11 to June 17, 2027. The Ludlow runs Friday through Wednesday, with the flight, the train, and dinner.">
             <div className="month-dow-row">
-              {WEEKDAYS.map((weekday) => (
-                <div key={weekday} className="month-dow">
-                  <span className="month-dow__long">{weekday.slice(0, 3)}</span>
-                  <span className="month-dow__short">{weekday.slice(0, 1)}</span>
-                </div>
-              ))}
+              {monthDays.map((day) => {
+                const [year, month, date] = day.iso.split("-").map(Number)
+                const name = WEEKDAYS[new Date(year, month - 1, date).getDay()] ?? ""
+                return (
+                  <div key={day.iso} className="month-dow">
+                    <span className="month-dow__long">{name.slice(0, 3)}</span>
+                    <span className="month-dow__short">{name.slice(0, 1)}</span>
+                  </div>
+                )
+              })}
             </div>
-            <TripWeek days={firstWeek} indexBase={0} indexStart={0} />
-            <TripWeek days={secondWeek} indexBase={7} indexStart={riseCount(firstWeek)} />
+            <TripWeek days={monthDays} />
           </div>
         </div>
       </div>
