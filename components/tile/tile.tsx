@@ -24,6 +24,10 @@ export function Tile({
   body,
   media,
   footer,
+  onClick,
+  className,
+  kind,
+  forOthers,
 }: {
   size: TileSize
   variant?: TileVariant
@@ -36,19 +40,26 @@ export function Tile({
   body?: ReactNode
   media?: ReactNode
   footer?: ReactNode
+  onClick?: () => void
+  className?: string
+  kind?: string
+  forOthers?: boolean
 }) {
   const quiet = state === "empty" || state === "loading"
-  return (
-    <article
-      className="tile"
-      data-size={size}
-      data-variant={variant}
-      data-state={state}
-      data-rail={rail}
-      data-motion={motion}
-      aria-label={label}
-      aria-busy={state === "loading" ? true : undefined}
-    >
+  const classes = className ? `tile ${className}` : "tile"
+  const shared = {
+    className: classes,
+    "data-size": size,
+    "data-variant": variant,
+    "data-state": state,
+    "data-rail": rail,
+    "data-motion": motion,
+    "data-kind": kind,
+    "data-for": forOthers ? "others" : undefined,
+    "aria-busy": state === "loading" ? true : undefined,
+  }
+  const content = (
+    <>
       {media && !quiet ? <div className="tile__media">{media}</div> : null}
       <div className="tile__copy">
         {kicker ? <p className="tile__kicker">{kicker}</p> : null}
@@ -64,6 +75,18 @@ export function Tile({
         {state !== "empty" && state !== "loading" && body ? <div className="tile__body">{body}</div> : null}
       </div>
       {footer && !quiet ? <div className="tile__footer">{footer}</div> : null}
+    </>
+  )
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} {...shared}>
+        {content}
+      </button>
+    )
+  }
+  return (
+    <article aria-label={label} {...shared}>
+      {content}
     </article>
   )
 }

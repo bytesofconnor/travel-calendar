@@ -229,8 +229,17 @@
   to { transform: none; }
 }
 
+button.tile {
+  width: 100%;
+  appearance: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.tile:focus-visible,
 .tile__footer :is(a, button):focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
   box-shadow:
     0 0 0 var(--focus-gap) var(--paper),
     0 0 0 calc(var(--focus-gap) + var(--focus-size)) var(--focus-color);

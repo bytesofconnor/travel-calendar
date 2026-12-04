@@ -1,0 +1,21 @@
+.trip-home .bento {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.trip-home .bento > .tile[data-size] {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  min-height: 0;
+}
+
+.trip-home .tile[data-for="others"] {
+  border-style: dashed;
+}
+
+.trip-home__claim-dot {
+  width: var(--mark-dot);
+  height: var(--mark-dot);
+  flex: none;
+  border-radius: 50%;
+  background: var(--together-solid);
+}
