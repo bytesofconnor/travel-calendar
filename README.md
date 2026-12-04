@@ -18,7 +18,7 @@ pnpm dev          # terminal B
 
 Or both: `pnpm dev:all`.
 
-Copy [`.env.example`](.env.example) to `.env.local` and set `NEXT_PUBLIC_CONVEX_URL` (and `NEXT_PUBLIC_CONVEX_SITE_URL`) from `npx convex dev`. Convex deployment env, not Next env, holds `SITE_URL`, Google OAuth, and the Resend OTP key. Local `SITE_URL` is `http://localhost:59316`. Production Convex `SITE_URL` is still `https://www.travelcalendar.space`. The site canonical is `https://jauntcal.app`. Google OAuth needs `https://jauntcal.app` as an authorized JavaScript origin.
+Copy [`.env.example`](.env.example) to `.env.local` and set `NEXT_PUBLIC_CONVEX_URL` (and `NEXT_PUBLIC_CONVEX_SITE_URL`) from `npx convex dev`. Convex deployment env, not Next env, holds `SITE_URL`, Google OAuth, and the Resend OTP key. Local `SITE_URL` is `http://localhost:59316`. Production Convex `SITE_URL` stays `https://www.travelcalendar.space` as the path fallback. Sign-in from `https://jauntcal.app` returns to that host. The Google redirect URI stays on `https://<deployment>.convex.site/api/auth/callback/google`.
 
 ## Checks
 
