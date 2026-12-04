@@ -208,10 +208,23 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(board).toContainText("Jane Street")
     await expect(board).toContainText("Dinner on Grove")
     await expect(board).toContainText("I'm on it")
-    await expect(board).toContainText("Everyone sees the same trip.")
-    await expect(page.getByRole("heading", { name: "Everyone sees the plan." })).toBeVisible()
-    await expect(page.getByRole("heading", { name: "Know who's handling what." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Everyone sees the same trip." })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Every night, sorted." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Everyone sees the plan." })).toHaveCount(0)
+    const type = await page.evaluate(() => ({
+      display: getComputedStyle(document.querySelector(".landing-hero__title")!).fontFamily,
+      mono: getComputedStyle(document.querySelector(".landing-kicker")!).fontFamily,
+      ui: getComputedStyle(document.querySelector(".shot-row")!).fontFamily,
+    }))
+    expect(type.display.toLowerCase()).toContain("instrument")
+    expect(type.mono.toLowerCase()).toMatch(/dm mono|monospace/)
+    expect(type.ui.toLowerCase()).toMatch(/dm sans|sans-serif/)
+    if (width !== 390) {
+      const windowHeights = await page.locator(".landing-window").evaluateAll((nodes) =>
+        nodes.map((node) => Math.round(node.getBoundingClientRect().height)),
+      )
+      expect(Math.abs((windowHeights[0] ?? 0) - (windowHeights[1] ?? 0))).toBeLessThanOrEqual(2)
+    }
     await expect(page.getByRole("img", { name: "Brownstone stoop with an iron rail in Greenwich Village." })).toBeVisible()
     await expect(page.locator(".landing-window")).toHaveCount(2)
     await expect(page.locator(".landing-place")).toHaveCount(0)

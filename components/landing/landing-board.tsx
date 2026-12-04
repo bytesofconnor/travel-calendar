@@ -92,7 +92,7 @@ function StayPhoto({ preload, alt }: { preload?: boolean; alt: string }) {
         src={stayPhoto.src}
         alt={alt}
         fill
-        sizes="(max-width: 48rem) 40vw, 240px"
+        sizes="(max-width: 48rem) 88vw, 560px"
         preload={preload}
         style={{ objectFit: "cover" }}
       />
@@ -200,7 +200,7 @@ export function LandingBoard({
   return (
     <div className="landing-board" data-motion={paused ? "paused" : "play"}>
       <section className="landing-stage" aria-label="New York ’27">
-        <Scene className="landing-desk" reduce={reduce}>
+        <Scene className="landing-card landing-desk" reduce={reduce}>
           <div className="landing-desk__bar">
             <span className="landing-tag">Trip</span>
             <span className="landing-kicker">New York ’27</span>
@@ -223,91 +223,20 @@ export function LandingBoard({
           </div>
           <p className="landing-crew">Alex, Mia, Sam, and Jordan</p>
         </Scene>
-        <p className="landing-caption">
-          <strong>Everyone sees the same trip.</strong> Add a plan on one phone and it shows up on everyone&apos;s,
-          instantly.
-        </p>
+        <div className="landing-caption">
+          <h2 className="landing-caption__lead">Everyone sees the same trip.</h2>
+          <p>Add a plan on one phone and it shows up on everyone&apos;s, instantly.</p>
+        </div>
         <p className="landing-credit">
           <a href={stayPhoto.creditHref}>Photo: Phil Whitehouse, CC BY 2.0</a>
         </p>
-      </section>
-
-      <section className="landing-benefits" aria-label="What the trip shows">
-        <article>
-          <Scene className="landing-moment" scene="plan" reduce={reduce}>
-            <p className="shot-row">
-              <KindIcon kind="flight" />
-              <span>
-                <span className="shot-day">Fri 11</span>
-                Flight into JFK
-              </span>
-            </p>
-            <p className="shot-row">
-              <KindIcon kind="stay" />
-              <span>
-                <span className="shot-day">Sat 12</span>
-                Jane Street walk-up
-              </span>
-            </p>
-            <p className="shot-row">
-              <KindIcon kind="walk" />
-              <span>
-                <span className="shot-day">Sun 13</span>
-                High Line walk
-              </span>
-            </p>
-            <p className="shot-row shot-dinner">
-              <KindIcon kind="dinner" />
-              <span>
-                <span className="shot-day">Tue 15</span>
-                Dinner on Grove
-              </span>
-            </p>
-          </Scene>
-          <h2>Everyone sees the plan.</h2>
-          <p>One list holds the flight, the walk-up, and Sunday on the High Line.</p>
-        </article>
-        <article>
-          <Scene className="landing-moment" scene="claim" reduce={reduce}>
-            <p className="shot-row">
-              <KindIcon kind="walk" />
-              <span>
-                <span className="shot-day">Sun 13</span>
-                High Line walk
-              </span>
-              <span className="shot-claim shot-claim--live">
-                <Face initials="A" hue="0" />
-                <Check />
-              </span>
-            </p>
-            <span className="shot-onit">I&apos;m on it</span>
-          </Scene>
-          <h2>Know who&apos;s handling what.</h2>
-          <p>Alex took the High Line. You can see it before you ask.</p>
-        </article>
-        <article>
-          <Scene className="landing-moment" scene="month" reduce={reduce}>
-            <div className="shot-pane shot-pane--list" aria-hidden="true">
-              <p className="shot-row">
-                <KindIcon kind="flight" />
-                <span>Flight into JFK</span>
-              </p>
-              <p className="shot-row">
-                <KindIcon kind="stay" />
-                <span>Jane Street walk-up</span>
-              </p>
-              <p className="shot-row">
-                <KindIcon kind="dinner" />
-                <span>Dinner on Grove</span>
-              </p>
-            </div>
-            <div className="shot-pane shot-pane--month">
-              <MonthCrop />
-            </div>
-          </Scene>
-          <h2>Every night, sorted.</h2>
-          <p>Jane Street covers Friday through Tuesday, labeled on the month.</p>
-        </article>
+        <Scene className="landing-card landing-month" scene="month" reduce={reduce}>
+          <MonthCrop />
+        </Scene>
+        <div className="landing-caption">
+          <h2 className="landing-caption__lead">Every night, sorted.</h2>
+          <p>Jane Street covers Friday through Tuesday.</p>
+        </div>
       </section>
 
       <section className="landing-close">
