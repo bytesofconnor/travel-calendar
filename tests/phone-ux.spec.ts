@@ -164,6 +164,7 @@ test("plan essentials fit in the phone dialog without scrolling", async ({ page 
 })
 
 test("the signed-out landing is high contrast and filled in", async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
   for (const width of [390, 1440]) {
     const height = width === 390 ? 844 : 900
     await page.setViewportSize({ width, height })
@@ -188,7 +189,6 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(ring.width).toBeGreaterThan(0)
 
     await expect(page.locator(".landing-hero video")).toHaveCount(0)
-    await expect(page.getByRole("button", { name: /^(Pause|Play)$/ })).toHaveCount(0)
     await expect(page.locator(".landing-hero .landing-hills")).toHaveCount(1)
     const lines = await heading.locator(".landing-hero__line").evaluateAll((nodes) => {
       const tops = nodes.map((node) => Math.round(node.getBoundingClientRect().top))
@@ -204,10 +204,16 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
 
     const board = page.locator(".landing-board")
     await board.scrollIntoViewIfNeeded()
-    await expect(board).toContainText("New York '27")
+    await expect(board).toContainText("New York")
     await expect(board).toContainText("Jane Street")
-    await expect(board).toContainText("Alex is handling this")
-    await expect(page.locator(".landing-dock .tile").first()).toBeVisible()
+    await expect(board).toContainText("Dinner on Grove")
+    await expect(board).toContainText("I'm on it")
+    await expect(board).toContainText("Everyone sees the same trip.")
+    await expect(page.getByRole("heading", { name: "Everyone sees the plan." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Know who's handling what." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Every night, sorted." })).toBeVisible()
+    await expect(page.getByRole("img", { name: "Brownstone stoop with an iron rail in Greenwich Village." })).toBeVisible()
+    await expect(page.locator(".landing-window")).toHaveCount(2)
     await expect(page.locator(".landing-place")).toHaveCount(0)
     await expect(page.getByRole("heading", { name: "Start the trip together." })).toBeVisible()
     await expect(page.getByRole("article", { name: "The same hills." })).toHaveCount(0)
@@ -216,96 +222,50 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(page.locator(".landing-footer")).toContainText("© 2026–2027")
     const creditBox = await credit.boundingBox()
     expect(creditBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-    const ground = await page.locator(".landing-ground").evaluate((element) => getComputedStyle(element).backgroundColor)
-    const paper = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
-    expect(ground).not.toBe(paper)
-    const straddle = await page.evaluate(() => {
-      const tile = document.querySelector(".landing-dock .tile")
-      const band = document.querySelector(".landing-ground")
-      if (!(tile instanceof HTMLElement) || !(band instanceof HTMLElement)) return 0
-      return band.getBoundingClientRect().top - tile.getBoundingClientRect().top
+    const photoCredit = page.getByRole("link", { name: /Phil Whitehouse/ })
+    await expect(photoCredit).toBeVisible()
+    const photoCreditBox = await photoCredit.boundingBox()
+    expect(photoCreditBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+    const frame = await page.locator(".landing-window").first().evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { width: Number.parseFloat(style.borderTopWidth), style: style.borderTopStyle }
     })
-    expect(straddle).toBeGreaterThan(8)
-    const stay = page.getByRole("article", { name: "Jane Street walk-up" })
-    await expect(stay).toHaveAttribute("data-rail", "stay")
-    const open = stay.getByRole("link", { name: /Open/ })
-    await expect(open).toHaveAttribute("href", "https://www.airbnb.com")
-    await expect(open).toContainText("airbnb.com")
-    const openBox = await open.boundingBox()
-    expect(openBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-    await expect(page.locator(".landing-faces")).toHaveCount(2)
-    const photo = await stay.locator(".landing-photo").boundingBox()
-    expect(photo).not.toBeNull()
-    expect(photo!.width).toBeGreaterThan(photo!.height)
-    const stayBox = await stay.boundingBox()
-    expect(Math.abs((photo?.width ?? 0) - ((stayBox?.width ?? 0) - 24))).toBeLessThan(48)
-    await expect(stay.locator(".landing-hills")).toHaveCount(1)
+    expect(frame.style).toBe("solid")
+    expect(frame.width).toBeGreaterThan(0)
+    expect(frame.width).toBeLessThan(2)
+    await page.locator(".landing-desk").scrollIntoViewIfNeeded()
+    await expect
+      .poll(() => page.locator(".shot-dinner--mia").evaluate((element) => getComputedStyle(element).animationName))
+      .not.toBe("none")
+    const pause = page.getByRole("button", { name: "Pause" })
+    await expect(pause).toBeVisible()
+    const pauseBox = await pause.boundingBox()
+    expect(pauseBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+    await pause.click()
+    await expect
+      .poll(() => page.locator(".shot-dinner--mia").evaluate((element) => getComputedStyle(element).animationPlayState))
+      .toBe("paused")
     const hills = await page.evaluate(() => {
       const button = document.querySelector(".landing-hero .landing-primary")
       const hill = document.querySelector(".landing-hero__hills")
-      const tile = document.querySelector(".landing-dock .tile")
-      if (!(button instanceof Element) || !(hill instanceof Element) || !(tile instanceof Element)) return null
+      const stage = document.querySelector(".landing-stage")
+      if (!(button instanceof Element) || !(hill instanceof Element) || !(stage instanceof Element)) return null
       const buttonBox = button.getBoundingClientRect()
       const hillBox = hill.getBoundingClientRect()
-      const tileBox = tile.getBoundingClientRect()
+      const stageBox = stage.getBoundingClientRect()
       return {
         height: hillBox.height,
         underButton: hillBox.top - buttonBox.bottom,
-        aboveTile: tileBox.top - hillBox.top,
+        overlap: hillBox.bottom - stageBox.top,
       }
     })
     expect(hills?.height ?? 0).toBeGreaterThan(140)
     expect(hills?.underButton ?? 99).toBeLessThan(40)
-    expect(hills?.aboveTile ?? 0).toBeGreaterThan(80)
-    const chip = await page.locator(".landing-rows li").first().evaluate((element) => {
-      const style = getComputedStyle(element)
-      return { width: Number.parseFloat(style.borderTopWidth), style: style.borderTopStyle }
-    })
-    expect(chip.style).toBe("solid")
-    expect(chip.width).toBeGreaterThan(0)
+    expect(hills?.overlap ?? 0).toBeGreaterThan(40)
     const paperColor = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
     expect(paperColor).toBe("rgb(245, 244, 239)")
-    const tone = await page.locator(".landing-rest .landing-month__grid").evaluate((grid) => {
-      function channels(color: string) {
-        const rgb = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
-        if (rgb) return Number(rgb[1]) + Number(rgb[2]) + Number(rgb[3])
-        const oklab = color.match(/oklab\(([0-9.]+)/)
-        if (oklab) return Number(oklab[1]) * 765
-        const lab = color.match(/lab\(([0-9.]+)/)
-        return lab ? Number(lab[1]) * 7.65 : 0
-      }
-      const range = grid.querySelector(".is-range")
-      const claim = grid.querySelector(".is-claim")
-      return {
-        range: range ? channels(getComputedStyle(range).backgroundColor) : 0,
-        claim: claim ? channels(getComputedStyle(claim).backgroundColor) : 999,
-        dot: claim ? Number.parseFloat(getComputedStyle(claim, "::after").width) : 0,
-      }
-    })
-    expect(tone.range).toBeGreaterThan(500)
-    expect(tone.claim).toBeLessThan(400)
-    expect(tone.dot).toBeGreaterThan(0)
     const sky = await page.locator(".landing-hero").evaluate((element) => getComputedStyle(element).backgroundImage)
     expect(sky).toContain("gradient")
-    if (width !== 390) {
-      const column = await page.evaluate(() => {
-        const list = document.querySelector(".landing-dock > .tile")
-        const stack = document.querySelector(".landing-stack")
-        if (!(list instanceof HTMLElement) || !(stack instanceof HTMLElement)) return 99
-        return Math.abs(list.getBoundingClientRect().bottom - stack.getBoundingClientRect().bottom)
-      })
-      expect(column).toBeLessThanOrEqual(2)
-    }
-    const slack = await page.locator(".landing-dock .tile", { hasText: "Who's handling it" }).evaluate((element) => {
-      const tile = element.getBoundingClientRect()
-      const copy = element.querySelector(".tile__copy")?.getBoundingClientRect()
-      return tile.bottom - (copy?.bottom ?? tile.bottom)
-    })
-    expect(slack).toBeLessThan(48)
-    const dockShadow = await page.locator(".landing-dock .tile").first().evaluate((element) => getComputedStyle(element).boxShadow)
-    expect(dockShadow).not.toBe("none")
-    const laterShadow = await page.locator(".landing-rest .tile").first().evaluate((element) => getComputedStyle(element).boxShadow)
-    expect(laterShadow).toBe("none")
     expect(await overflow(page)).toBeLessThanOrEqual(1)
   }
 
@@ -338,7 +298,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   })
   await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   await page.locator(".landing-board").scrollIntoViewIfNeeded()
-  await expect(page.locator(".landing-board")).toContainText("New York '27")
+  await expect(page.locator(".landing-board")).toContainText("New York")
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -398,7 +358,10 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await google.focus()
   await expect(google).toBeFocused()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
-  await expect(page.locator(".landing-board")).toContainText("New York '27")
+  await expect(page.locator(".landing-board")).toContainText("Dinner on Grove")
+  await expect
+    .poll(() => page.locator(".shot-dinner--mia").evaluate((element) => getComputedStyle(element).animationName))
+    .toBe("none")
 })
 
 test("the phone list keeps one rhythm and the first plan near the top", async ({ page }) => {
