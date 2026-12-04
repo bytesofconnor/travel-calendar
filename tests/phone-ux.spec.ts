@@ -195,12 +195,8 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
       return new Set(tops).size
     })
     expect(lines).toBe(width === 390 ? 2 : 1)
-    const sun = await page.locator(".landing-sun").evaluate((element) => {
-      const style = getComputedStyle(element)
-      return { width: Number.parseFloat(style.borderTopWidth), color: style.borderTopColor }
-    })
-    expect(sun.width).toBeGreaterThan(0)
-    expect(sun.color).not.toBe("rgba(0, 0, 0, 0)")
+    await expect(page.locator(".landing-sun")).toHaveCount(0)
+    await expect(page.locator(".landing-hills__posts")).toHaveCount(0)
     const signIn = page.getByRole("button", { name: "Sign in", exact: true })
     await expect(signIn).toBeVisible()
     const signBox = await signIn.boundingBox()
@@ -208,13 +204,18 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
 
     const board = page.locator(".landing-board")
     await board.scrollIntoViewIfNeeded()
-    await expect(board).toContainText("Vietnam '27")
+    await expect(board).toContainText("New York '27")
+    await expect(board).toContainText("Jane Street")
     await expect(board).toContainText("Alex is handling this")
-    await expect(board).toContainText("Hoi An house")
     await expect(page.locator(".landing-dock .tile").first()).toBeVisible()
     await expect(page.locator(".landing-place")).toHaveCount(0)
-    await expect(page.getByRole("article", { name: "The same hills." })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Start the trip together." })).toBeVisible()
+    await expect(page.getByRole("article", { name: "The same hills." })).toHaveCount(0)
+    const credit = page.getByRole("link", { name: "Made by bytesofconnor" })
+    await expect(credit).toHaveAttribute("href", "https://github.com/bytesofconnor")
+    await expect(page.locator(".landing-footer")).toContainText("© 2026–2027")
+    const creditBox = await credit.boundingBox()
+    expect(creditBox?.height ?? 0).toBeGreaterThanOrEqual(44)
     const ground = await page.locator(".landing-ground").evaluate((element) => getComputedStyle(element).backgroundColor)
     const paper = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
     expect(ground).not.toBe(paper)
@@ -225,7 +226,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
       return band.getBoundingClientRect().top - tile.getBoundingClientRect().top
     })
     expect(straddle).toBeGreaterThan(8)
-    const stay = page.getByRole("article", { name: "Hoi An house" })
+    const stay = page.getByRole("article", { name: "Jane Street walk-up" })
     await expect(stay).toHaveAttribute("data-rail", "stay")
     const open = stay.getByRole("link", { name: /Open/ })
     await expect(open).toHaveAttribute("href", "https://www.airbnb.com")
@@ -284,33 +285,8 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(tone.range).toBeGreaterThan(500)
     expect(tone.claim).toBeLessThan(400)
     expect(tone.dot).toBeGreaterThan(0)
-    const sunPlace = await page.evaluate(() => {
-      const tile = document.querySelector(".landing-interlude")
-      const sun = document.querySelector(".landing-interlude__sun")
-      if (!(tile instanceof HTMLElement) || !(sun instanceof HTMLElement)) return null
-      const tileBox = tile.getBoundingClientRect()
-      const sunBox = sun.getBoundingClientRect()
-      const background = getComputedStyle(tile).backgroundColor
-      const rgb = background.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
-      const oklab = background.match(/oklab\(([0-9.]+)/)
-      const lab = background.match(/lab\(([0-9.]+)/)
-      const tone = rgb
-        ? Number(rgb[1]) + Number(rgb[2]) + Number(rgb[3])
-        : oklab
-          ? Number(oklab[1]) * 765
-          : lab
-            ? Number(lab[1]) * 7.65
-            : 0
-      return {
-        inside: sunBox.top >= tileBox.top - 1 && sunBox.bottom <= tileBox.bottom + 1 && sunBox.right <= tileBox.right + 1,
-        fromTop: (sunBox.top - tileBox.top) / tileBox.height,
-        light: tone > 500,
-      }
-    })
-    expect(sunPlace?.inside).toBe(true)
-    expect(sunPlace?.light).toBe(true)
-    expect(sunPlace?.fromTop ?? 0).toBeGreaterThan(0.15)
-    expect(sunPlace?.fromTop ?? 1).toBeLessThan(0.55)
+    const sky = await page.locator(".landing-hero").evaluate((element) => getComputedStyle(element).backgroundImage)
+    expect(sky).toContain("gradient")
     if (width !== 390) {
       const column = await page.evaluate(() => {
         const list = document.querySelector(".landing-dock > .tile")
@@ -362,7 +338,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   })
   await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   await page.locator(".landing-board").scrollIntoViewIfNeeded()
-  await expect(page.locator(".landing-board")).toContainText("Vietnam '27")
+  await expect(page.locator(".landing-board")).toContainText("New York '27")
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -422,7 +398,7 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await google.focus()
   await expect(google).toBeFocused()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
-  await expect(page.locator(".landing-board")).toContainText("Vietnam '27")
+  await expect(page.locator(".landing-board")).toContainText("New York '27")
 })
 
 test("the phone list keeps one rhythm and the first plan near the top", async ({ page }) => {

@@ -3,23 +3,24 @@
 import { useState } from "react"
 
 import { Tile } from "@/components/tile/tile"
+import { brand } from "@/lib/brand"
 
 import { LandingHills } from "./landing-hills"
 import "./landing.css"
 
 const listRows = [
-  { day: "Fri 11", name: "Flight SGN → DAD", meta: "10:40", rail: "flight" },
-  { day: "Sat 12", name: "Stay Hoi An house", meta: "2:00", rail: "stay" },
-  { day: "Sun 13", name: "Street food walk", meta: "Alex", rail: "ink", claim: true },
-  { day: "Tue 15", name: "Bike to the beach", meta: "9:00", rail: "ink" },
-  { day: "Thu 17", name: "Dinner at the house", meta: "Alex", rail: "ink", claim: true },
-  { day: "Fri 18", name: "Stay Hoi An house", meta: "Stay", rail: "stay" },
+  { day: "Fri 11", name: "Flight into JFK", meta: "4:20", rail: "flight" },
+  { day: "Sat 12", name: "Stay on Jane Street", meta: "3:00", rail: "stay" },
+  { day: "Sun 13", name: "High Line walk", meta: "Alex", rail: "ink", claim: true },
+  { day: "Mon 14", name: "The Met", meta: "10:30", rail: "ink" },
+  { day: "Tue 15", name: "Dinner on Grove", meta: "Alex", rail: "ink", claim: true },
+  { day: "Wed 16", name: "Flight out of LGA", meta: "6:10", rail: "flight" },
 ]
 
 const glanceRows = [
-  { day: "Fri 11", name: "Flight SGN → DAD", meta: "10:40", rail: "flight" },
-  { day: "Sat 12", name: "Stay Hoi An house", meta: "2:00", rail: "stay" },
-  { day: "Sun 13", name: "Street food walk", meta: "Alex", rail: "ink", claim: true },
+  { day: "Fri 11", name: "Flight into JFK", meta: "4:20", rail: "flight" },
+  { day: "Sat 12", name: "Stay on Jane Street", meta: "3:00", rail: "stay" },
+  { day: "Sun 13", name: "High Line walk", meta: "Alex", rail: "ink", claim: true },
 ]
 
 export function LandingBoard({
@@ -38,9 +39,9 @@ export function LandingBoard({
           <Tile
             size="2x2"
             motion="dither"
-            label="Vietnam '27 list"
-            kicker="Vietnam '27"
-            title="Jun 11–20"
+            label="New York '27 list"
+            kicker="New York '27"
+            title="Jun 11–16"
             body={
               <>
                 <Faces />
@@ -67,7 +68,7 @@ export function LandingBoard({
                   <Faces />
                   <span className="landing-claim">
                     <span className="landing-claim__dot" aria-hidden="true" />
-                    Street food walk · Sun 13
+                    High Line walk · Sun 13
                   </span>
                 </>
               }
@@ -76,9 +77,9 @@ export function LandingBoard({
               size="2x1"
               rail="stay"
               className="landing-book"
-              label="Hoi An house"
+              label="Jane Street walk-up"
               kicker="Sat 12 · Stay"
-              title="Hoi An house"
+              title="Jane Street walk-up"
               media={
                 <span className="landing-photo">
                   <LandingHills />
@@ -99,14 +100,14 @@ export function LandingBoard({
         <Tile size="2x2" label="June 2027" kicker="Month" title="June 2027" body={<June />} />
         <Tile
           size="2x2"
-          label="Vietnam '27 at a glance"
-          kicker="Vietnam '27"
-          title="Jun 11–20 · 10 nights · 5 people"
+          label="New York '27 at a glance"
+          kicker="New York '27"
+          title="Jun 11–16 · 5 nights · 5 people"
           body={
             <>
               <div className="landing-nights" aria-hidden="true">
-                {Array.from({ length: 10 }, (_, index) => (
-                  <span key={index} data-gap={index === 4 ? "true" : undefined} />
+                {Array.from({ length: 5 }, (_, index) => (
+                  <span key={index} data-gap={index === 2 ? "true" : undefined} />
                 ))}
               </div>
               <Rows rows={glanceRows} />
@@ -115,27 +116,20 @@ export function LandingBoard({
         />
       </div>
 
-      <div className="landing-night">
-        <Tile
-          size="4x1"
-          className="landing-interlude"
-          label="The same hills."
-          title="The same hills."
-          media={
-            <>
-              <LandingHills />
-              <span className="landing-interlude__sun" aria-hidden="true" />
-            </>
-          }
-        />
-        <section className="landing-close">
-          <LandingHills className="landing-hills landing-hills--on-dark landing-close__hills" />
+      <section className="landing-finale">
+        <div className="landing-close">
           <h2>Start the trip together.</h2>
           <button type="button" className="landing-primary" onClick={onSignIn} disabled={signingIn}>
             {signingIn ? "Redirecting…" : "Sign in with Google"}
           </button>
-        </section>
-      </div>
+          <LandingHills className="landing-close__hills" />
+        </div>
+        <footer className="landing-footer">
+          <span>{brand.name}</span>
+          <span>© 2026–2027</span>
+          <a href="https://github.com/bytesofconnor">Made by bytesofconnor</a>
+        </footer>
+      </section>
     </div>
   )
 }
@@ -191,8 +185,8 @@ function June() {
       </div>
       <div className="landing-month__grid">
         {cells.map((day, index) => {
-          const claimed = day === 13 || day === 17
-          const range = day != null && day >= 11 && day <= 20
+          const claimed = day === 13 || day === 15
+          const range = day != null && day >= 11 && day <= 16
           const mark = claimed ? "is-claim" : range ? "is-range" : undefined
           return (
             <span key={index} className={mark}>
