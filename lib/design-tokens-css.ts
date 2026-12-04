@@ -56,6 +56,7 @@ export function renderDesignTokensCss(): string {
 
   --together-solid: ${colors.togetherSolid};
   --together-ink: ${colors.togetherInk};
+  --board-paper: ${colors.boardPaper};
   --rail-flight: ${colors.railFlight};
   --rail-stay: ${colors.railStay};
 

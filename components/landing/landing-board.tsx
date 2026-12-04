@@ -62,22 +62,33 @@ export function LandingBoard({
               kicker="Who's handling it"
               title="Alex is handling this"
               body={
-                <span className="landing-claim">
-                  <span className="landing-face" aria-hidden="true">A</span>
-                  <span className="landing-claim__dot" aria-hidden="true" />
-                  Street food walk · Sun 13
-                </span>
+                <>
+                  <AlexPortrait />
+                  <span className="landing-claim">
+                    <span className="landing-claim__dot" aria-hidden="true" />
+                    Street food walk · Sun 13
+                  </span>
+                </>
               }
             />
             <Tile
               size="2x1"
               rail="stay"
+              className="landing-book"
               label="Hoi An house"
               kicker="Stay"
               title="Hoi An house"
-              media={<span className="landing-photo" aria-hidden="true" />}
+              media={
+                <span className="landing-photo">
+                  <LandingHills className="landing-hills--photo" />
+                </span>
+              }
               body="airbnb.com"
-              footer={<span className="landing-open">Open</span>}
+              footer={
+                <a className="landing-open" href="https://www.airbnb.com" target="_blank" rel="noopener noreferrer">
+                  Open
+                </a>
+              }
             />
           </div>
         </div>
@@ -109,7 +120,12 @@ export function LandingBoard({
           variant="hills"
           label="The same hills."
           title="The same hills."
-          media={<LandingHills sun className="landing-hills--on-dark" />}
+          media={
+            <>
+              <LandingHills className="landing-hills--on-dark" />
+              <span className="landing-interlude__sun" aria-hidden="true" />
+            </>
+          }
         />
         <section className="landing-close">
           <LandingHills className="landing-hills landing-hills--on-dark landing-close__hills" />
@@ -120,6 +136,17 @@ export function LandingBoard({
         </section>
       </div>
     </div>
+  )
+}
+
+function AlexPortrait() {
+  return (
+    <svg className="landing-portrait" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" fill="#E4CDB8" />
+      <path d="M8 66c3-18 14-26 24-26s21 8 24 26" fill="#C48A62" />
+      <circle cx="32" cy="28" r="12" fill="#C48A62" />
+      <path d="M16 30c1-14 7-20 16-20s15 6 16 20c-4-6-10-8-16-8s-12 2-16 8Z" fill="#3A2A22" />
+    </svg>
   )
 }
 

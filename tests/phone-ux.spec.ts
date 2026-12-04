@@ -227,6 +227,42 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(straddle).toBeGreaterThan(8)
     const stay = page.getByRole("article", { name: "Hoi An house" })
     await expect(stay).toHaveAttribute("data-rail", "stay")
+    const open = stay.getByRole("link", { name: "Open" })
+    await expect(open).toHaveAttribute("href", "https://www.airbnb.com")
+    const openBox = await open.boundingBox()
+    expect(openBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+    await expect(page.locator(".landing-portrait")).toBeVisible()
+    await expect(stay.locator(".landing-hills")).toHaveCount(1)
+    const paperColor = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
+    expect(paperColor).toBe("rgb(245, 244, 239)")
+    const mark = await page.locator(".landing-month__grid .is-mark").first().evaluate((element) => {
+      const [red, green, blue] = getComputedStyle(element).backgroundColor.match(/\d+/g)?.map(Number) ?? []
+      return (red ?? 0) + (green ?? 0) + (blue ?? 0)
+    })
+    expect(mark).toBeGreaterThan(500)
+    const sunPlace = await page.evaluate(() => {
+      const tile = document.querySelector('.tile[data-variant="hills"]')
+      const sun = document.querySelector(".landing-interlude__sun")
+      if (!(tile instanceof HTMLElement) || !(sun instanceof HTMLElement)) return null
+      const tileBox = tile.getBoundingClientRect()
+      const sunBox = sun.getBoundingClientRect()
+      return {
+        inside: sunBox.top >= tileBox.top - 1 && sunBox.bottom <= tileBox.bottom + 1 && sunBox.right <= tileBox.right + 1,
+        fromTop: (sunBox.top - tileBox.top) / tileBox.height,
+      }
+    })
+    expect(sunPlace?.inside).toBe(true)
+    expect(sunPlace?.fromTop ?? 0).toBeGreaterThan(0.2)
+    expect(sunPlace?.fromTop ?? 1).toBeLessThan(0.55)
+    if (width !== 390) {
+      const column = await page.evaluate(() => {
+        const list = document.querySelector(".landing-dock > .tile")
+        const stack = document.querySelector(".landing-stack")
+        if (!(list instanceof HTMLElement) || !(stack instanceof HTMLElement)) return 99
+        return Math.abs(list.getBoundingClientRect().bottom - stack.getBoundingClientRect().bottom)
+      })
+      expect(column).toBeLessThanOrEqual(2)
+    }
     const slack = await page.locator(".landing-dock .tile", { hasText: "Who's handling it" }).evaluate((element) => {
       const tile = element.getBoundingClientRect()
       const copy = element.querySelector(".tile__copy")?.getBoundingClientRect()
@@ -248,6 +284,10 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
       await applyTheme(page, theme.theme, theme.scheme)
       const results = await new AxeBuilder({ page }).include("#main-content").analyze()
       expect(results.violations, `${theme.theme || "default"} ${theme.scheme}`).toEqual([])
+      if (theme.theme) {
+        const themed = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
+        expect(themed).not.toBe("rgb(245, 244, 239)")
+      }
     }
   }
 
