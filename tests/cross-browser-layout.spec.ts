@@ -27,6 +27,10 @@ function watchProblems(page: Page) {
     const url = message.location().url ?? ""
     if (url.includes("/_vercel/") || text.includes("/_vercel/")) return
     if (text.startsWith("Failed to load resource")) return
+    // WebKit reports a cancelled same-origin fetch this way, including a
+    // Next.js prefetch and a place lookup the next screen abandons.
+    // Chromium says "Failed to load resource", which the line above drops.
+    if (text.includes("localhost:59316") && text.includes("due to access control checks")) return
     if (text.includes("Viewport argument key \"interactive-widget\" not recognized")) return
     if (message.type() === "error" || /hydration/i.test(text)) problems.push(text)
   })
@@ -35,7 +39,11 @@ function watchProblems(page: Page) {
     if (response.url().includes("/_vercel/")) return
     problems.push(`${response.status()} ${response.url()}`)
   })
-  page.on("pageerror", (error) => problems.push(error.message))
+  page.on("pageerror", (error) => {
+    const text = error.message
+    if (text.includes("localhost:59316") && text.includes("due to access control checks")) return
+    problems.push(text)
+  })
   return problems
 }
 
