@@ -5,23 +5,29 @@ const PRODUCTION_ORIGINS = new Set([
   "https://www.travelcalendar.space",
 ])
 
-/** Host Convex still uses when `redirectTo` is a path. Relative returns stay compatible with that. */
-export const AUTH_SITE_FALLBACK = "https://www.travelcalendar.space"
+/**
+ * Hosts that sign in against the current SITE_URL (`https://www.jauntcal.app`).
+ * A path is what that callback already accepts. `www` 308s to the apex and keeps the query.
+ */
+const SITE_ORIGINS = new Set([
+  "https://jauntcal.app",
+  "https://www.jauntcal.app",
+])
 
 export const LOCAL_AUTH_ORIGIN = "http://localhost:59316"
 
 /**
  * Path Convex Auth should return to after Google.
- * `www.travelcalendar.space` and local stay relative so the current SITE_URL
- * callback still accepts them. Any other allowed host is absolute, because
- * the OAuth verifier cookie is locked to the host that started sign-in.
+ * jauntcal.app stays a path so the live SITE_URL callback still accepts it.
+ * The old travelcalendar.space hosts are absolute so a sign-in that still
+ * starts there returns to that host. Those hosts also redirect to jauntcal.app.
  */
 export function oauthRedirectTo(href: string): string {
   const url = new URL(href)
   url.searchParams.delete("code")
   url.hash = ""
   const path = `${url.pathname}${url.search}`
-  if (url.origin === AUTH_SITE_FALLBACK || url.origin === LOCAL_AUTH_ORIGIN) {
+  if (SITE_ORIGINS.has(url.origin) || url.origin === LOCAL_AUTH_ORIGIN) {
     return path
   }
   if (PRODUCTION_ORIGINS.has(url.origin)) {

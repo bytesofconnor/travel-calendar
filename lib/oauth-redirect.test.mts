@@ -5,9 +5,9 @@ import test from "node:test"
 
 import { oauthRedirectTo, resolveAuthRedirect } from "./oauth-redirect.ts"
 
-const SITE = "https://www.travelcalendar.space"
+const SITE = "https://www.jauntcal.app"
 const INVITE = "ab12cd34ef56"
-const INVITE_URL = `${SITE}/?join=${INVITE}`
+const INVITE_URL = `https://jauntcal.app/?join=${INVITE}`
 
 process.env.SITE_URL = SITE
 process.env.CONVEX_SITE_URL = "https://bright-mouse-917.convex.site"
@@ -86,6 +86,10 @@ test("oauthRedirectTo keeps join and drops a stale auth code", () => {
     oauthRedirectTo(`${INVITE_URL}&code=stale`),
     `/?join=${INVITE}`,
   )
+  assert.equal(
+    oauthRedirectTo(`https://www.jauntcal.app/?join=${INVITE}&code=stale`),
+    `/?join=${INVITE}`,
+  )
 })
 
 test("a sign-in with no redirectTo drops join", async () => {
@@ -93,11 +97,11 @@ test("a sign-in with no redirectTo drops join", async () => {
   assert.equal(back.searchParams.get("join"), null)
 })
 
-test("jauntcal.app returns to the host that started sign-in", async () => {
-  const href = `https://jauntcal.app/?join=${INVITE}&code=stale`
-  assert.equal(oauthRedirectTo(href), `https://jauntcal.app/?join=${INVITE}`)
+test("travelcalendar.space still returns to the host that started sign-in", async () => {
+  const href = `https://www.travelcalendar.space/?join=${INVITE}&code=stale`
+  assert.equal(oauthRedirectTo(href), `https://www.travelcalendar.space/?join=${INVITE}`)
   const back = await returnUrlAfterGoogle(oauthRedirectTo(href))
-  assert.equal(back.origin, "https://jauntcal.app")
+  assert.equal(back.origin, "https://www.travelcalendar.space")
   assert.equal(back.pathname, "/")
   assert.equal(back.searchParams.get("join"), INVITE)
   assert.equal(back.searchParams.get("code"), null)
