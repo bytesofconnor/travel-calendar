@@ -1191,12 +1191,51 @@ svg.landing-hero__hills {
   background: var(--together-solid);
 }
 
+.story-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  margin: 0.35rem auto 0.15rem;
+}
+
+.story-progress button,
+.story-progress__mark {
+  display: inline-flex;
+  min-width: 2.8125rem;
+  min-height: 2.8125rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.story-progress button span,
+.story-progress__mark {
+  width: 1.35rem;
+  height: 0.3rem;
+  min-width: 1.35rem;
+  min-height: 0.3rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--foreground);
+}
+
+.story-progress button[aria-current="step"] span,
+.story-progress__mark[aria-current="step"] {
+  width: 2.15rem;
+  background: var(--foreground);
+  box-shadow: none;
+}
+
 .story-photo {
+  position: relative;
   width: min(72rem, 100%);
-  margin: 1rem auto;
+  height: clamp(6.5rem, 14vw, 9.5rem);
+  margin: 0.25rem auto 1rem;
   overflow: hidden;
-  aspect-ratio: 3 / 2;
-  border-radius: 1.25rem;
+  border-radius: 1rem;
 }
 
 .story-photo img {
@@ -1205,9 +1244,21 @@ svg.landing-hero__hills {
   object-fit: cover;
 }
 
+.story-photo img.is-off,
+.story-photo img.is-on {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.story-photo img.is-on {
+  z-index: 1;
+  opacity: 1;
+}
+
 .story-pair {
   display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1rem;
   align-items: stretch;
   width: min(72rem, 100%);
@@ -1235,6 +1286,26 @@ svg.landing-hero__hills {
   font-weight: 600;
   letter-spacing: 0.06em;
   font-variant-caps: all-small-caps;
+}
+
+.story-frame .plan-card {
+  min-height: 5.75rem;
+  padding: 1.15rem 1.25rem;
+}
+
+.story-frame .plan-card__title {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.story-frame .plan-card__kind {
+  font-size: 0.875rem;
+}
+
+.story-frame .plan-card__meta,
+.story-frame .plan-card__by {
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 .story-cards {
@@ -1319,6 +1390,11 @@ svg.landing-hero__hills {
 @media (prefers-reduced-motion: no-preference) {
   .landing-board[data-motion="play"] .story-pulse {
     animation: story-pulse 1.6s ease-in-out infinite;
+  }
+
+  .story-photo img.is-off,
+  .story-photo img.is-on {
+    transition: opacity 700ms ease;
   }
 }
 

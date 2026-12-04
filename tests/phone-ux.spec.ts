@@ -229,7 +229,9 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
       )
       expect(Math.abs((frameHeights[0] ?? 0) - (frameHeights[1] ?? 0))).toBeLessThanOrEqual(2)
     }
-    await expect(page.getByRole("img", { name: /Manhattan skyline/ })).toBeVisible()
+    await expect(page.getByRole("img", { name: /JFK Airport/ })).toBeVisible()
+    await expect(page.getByRole("button", { name: /The flight in/ })).toBeVisible()
+    await expect(page.locator(".story-progress button")).toHaveCount(4)
     await expect(page.locator(".story-frame")).toHaveCount(2)
     await expect(page.getByRole("heading", { name: "Start the trip together." })).toBeVisible()
     await expect(page.getByRole("article", { name: "The same hills." })).toHaveCount(0)
