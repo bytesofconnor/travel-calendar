@@ -12,6 +12,9 @@ import { TravelMark } from "@/components/travel-mark"
 import { readTravelMode } from "@/lib/travel-mode"
 import { firstName } from "@/lib/travelers"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
+import { Tile, type TileRail } from "@/components/tile/tile"
+
+import "./trip-home.css"
 
 export type TripHomeMember = {
   userId: string
@@ -36,6 +39,12 @@ type TripHomeProps = {
   onOpenItem: (id: string) => void
   weather?: DayWeatherState
   className?: string
+}
+
+function railFor(kind: string): TileRail {
+  if (kind === "flight" || kind === "transport") return "flight"
+  if (kind === "stay" || kind === "uncovered-night" || kind === "stay-flight-mismatch") return "stay"
+  return "ink"
 }
 
 function UpcomingMark({ item }: { item: UpcomingItem }) {
@@ -103,52 +112,37 @@ export function TripHome({
       <div className="trip-home__section">
         <h2 className="trip-home__kicker">What&apos;s next</h2>
         {next ? (
-          <>
-            <button
-              type="button"
-              className="trip-home__hero"
-              data-kind={next.kind}
-              data-for={next.faces?.length ? "others" : undefined}
-              onClick={() => onOpenItem(next.id)}
-            >
-              <span className="trip-home__copy">
-                <span className="trip-home__kind"><UpcomingMark item={next} /></span>
-                <span className="trip-home__name">{next.title}</span>
-                <span className="trip-home__when">{next.whenLabel}</span>
-              </span>
-              <OthersNote people={next.faces} />
-              <span className="trip-home__countdown">{next.countdown}</span>
-            </button>
-            {weather ? (
-              <DayWeather date={next.startDate} readings={weather.readings} units={weather.units} />
-            ) : null}
-            {rest.length > 0 ? (
-              <ol className="trip-home__list">
-                {rest.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className="trip-home__row"
-                      data-for={item.faces?.length ? "others" : undefined}
-                      onClick={() => onOpenItem(item.id)}
-                    >
-                      <span className="trip-home__copy">
-                        <span className="trip-home__kind"><UpcomingMark item={item} /></span>
-                        <span className="trip-home__name">{item.title}</span>
-                      </span>
-                      <span className="trip-home__meta">
-                        <OthersNote people={item.faces} />
-                        <span className="trip-home__countdown">{item.countdown}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-          </>
+          <div className="bento">
+            {[next, ...rest].map((item, index) => (
+              <Tile
+                key={item.id}
+                size={index === 0 ? "2x2" : "2x1"}
+                className={index === 0 ? "trip-home__hero" : "trip-home__row"}
+                kind={item.kind}
+                forOthers={Boolean(item.faces?.length)}
+                rail={railFor(item.kind)}
+                label={item.title}
+                kicker={<UpcomingMark item={item} />}
+                title={item.title}
+                body={
+                  <>
+                    {index === 0 ? <span className="trip-home__when">{item.whenLabel}</span> : null}
+                    <span className="trip-home__meta">
+                      <OthersNote people={item.faces} />
+                      <span className="trip-home__countdown">{item.countdown}</span>
+                    </span>
+                  </>
+                }
+                onClick={() => onOpenItem(item.id)}
+              />
+            ))}
+          </div>
         ) : (
           <p className="trip-home__quiet">Nothing else is coming up.</p>
         )}
+        {weather && next ? (
+          <DayWeather date={next.startDate} readings={weather.readings} units={weather.units} />
+        ) : null}
       </div>
       <div className="trip-home__section">
         <h2 className="trip-home__kicker">What&apos;s missing</h2>
@@ -162,63 +156,76 @@ export function TripHome({
             Everything&apos;s covered
           </p>
         ) : (
-          <ul className="trip-home__gaps">
+          <div className="bento">
             {model.gaps.map((gap) => {
               const claimRow = claims.find((entry) => entry.gapId === gap.id)
               const holder = claimRow ? members.find((member) => member.userId === claimRow.userId) : undefined
               const mine = Boolean(claimRow && currentUserId && claimRow.userId === currentUserId)
               const holderName = firstName(holder?.displayName ?? claimRow?.displayName ?? "Someone")
               return (
-                <li key={gap.id} className="trip-home__gap" data-kind={gap.kind} data-claimed={claimRow ? "true" : "false"}>
-                  <p className="trip-home__name">{gap.title}</p>
-                  <p className="trip-home__detail">{gap.detail}</p>
-                  {claimRow ? (
-                    <p className="trip-home__who">
-                      <Avatar
-                        person={{
-                          userId: claimRow.userId,
-                          displayName: holder?.displayName ?? claimRow.displayName ?? holderName,
-                          image: holder?.image,
-                        }}
-                        roster={members}
-                        size="claim"
-                      />
-                      <span>{mine ? "You're on it" : `${holderName}'s on it`}</span>
-                    </p>
-                  ) : null}
-                  <div className="trip-home__actions">
-                    <button
-                      type="button"
-                      className="trip-home__btn"
-                      onClick={() => onAction(gap.action)}
-                      aria-label={`${gap.action.label}: ${gap.title}`}
-                    >
-                      {gap.action.label}
-                    </button>
-                    {mine ? (
+                <Tile
+                  key={gap.id}
+                  size="2x1"
+                  kind={gap.kind}
+                  rail={railFor(gap.kind)}
+                  state={claimRow ? "selected" : "rest"}
+                  label={gap.title}
+                  title={gap.title}
+                  body={
+                    <>
+                      <p className="trip-home__detail">{gap.detail}</p>
+                      {claimRow ? (
+                        <p className="trip-home__who">
+                          <span className="trip-home__claim-dot" aria-hidden="true" />
+                          <Avatar
+                            person={{
+                              userId: claimRow.userId,
+                              displayName: holder?.displayName ?? claimRow.displayName ?? holderName,
+                              image: holder?.image,
+                            }}
+                            roster={members}
+                            size="claim"
+                          />
+                          <span>{mine ? "You're on it" : `${holderName}'s on it`}</span>
+                        </p>
+                      ) : null}
+                    </>
+                  }
+                  footer={
+                    <>
                       <button
                         type="button"
-                        className="trip-home__btn trip-home__btn--ghost"
-                        onClick={() => claim(gap, false)}
-                        aria-label={`Undo: ${gap.title}`}
+                        className="trip-home__btn"
+                        onClick={() => onAction(gap.action)}
+                        aria-label={`${gap.action.label}: ${gap.title}`}
                       >
-                        Undo
+                        {gap.action.label}
                       </button>
-                    ) : claimRow ? null : (
-                      <button
-                        type="button"
-                        className="trip-home__btn trip-home__btn--ghost"
-                        onClick={() => claim(gap, true)}
-                        aria-label={`I'm on it: ${gap.title}`}
-                      >
-                        I&apos;m on it
-                      </button>
-                    )}
-                  </div>
-                </li>
+                      {mine ? (
+                        <button
+                          type="button"
+                          className="trip-home__btn trip-home__btn--ghost"
+                          onClick={() => claim(gap, false)}
+                          aria-label={`Undo: ${gap.title}`}
+                        >
+                          Undo
+                        </button>
+                      ) : claimRow ? null : (
+                        <button
+                          type="button"
+                          className="trip-home__btn trip-home__btn--ghost"
+                          onClick={() => claim(gap, true)}
+                          aria-label={`I'm on it: ${gap.title}`}
+                        >
+                          I&apos;m on it
+                        </button>
+                      )}
+                    </>
+                  }
+                />
               )
             })}
-          </ul>
+          </div>
         )}
       </div>
     </section>
