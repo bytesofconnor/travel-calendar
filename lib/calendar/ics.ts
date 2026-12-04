@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 
+import { brand } from "../brand.ts"
 import { addIsoDays, plansFromSource } from "./plans.ts"
 import { formatUtc, vtimezoneBlock } from "./timezones.ts"
 import type { CalendarPlan, TripCalendarSource } from "./types.ts"
@@ -205,7 +206,7 @@ export function buildCalendar(source: TripCalendarSource, origin = CANONICAL_ORI
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Jaunt Cal//jauntcal.app//EN",
+    `PRODID:-//${brand.fullName}//jauntcal.app//EN`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     line(`X-WR-CALNAME:${escapeText(name)}`),

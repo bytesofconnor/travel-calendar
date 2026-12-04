@@ -1256,10 +1256,6 @@
   }
 
   @media (max-width: 767px) {
-    .trip-cover__brand {
-      display: none;
-    }
-
     .trip-cover--compact .trip-cover__content {
       gap: 0.2rem;
       padding-top: max(0.7rem, var(--safe-top));
@@ -2942,48 +2938,55 @@
     content: none;
   }
 
-  .compass-loader {
-    width: 4.5rem;
-    height: 4.5rem;
-    overflow: visible;
-    color: var(--foreground);
-    --compass-accent: oklch(0.46 0.13 var(--h-together, 40));
+  .jaunt-home {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    color: #0e0f12;
+    border-radius: 0.5rem;
   }
 
-  .dark .compass-loader {
-    --compass-accent: oklch(0.8 0.11 var(--h-together, 40));
+  .jaunt-home__mark {
+    display: block;
+    width: 2.5rem;
+    height: auto;
   }
 
-  .compass-loader__rose,
-  .compass-loader__needle {
-    transform-box: fill-box;
-    transform-origin: center;
+  .jaunt-home--compact .jaunt-home__mark {
+    width: 1.75rem;
+  }
+
+  .dark .jaunt-home,
+  .jaunt-home--on-dark,
+  .dark .jaunt-home--on-dark {
+    color: #f7f5ef;
+  }
+
+  .jaunt-home:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .jaunt-tile,
+  .jaunt-splash {
+    display: block;
+  }
+
+  .jaunt-tile {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .jaunt-splash {
+    width: 4rem;
+    height: 4rem;
   }
 
   @media (forced-colors: active) {
-    .compass-loader {
-      --compass-accent: CanvasText;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .compass-loader__rose,
-    .compass-loader__needle {
-      will-change: transform;
-    }
-
-    .compass-loader__rose {
-      animation: compass-rose-spin 18s linear infinite;
-    }
-
-    .compass-loader__needle {
-      animation: compass-needle 3.4s cubic-bezier(0.16, 0.8, 0.2, 1) infinite;
-    }
-
-    .compass-loader__ring {
-      stroke-dasharray: 100;
-      stroke-dashoffset: 100;
-      animation: compass-ring-draw 0.75s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    .jaunt-home {
+      color: CanvasText;
     }
   }
 
@@ -4221,37 +4224,6 @@
 
   to {
     opacity: 1;
-  }
-}
-
-@keyframes compass-rose-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes compass-needle {
-  0% {
-    transform: rotate(-34deg);
-  }
-
-  46% {
-    transform: rotate(7deg);
-  }
-
-  64% {
-    transform: rotate(-2.5deg);
-  }
-
-  78%,
-  100% {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes compass-ring-draw {
-  to {
-    stroke-dashoffset: 0;
   }
 }
 

@@ -5,7 +5,8 @@ import { ChevronDown, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { LandingBoard } from "@/components/landing/landing-board"
-import { LandingGoogleButton, LandingWordmark } from "@/components/landing/landing-chrome"
+import { JauntHomeMark } from "@/components/jaunt-mark"
+import { LandingGoogleButton } from "@/components/landing/landing-chrome"
 import { LandingHills } from "@/components/landing/landing-hills"
 import { PageShell } from "@/components/page-shell"
 
@@ -64,7 +65,7 @@ export function LoginScreen({
     <PageShell className="landing">
       <section className="landing-hero">
         <header className="landing-bar">
-          <LandingWordmark />
+          <JauntHomeMark />
           <button type="button" className="landing-bar__sign" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
             Sign in
           </button>

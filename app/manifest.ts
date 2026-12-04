@@ -5,7 +5,7 @@ import { brand } from "@/lib/brand"
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: brand.name,
+    name: brand.fullName,
     short_name: brand.shortName,
     description:
       "One shared trip for two people — flights, stays, and the days between, always in sync.",
@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["standalone", "browser"],
     orientation: "portrait-primary",
-    background_color: "#1c1f27",
-    theme_color: "#1c1f27",
+    background_color: "#F7F5EF",
+    theme_color: "#0E0F12",
     lang: "en",
     dir: "ltr",
     categories: ["travel", "lifestyle", "productivity"],

@@ -2,7 +2,9 @@
 
 import { useMutation } from "convex/react"
 import { useState } from "react"
-import { ArrowRight, Loader2, MapPin } from "lucide-react"
+import { ArrowRight, Loader2 } from "lucide-react"
+
+import { JauntTile } from "@/components/jaunt-mark"
 
 import { api } from "@/convex/_generated/api"
 import { PageInset, PageShell } from "@/components/page-shell"
@@ -62,9 +64,7 @@ export function PaywallScreen({ userId, paymentLink, onAccessGranted }: PaywallS
       <PageInset width="read" className="relative">
       <div className="mx-auto w-full max-w-sm space-y-8 text-center">
         <div className="flex justify-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary">
-            <MapPin className="h-7 w-7 text-foreground" />
-          </div>
+          <JauntTile className="mx-auto h-14 w-14" />
         </div>
 
         <div className="space-y-3">

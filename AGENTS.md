@@ -12,7 +12,7 @@ For non-trivial tasks, work under `/poteto-mode` and use the model mapping in `.
 
 ## App
 
-Jaunt Cal is Next.js 16, React 19, TypeScript, Tailwind 4, and shadcn. The package manager is pnpm 10. Local dev is http://localhost:59316 (`pnpm dev`). Do not use port 3000. Convex is auth, database, and realtime (`pnpm dev:convex`, or both with `pnpm dev:all`). Google OAuth, Convex `SITE_URL`, and local scripts assume **59316**.
+Jaunt Calendar is Next.js 16, React 19, TypeScript, Tailwind 4, and shadcn. The package manager is pnpm 10. Local dev is http://localhost:59316 (`pnpm dev`). Do not use port 3000. Convex is auth, database, and realtime (`pnpm dev:convex`, or both with `pnpm dev:all`). Google OAuth, Convex `SITE_URL`, and local scripts assume **59316**.
 
 The canonical production origin is https://jauntcal.app. https://www.travelcalendar.space still serves this deployment and is not redirected. Apex `travelcalendar.space` redirects to www. `ourcalendar.space` and `www.ourcalendar.space` 308-redirect to https://www.travelcalendar.space and keep the path and query (`vercel.json` host redirects; `www.ourcalendar.space` is also a Vercel domain redirect). `v0-travel-calendar.vercel.app` still serves this deployment.
 
