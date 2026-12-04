@@ -153,7 +153,6 @@ export function LoginScreen({
           </div>
         </header>
         <div className="landing-hero__copy">
-          <div className="landing-sun" aria-hidden="true" />
           <h1 className="landing-hero__title">The trip, in one place.</h1>
           <p className="landing-hero__sub">Flights, stays, and plans. And who is handling them.</p>
           <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
@@ -273,7 +272,9 @@ export function LoginScreen({
       </section>
       <LandingBoard />
       <section className="landing-close">
+        <p className="landing-close__brand">{brand.name}</p>
         <h2>Start the trip together.</h2>
+        <p>One calendar for the people on the trip.</p>
         <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
           {isSigningInWithGoogle ? "Redirecting…" : "Sign in with Google"}
         </button>

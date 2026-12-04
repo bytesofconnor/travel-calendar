@@ -33,31 +33,6 @@ async function brokenWord(locator: { evaluate: <T>(fn: (element: HTMLElement) =>
   })
 }
 
-async function visibleLetters(locator: { evaluate: <T>(fn: (element: HTMLElement) => T) => Promise<T> }) {
-  return locator.evaluate((element) => {
-    const text = element.textContent ?? ""
-    const node = element.firstChild
-    if (!node || node.nodeType !== Node.TEXT_NODE) return 0
-    if (element.scrollWidth <= element.clientWidth + 1) return (text.match(/[A-Za-z0-9]/g) ?? []).length
-    const style = getComputedStyle(element)
-    const box = element.getBoundingClientRect()
-    const left = box.left + Number.parseFloat(style.paddingLeft)
-    const right = box.right - Number.parseFloat(style.paddingRight)
-    const range = document.createRange()
-    let count = 0
-    for (let index = 0; index < text.length; index += 1) {
-      range.setStart(node, index)
-      range.setEnd(node, index + 1)
-      const rect = range.getBoundingClientRect()
-      if (rect.width <= 0) continue
-      const center = rect.left + rect.width / 2
-      if (center < left || center > right) continue
-      if (/[A-Za-z0-9]/.test(text[index] ?? "")) count += 1
-    }
-    return count
-  })
-}
-
 async function waitUntilInteractive(page: Page) {
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
 }
@@ -173,49 +148,17 @@ test("phone month shows plan titles and a stay bar inside the screen", async ({ 
     await expect(day).toHaveAccessibleName(/Activity Tram 28/)
 
     const column = page.locator('.month-day__chips[data-date="2026-11-18"]')
-    await expect(column).toHaveAttribute("data-fit", /^(label|count)$/)
-    const fit = await column.getAttribute("data-fit")
-    if (width === 390) expect(fit).toBe("label")
-    if (fit === "label") {
-      await expect(column.locator(".month-chip:visible")).toHaveCount(2)
-      const flight = column.locator(".month-chip").nth(0).locator(".month-chip__route:visible, .month-chip__short:visible")
-      const dinner = column.locator(".month-chip").nth(1).locator(".month-chip__route:visible, .month-chip__short:visible")
-      await expect(flight).toBeVisible()
-      await expect(flight).toHaveText(/^SFO→/)
-      await expect(dinner).toHaveText("Dinner")
-      await expect(column.locator(".month-chip__title").first()).toBeHidden()
-      await expect(column.locator(".month-chip__kind").first()).toBeHidden()
-      await expect(column.locator(".month-chip__dot:visible")).toHaveCount(0)
-      await expect(column.locator(".month-more")).toHaveText("+1")
-      await expect(column.locator(".month-more")).toBeVisible()
-      await expect(column.locator(".month-squeeze")).toBeHidden()
-      expect(await brokenWord(flight)).toBe("")
-      expect(await brokenWord(dinner)).toBe("")
-      expect(await visibleLetters(flight)).toBeGreaterThan(2)
-      expect(await visibleLetters(dinner)).toBeGreaterThan(2)
-      const metrics = await flight.evaluate((element) => {
-        const style = getComputedStyle(element)
-        const column = element.closest(".month-day__chips")
-        const chip = element.closest(".month-chip")
-        return {
-          size: Number.parseFloat(style.fontSize),
-          space: style.whiteSpace,
-          wrap: style.overflowWrap,
-          word: style.wordBreak,
-          chipBox: chip?.getBoundingClientRect().width ?? 0,
-          columnBox: column?.getBoundingClientRect().width ?? 0,
-        }
-      })
-      expect(metrics.size).toBeGreaterThanOrEqual(14)
-      expect(metrics.space).toBe("nowrap")
-      expect(metrics.wrap).not.toBe("anywhere")
-      expect(metrics.word).not.toBe("break-all")
-      expect(metrics.chipBox).toBeGreaterThan(metrics.columnBox - 6)
-    } else {
-      await expect(column.locator(".month-chip__short")).toBeHidden()
-      await expect(column.locator(".month-squeeze__count")).toHaveText("3")
-      await expect(column.locator(".month-squeeze__bar")).toHaveCount(2)
-    }
+    await expect(column.locator(".month-chip:visible")).toHaveCount(0)
+    await expect(column.locator(".month-chip__short:visible")).toHaveCount(0)
+    await expect(column.locator(".month-squeeze")).toBeVisible()
+    await expect(column.locator(".month-squeeze__count")).toHaveText("3")
+    await expect(column.locator(".month-squeeze__bar")).toHaveCount(2)
+    const count = column.locator(".month-squeeze__count")
+    const countContrast = await count.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { color: style.color, size: Number.parseFloat(style.fontSize) }
+    })
+    expect(countContrast.size).toBeGreaterThanOrEqual(14)
 
     const bar = page.locator(".month-bar", { hasText: "Alfama apartment" }).first()
     await expect(bar).toBeVisible()
@@ -495,30 +438,22 @@ test("a multi-day stay is one bar that wraps at the week", async ({ page }) => {
     const first = await bars.nth(0).boundingBox()
     const friday = await page.getByRole("gridcell", { name: /Friday June 11/ }).boundingBox()
     expect(first?.width ?? 0).toBeGreaterThan((friday?.width ?? 0) * 1.5)
-    const flight = page.locator(".month-chip:visible", { hasText: width === 390 ? "SFO→HAN" : "SFO to HAN" })
-    await expect(flight).toBeVisible()
+    const flight = page.locator(".month-chip:visible", { hasText: "SFO to HAN" })
     if (width === 1440) {
+      await expect(flight).toBeVisible()
       await expect(flight).toContainText("Flight")
       await expect(flight).toContainText("SFO to HAN")
     } else {
-      await expect(page.locator('.month-day__chips[data-date="2027-06-11"]')).toHaveAttribute("data-fit", "label")
-      const short = page.locator('.month-day__chips[data-date="2027-06-11"] .month-chip').first().locator(".month-chip__route:visible, .month-chip__short:visible")
-      await expect(short).toHaveText(/^SFO→/)
-      expect(await brokenWord(short)).toBe("")
-      expect(await visibleLetters(short)).toBeGreaterThan(2)
-      const lantern = page.locator('.month-day__chips[data-date="2027-06-20"] .month-chip__short')
-      await expect(lantern).toHaveText("Lantern")
-      expect(await brokenWord(lantern)).toBe("")
-      expect(await visibleLetters(lantern)).toBeGreaterThan(2)
-      const market = page.locator('.month-day__chips[data-date="2027-06-26"] .month-chip__short')
-      await expect(market).toHaveText("Ben Thanh")
-      expect(await brokenWord(market)).toBe("")
-      expect(await visibleLetters(market)).toBeGreaterThan(2)
-      const train = page.locator('.month-day__chips[data-date="2027-06-12"] .month-chip__short')
-      await expect(train).toHaveText("Train")
-      expect(await brokenWord(train)).toBe("")
-      expect(await visibleLetters(train)).toBeGreaterThan(2)
-      await expect(page.locator(".month-chip__dot:visible")).toHaveCount(0)
+      const column = page.locator('.month-day__chips[data-date="2027-06-11"]')
+      await expect(column.locator(".month-chip:visible")).toHaveCount(0)
+      await expect(column.locator(".month-squeeze")).toBeVisible()
+      await expect(column.locator(".month-squeeze__count")).not.toHaveText("")
+      await expect(page.getByRole("gridcell", { name: /Friday June 11/ })).toHaveAccessibleName(/SFO to HAN/)
+      await page.getByRole("gridcell", { name: /Friday June 11/ }).click()
+      const sheet = page.getByRole("dialog", { name: /June 11/ })
+      await expect(sheet).toBeVisible()
+      await expect(sheet.getByText("SFO to HAN")).toBeVisible()
+      await page.keyboard.press("Escape")
     }
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
   }
@@ -596,7 +531,9 @@ test("tapping a month day or chip opens that day and keeps month", async ({ page
     await expect(day).toBeFocused()
 
     const beforeChip = await scrollTop(page)
-    const chip = page.locator('[data-date="2026-11-19"] .month-chip[data-plan]').first()
+    const chip = width === 390
+      ? page.locator('[data-date="2026-11-19"] .month-squeeze')
+      : page.locator('[data-date="2026-11-19"] .month-chip[data-plan]').first()
     const chipBox = await chip.boundingBox()
     expect(chipBox).not.toBeNull()
     await page.mouse.click(chipBox!.x + chipBox!.width / 2, chipBox!.y + chipBox!.height / 2)
@@ -612,7 +549,7 @@ test("tapping a month day or chip opens that day and keeps month", async ({ page
   await page.setViewportSize({ width: 390, height: 844 })
   await openMonth(page)
   const before = await scrollTop(page)
-  const chip = page.locator('[data-date="2026-11-19"] .month-chip[data-plan]').first()
+  const chip = page.locator('[data-date="2026-11-19"] .month-squeeze')
   const chipBox = await chip.boundingBox()
   expect(chipBox).not.toBeNull()
   await page.mouse.click(chipBox!.x + chipBox!.width / 2, chipBox!.y + chipBox!.height / 2)

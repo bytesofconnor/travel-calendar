@@ -45,26 +45,28 @@ export function LandingBoard() {
             </>
           }
         />
-        <Tile
-          size="2x1"
-          label="Alex is handling this"
-          kicker="Who's handling it"
-          title="Alex is handling this"
-          body={
-            <span className="landing-claim">
-              <span className="landing-claim__dot" aria-hidden="true" />
-              Street food walk
-            </span>
-          }
-        />
-        <Tile
-          size="2x1"
-          label="Hoi An house"
-          kicker="Stay"
-          title="Hoi An house"
-          media={<span className="landing-place" aria-hidden="true" />}
-          body="The night in one tile."
-        />
+        <div className="landing-stack">
+          <Tile
+            size="2x1"
+            label="Alex is handling this"
+            kicker="Who's handling it"
+            title="Alex is handling this"
+            body={
+              <span className="landing-claim">
+                <span className="landing-claim__dot" aria-hidden="true" />
+                Street food walk
+              </span>
+            }
+          />
+          <Tile
+            size="2x1"
+            rail="stay"
+            label="Hoi An house"
+            kicker="Stay"
+            title="Hoi An house"
+            body="The night in one tile."
+          />
+        </div>
       </div>
 
       <div className="bento landing-rest">

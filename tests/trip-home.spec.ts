@@ -23,6 +23,7 @@ test("trip home shows what's next, and a covered trip has no ride holes", async 
 
 test("claiming a missing night shows your face and undo", async ({ page }) => {
   await page.goto("/review?screen=vietnam", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await page.getByRole("button", { name: "List", exact: true }).click()
   const gap = "No stay in Hanoi · Jun 19–22 · 4 nights"
   await expect(page.getByText("I'm on it puts your face on this.")).toBeVisible()
@@ -110,6 +111,45 @@ test("trip home keeps contrast in light, dark, and each theme pack", async ({ pa
     }
     const results = await new AxeBuilder({ page }).include("[data-trip-home]").analyze()
     expect(results.violations).toEqual([])
+    const reading = await page.evaluate(() => {
+      function rgb(color: string) {
+        const canvas = document.createElement("canvas")
+        const context = canvas.getContext("2d")
+        if (!context) return [0, 0, 0]
+        context.fillStyle = "#000"
+        context.fillStyle = color
+        context.fillRect(0, 0, 1, 1)
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      }
+      function luminance(channels: number[]) {
+        const channel = (value: number) => {
+          const scaled = value / 255
+          return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4
+        }
+        return 0.2126 * channel(channels[0]) + 0.7152 * channel(channels[1]) + 0.0722 * channel(channels[2])
+      }
+      function ratio(foreground: string, background: string) {
+        const lighter = Math.max(luminance(rgb(foreground)), luminance(rgb(background)))
+        const darker = Math.min(luminance(rgb(foreground)), luminance(rgb(background)))
+        return (lighter + 0.05) / (darker + 0.05)
+      }
+      function sample(selector: string) {
+        const node = document.querySelector(selector)
+        if (!(node instanceof HTMLElement) || getComputedStyle(node).display === "none") return null
+        const style = getComputedStyle(node)
+        const parent = node.parentElement
+        const background = parent ? getComputedStyle(parent).backgroundColor : style.backgroundColor
+        return ratio(style.color, background === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.body).backgroundColor : background)
+      }
+      return {
+        meta: sample(".plan-card__meta"),
+        place: sample(".story-chapter__place"),
+        weather: sample(".weather-chip"),
+      }
+    })
+    if (reading.meta != null) expect(reading.meta).toBeGreaterThanOrEqual(4.5)
+    if (reading.place != null) expect(reading.place).toBeGreaterThanOrEqual(4.5)
+    if (reading.weather != null) expect(reading.weather).toBeGreaterThanOrEqual(4.5)
   }
 })
 

@@ -134,7 +134,15 @@ export function TripListBody({
         pinnedDate={pinnedDate}
         landDate={land?.date ?? null}
         landItemId={land?.itemId ?? null}
-        onShowTrip={inTrip ? () => setPane("all") : undefined}
+        onShowTrip={
+          inTrip
+            ? () => {
+                setPane("all")
+                const scroller = document.querySelector("[data-trip-scroll]")
+                if (scroller instanceof HTMLElement) scroller.scrollTop = 0
+              }
+            : undefined
+        }
         onShowToday={inTrip ? () => setPane("today") : undefined}
       />
     </div>
