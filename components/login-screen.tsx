@@ -11,6 +11,23 @@ import { PageShell } from "@/components/page-shell"
 
 import "@/components/landing/landing.css"
 
+function LaurelMark({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg className="landing-laurel__mark" viewBox="0 0 36 48" fill="none" aria-hidden="true" focusable="false" style={flip ? { transform: "scaleX(-1)" } : undefined}>
+      <g stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M30 44c-2-14-10-22-22-26" />
+        <path d="M28 36c-8-2-14-8-16-16" />
+        <path d="M26 28c-8 0-14-4-16-12" />
+        <path d="M24 20c-7 1-12-2-15-8" />
+        <path d="M14 22c2 1 3 3 2 5" />
+        <path d="M16 16c2 1 4 2 3 4" />
+        <path d="M18 12c2 0 4 1 4 3" />
+        <path d="M12 30c2 1 4 2 3 4" />
+      </g>
+    </svg>
+  )
+}
+
 interface LoginScreenProps {
   email: string
   verificationCode: string
@@ -76,6 +93,24 @@ export function LoginScreen({
             </h1>
           </div>
           <p className="landing-hero__sub">Flights, stays and plans — and who is handling them.</p>
+          <div className="landing-trust">
+            <p className="landing-laurel">
+              <LaurelMark />
+              <span className="landing-laurel__line">
+                Free · No ads · <br className="landing-laurel__break" />
+                Built for trips together
+              </span>
+              <LaurelMark flip />
+            </p>
+            <p className="landing-works">
+              <span className="landing-works__label">Works with</span>
+              {/* eslint-disable-next-line @next/next/no-img-element -- official Apple Calendar mark, unmodified */}
+              <img src="/landing/marks/apple-calendar.svg" alt="" width="22" height="22" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- official Google Calendar mark, unmodified */}
+              <img src="/landing/marks/google-calendar.svg" alt="" width="22" height="22" />
+              <span>Subscribe in Apple or Google Calendar</span>
+            </p>
+          </div>
           <button type="button" className="landing-primary" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
             {isSigningInWithGoogle ? (
               <>
