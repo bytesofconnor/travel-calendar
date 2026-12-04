@@ -208,13 +208,18 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(board).toContainText("Jane Street")
     await expect(board).toContainText("Dinner on Grove")
     await expect(board).toContainText("I'm on it")
+    await expect(board).toContainText("Sleep here tonight")
+    await expect(board).toContainText("Flight")
+    await expect(board).toContainText("Train")
+    await expect(board).toContainText("Activity")
+    await expect(board).toContainText("Maya Chen")
     await expect(page.getByRole("heading", { name: "Everyone sees the same trip." })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Every night, sorted." })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Everyone sees the plan." })).toHaveCount(0)
     const type = await page.evaluate(() => ({
       display: getComputedStyle(document.querySelector(".landing-hero__title")!).fontFamily,
       mono: getComputedStyle(document.querySelector(".landing-kicker")!).fontFamily,
-      ui: getComputedStyle(document.querySelector(".shot-row")!).fontFamily,
+      ui: getComputedStyle(document.querySelector(".plan-card")!).fontFamily,
     }))
     expect(type.display.toLowerCase()).toContain("instrument")
     expect(type.mono.toLowerCase()).toMatch(/dm mono|monospace/)
@@ -225,7 +230,6 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
       )
       expect(Math.abs((windowHeights[0] ?? 0) - (windowHeights[1] ?? 0))).toBeLessThanOrEqual(2)
     }
-    await expect(page.getByRole("img", { name: "Brownstone stoop with an iron rail in Greenwich Village." })).toBeVisible()
     await expect(page.locator(".landing-window")).toHaveCount(2)
     await expect(page.locator(".landing-place")).toHaveCount(0)
     await expect(page.getByRole("heading", { name: "Start the trip together." })).toBeVisible()
@@ -235,10 +239,6 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(page.locator(".landing-footer")).toContainText("© 2026–2027")
     const creditBox = await credit.boundingBox()
     expect(creditBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-    const photoCredit = page.getByRole("link", { name: /Phil Whitehouse/ })
-    await expect(photoCredit).toBeVisible()
-    const photoCreditBox = await photoCredit.boundingBox()
-    expect(photoCreditBox?.height ?? 0).toBeGreaterThanOrEqual(44)
     const frame = await page.locator(".landing-window").first().evaluate((element) => {
       const style = getComputedStyle(element)
       return { width: Number.parseFloat(style.borderTopWidth), style: style.borderTopStyle }

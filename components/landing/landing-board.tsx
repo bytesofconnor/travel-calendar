@@ -1,18 +1,88 @@
 "use client"
 
-import Image from "next/image"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
+import { PlanCard } from "@/components/trip-story-view"
+import type { AttendeeMember } from "@/components/attendee-faces"
 import { brand } from "@/lib/brand"
+import type { TripItem } from "@/lib/kanban-store"
+import { inferPlanKind } from "@/lib/trip-kind"
 
 import { LandingHills } from "./landing-hills"
 import "./landing.css"
 
-const stayPhoto = {
-  src: "/landing/jane-street.jpg",
-  alt: "Brownstone stoop with an iron rail in Greenwich Village.",
-  creditHref: "https://commons.wikimedia.org/wiki/File:Brown_Stone_-_Greenwich_Village_(2111786604).jpg",
+const tripId = "nyc"
+const everyone = ["maya", "luis", "priya", "jonah"]
+
+const members: AttendeeMember[] = [
+  { userId: "maya", displayName: "Maya Chen", joinedAt: 1 },
+  { userId: "luis", displayName: "Luis Ortega", joinedAt: 2 },
+  { userId: "priya", displayName: "Priya Shah", joinedAt: 3 },
+  { userId: "jonah", displayName: "Jonah Blake", joinedAt: 4 },
+]
+
+function item(partial: Partial<TripItem> & Pick<TripItem, "id" | "title" | "startDate" | "planType">): TripItem {
+  return {
+    tripId,
+    endDate: partial.startDate,
+    location: "",
+    createdBy: "maya",
+    createdAt: "2027-01-01T00:00:00.000Z",
+    updatedAt: "2027-01-01T00:00:00.000Z",
+    ...partial,
+  }
 }
+
+const plans: TripItem[] = [
+  item({
+    id: "flight-in",
+    title: "SFO to JFK",
+    startDate: "2027-06-11",
+    location: "SFO",
+    locationTo: "JFK",
+    startTime: "08:15",
+    endTime: "16:40",
+    planType: "flight",
+    travelMode: "flight",
+    authorName: "Maya Chen",
+    attendeeIds: everyone,
+  }),
+  item({
+    id: "stay",
+    title: "Jane Street",
+    startDate: "2027-06-11",
+    endDate: "2027-06-16",
+    location: "Greenwich Village",
+    planType: "stay",
+    authorName: "Luis Ortega",
+    attendeeIds: everyone,
+  }),
+  item({
+    id: "train-out",
+    title: "New York to Philadelphia",
+    notes: "Amtrak",
+    startDate: "2027-06-15",
+    location: "New York",
+    locationTo: "Philadelphia",
+    startTime: "11:05",
+    endTime: "12:28",
+    planType: "flight",
+    travelMode: "train",
+    authorName: "Jonah Blake",
+    attendeeIds: everyone,
+  }),
+  item({
+    id: "dinner",
+    title: "Dinner on Grove",
+    startDate: "2027-06-15",
+    location: "Grove Street",
+    startTime: "19:30",
+    planType: "place",
+    authorName: "Priya Shah",
+    confirmLine: "I'm on it",
+    attendeeIds: ["priya", "luis"],
+  }),
+]
 
 function useReducedMotion() {
   const [reduce, setReduce] = useState(false)
@@ -62,42 +132,19 @@ function Face({ initials, hue }: { initials: string; hue: string }) {
   return <span className="avatar" data-hue={hue} data-initials={initials} data-size="card" aria-hidden="true" />
 }
 
-function Check() {
-  return (
-    <svg className="landing-check" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="8" cy="8" r="6.25" />
-      <path className="landing-check__mark" d="M4.2 8.3 L6.7 10.7 L11.8 5.4" />
-    </svg>
+function WindowCard({ plan, dinner }: { plan: TripItem; dinner?: "mia" | "alex" }) {
+  const card = (
+    <PlanCard
+      item={plan}
+      day={plan.startDate}
+      dayItems={plans}
+      kind={inferPlanKind(plan)}
+      members={members}
+      onClick={() => {}}
+    />
   )
-}
-
-function KindIcon({ kind }: { kind: "flight" | "stay" | "walk" | "dinner" }) {
-  const path = {
-    flight: "M3 8.5 L13 5.5 L11.2 7.2 L13.5 12 L11.8 12.4 L9.8 8.4 L6.2 10.2 L6.6 12.2 L5.2 12.6 L4.2 9.4 L2.4 10.2 Z",
-    stay: "M3 13.5 V6.5 L8 3.5 L13 6.5 V13.5 H9.5 V9.5 H6.5 V13.5 Z",
-    walk: "M8 3.2 a1.3 1.3 0 1 0 0.1 0 M6.2 13.5 l1.2-4.2 L5.4 8.2 M9.8 13.5 L8.6 9.3 L11 8 M7.4 6.4 l2.2 2.2",
-    dinner: "M5 3.5 v4.2 a1.6 1.6 0 0 0 3.2 0 V3.5 M6.6 3.5 V7 M8 7.7 V13 M11.2 3.5 v9.5",
-  }[kind]
-  return (
-    <svg className="shot-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d={path} />
-    </svg>
-  )
-}
-
-function StayPhoto({ preload, alt }: { preload?: boolean; alt: string }) {
-  return (
-    <div className="shot-photo">
-      <Image
-        src={stayPhoto.src}
-        alt={alt}
-        fill
-        sizes="(max-width: 48rem) 88vw, 560px"
-        preload={preload}
-        style={{ objectFit: "cover" }}
-      />
-    </div>
-  )
+  if (!dinner) return card
+  return <div className={`shot-dinner shot-dinner--${dinner}`}>{card}</div>
 }
 
 function TripWindow({
@@ -105,16 +152,18 @@ function TripWindow({
   initials,
   hue,
   side,
-  preload,
 }: {
   name: string
   initials: string
   hue: string
   side: "mia" | "alex"
-  preload?: boolean
 }) {
   return (
-    <div className={`landing-window landing-window--${side}`} aria-hidden={side === "mia" ? true : undefined}>
+    <div
+      className={`landing-window landing-window--${side}`}
+      aria-hidden={side === "mia" ? true : undefined}
+      inert={side === "mia" ? true : undefined}
+    >
       <div className="landing-window__chrome">
         <span className="landing-dots" aria-hidden="true">
           <i />
@@ -125,42 +174,9 @@ function TripWindow({
         <span className="landing-window__name">{name}</span>
       </div>
       <div className="landing-window__body">
-        <p className="shot-row">
-          <KindIcon kind="flight" />
-          <span>
-            <span className="shot-day">Fri 11</span>
-            Flight into JFK
-          </span>
-        </p>
-        <div className="shot-stay">
-          <StayPhoto preload={preload} alt={side === "alex" ? stayPhoto.alt : ""} />
-          <p className="shot-stay__name">
-            <span className="shot-day">Sat 12</span>
-            Jane Street walk-up
-          </p>
-        </div>
-        <p className="shot-row">
-          <KindIcon kind="walk" />
-          <span>
-            <span className="shot-day">Sun 13</span>
-            High Line walk
-          </span>
-          <span className="shot-claim">
-            <Face initials="A" hue="0" />
-          </span>
-        </p>
-        <p className={`shot-row shot-dinner shot-dinner--${side}`}>
-          <KindIcon kind="dinner" />
-          <span>
-            <span className="shot-day">Tue 15</span>
-            Dinner on Grove
-          </span>
-          <span className="shot-claim shot-claim--live">
-            <Face initials="A" hue="0" />
-            <Check />
-          </span>
-        </p>
-        {side === "alex" ? <span className="shot-onit">I&apos;m on it</span> : <span className="shot-added">Added</span>}
+        {plans.map((plan) => (
+          <WindowCard key={plan.id} plan={plan} dinner={plan.id === "dinner" ? side : undefined} />
+        ))}
       </div>
     </div>
   )
@@ -219,7 +235,7 @@ export function LandingBoard({
           </div>
           <div className="landing-pair">
             <TripWindow name="Mia" initials="M" hue="2" side="mia" />
-            <TripWindow name="Alex" initials="A" hue="0" side="alex" preload />
+            <TripWindow name="Alex" initials="A" hue="0" side="alex" />
           </div>
           <p className="landing-crew">Alex, Mia, Sam, and Jordan</p>
         </Scene>
@@ -227,9 +243,6 @@ export function LandingBoard({
           <h2 className="landing-caption__lead">Everyone sees the same trip.</h2>
           <p>Add a plan on one phone and it shows up on everyone&apos;s, instantly.</p>
         </div>
-        <p className="landing-credit">
-          <a href={stayPhoto.creditHref}>Photo: Phil Whitehouse, CC BY 2.0</a>
-        </p>
         <Scene className="landing-card landing-month" scene="month" reduce={reduce}>
           <MonthCrop />
         </Scene>
