@@ -65,7 +65,7 @@ Temperature is a labeled control in the ⋯ menu: “Temperature: °F / °C”. 
 
 Brand is four theme packs. `data-theme` on `html` selects the pack. The trip field `themePack` stores it. Either member can set it. An unset field keeps the current map. The packs are **Golden Hour** (amber + coral), **Dusk Rose** (muted rose + peach), **Coastal Infra** (white + sky + one coral), and **Sage Coast** (foam + sage green + sky blue + sand tan + ink). Invite uses `--together`. Kind rails stay flight, stay, and place. `--brand`, `--live`, and cover chrome stay in `app/globals.css`. The semantic ladder is generated into `app/theme-packs.css`. Optional warmer/cooler bias is Later. Hex pickers and per-card colors are out of scope.
 
-Display: Instrument Serif for trip title, place chapters, capture prompt. UI: DM Sans 11–14px (Geist optional later). **No third family.**
+Trip titles stay DM Sans. Landing headings use Archivo ExtraBold italic. UI: DM Sans 11–14px (Geist optional later). **No third family.**
 
 ## Component layers
 

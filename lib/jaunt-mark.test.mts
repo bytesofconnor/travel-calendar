@@ -20,8 +20,18 @@ for (const file of files) {
     const svg = readFileSync(new URL(`../${file}`, import.meta.url), "utf8")
     assert.equal(svg.includes(jauntMarkPath), true)
     assert.equal(svg.includes(pin), false)
+    assert.equal(svg.includes("#DF7752"), false)
+    if (file.endsWith("safari-pinned-tab.svg")) return
+    assert.match(svg, /fill="#0E0F12"/)
+    assert.match(svg, /fill="#F7F5EF"/)
   })
 }
+
+test("the pinned tab color is ink", () => {
+  const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8")
+  assert.equal(layout.includes('color="#0E0F12"') || layout.includes("color: '#0E0F12'"), true)
+  assert.equal(layout.includes("#DF7752"), false)
+})
 
 test("the J path is the one Connor drew", () => {
   assert.equal(

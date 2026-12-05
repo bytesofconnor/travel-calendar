@@ -64,7 +64,7 @@ html:not(.dark):not([data-theme]) .landing {
   min-width: max(var(--control-min), 2.75rem);
   min-height: max(var(--control-min), 2.75rem);
   padding: 0 0.95rem;
-  border: 1px solid color-mix(in oklab, var(--ink) 55%, transparent);
+  border: 1px solid var(--ink);
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
@@ -72,24 +72,23 @@ html:not(.dark):not([data-theme]) .landing {
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: -0.011em;
-  transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-
-.landing-bar__sign:hover {
-  border-color: var(--ink);
-  background: color-mix(in oklab, var(--ink) 8%, transparent);
-  box-shadow: 0 8px 18px -14px var(--ink);
-  transform: translateY(-1px);
-}
-
-.landing-bar__sign:active {
-  background: color-mix(in oklab, var(--ink) 14%, transparent);
   box-shadow: none;
-  transform: translateY(1px);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.landing-bar__sign:hover:not(:disabled):not(:active) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.landing-bar__sign:active:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
 .landing-hero__copy {
@@ -104,13 +103,21 @@ html:not(.dark):not([data-theme]) .landing {
   max-width: 100%;
 }
 
+.landing-hero__title,
+.landing-caption__lead,
+.landing-close h2 {
+  font-family: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: 110%;
+  letter-spacing: -0.03em;
+}
+
 .landing-hero__title {
   margin: 0;
-  font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
-  font-size: clamp(2.75rem, 4.8vw, 4rem);
-  font-weight: 400;
-  letter-spacing: -0.03em;
-  line-height: 1.02;
+  font-size: clamp(2.5rem, 5.4vw, 4.25rem);
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .landing-hero__sub {
@@ -123,8 +130,6 @@ html:not(.dark):not([data-theme]) .landing {
 }
 
 .landing-primary {
-  --landing-btn: #14120f;
-  --landing-btn-ink: #f7f4ee;
   display: inline-flex;
   min-height: max(var(--button-primary), 3.25rem);
   align-items: center;
@@ -132,25 +137,24 @@ html:not(.dark):not([data-theme]) .landing {
   gap: 0.7rem;
   margin-top: var(--space-4);
   padding: 0 1.35rem 0 1.05rem;
-  border: 1px solid #f7f4ee;
+  border: 1px solid var(--ink);
   border-radius: 999px;
-  background: var(--landing-btn);
-  color: var(--landing-btn-ink);
+  background: var(--ink);
+  color: var(--paper);
   font: inherit;
   font-weight: 600;
   letter-spacing: -0.011em;
-  box-shadow: 0 1px 0 color-mix(in oklab, #f7f4ee 22%, transparent), 0 12px 24px -16px #14120f;
+  box-shadow: none;
   transition:
-    background-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
 }
 
 .landing-g {
   width: 1.15rem;
   height: 1.15rem;
   flex: 0 0 auto;
-  transition: transform 180ms ease;
 }
 
 .landing-primary__spin {
@@ -158,25 +162,20 @@ html:not(.dark):not([data-theme]) .landing {
   height: 1.15rem;
 }
 
-.landing-primary:hover:not(:disabled) {
-  background: #2c2824;
-  box-shadow: 0 16px 30px -16px #14120f;
-  transform: translateY(-1px);
-}
-
-.landing-primary:hover:not(:disabled) .landing-g {
-  transform: translateX(3px);
+.landing-primary:hover:not(:disabled):not(:active) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
 .landing-primary:active:not(:disabled) {
-  background: #0c0b09;
-  box-shadow: none;
-  transform: translateY(1px);
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
 }
 
 .landing-primary:disabled {
-  background: #3a3632;
-  color: #f7f4ee;
+  opacity: 0.72;
 }
 
 .landing-bar__sign:focus-visible,
@@ -192,10 +191,12 @@ html:not(.dark):not([data-theme]) .landing {
     0 0 0 calc(var(--focus-gap) + var(--focus-size)) var(--focus-color);
 }
 
-.landing-primary:focus-visible {
-  outline: 2px solid #14120f;
+.landing-primary:focus-visible,
+.landing-primary:hover:focus-visible,
+.landing-primary:active:focus-visible {
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
-  box-shadow: 0 0 0 2px #f7f4ee, 0 0 0 5px #14120f;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink);
 }
 
 svg.landing-hero__hills {
@@ -604,11 +605,9 @@ svg.landing-hero__hills {
 
 .landing-close h2 {
   margin: 0;
-  font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
-  font-size: clamp(2.5rem, 4vw, 3.5rem);
-  font-weight: 400;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  font-size: clamp(2.35rem, 4vw, 3.5rem);
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .landing-close .landing-primary {
@@ -658,22 +657,6 @@ svg.landing-hero__hills {
 
   .landing-hero__copy {
     animation: landing-settle 700ms cubic-bezier(0.22, 0.8, 0.2, 1) both;
-  }
-}
-
-.landing-hero__line {
-  display: inline;
-}
-
-@media (max-width: 47.99rem) {
-  .landing-hero__line {
-    display: block;
-  }
-}
-
-@media (min-width: 48rem) {
-  .landing-hero__title {
-    white-space: nowrap;
   }
 }
 
@@ -949,11 +932,9 @@ svg.landing-hero__hills {
 .landing-caption__lead {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
-  font-size: clamp(2rem, 3.4vw, 2.75rem);
-  font-weight: 400;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
 .landing-caption p {
@@ -1165,11 +1146,11 @@ svg.landing-hero__hills {
       animation-range: entry 0% entry 32%;
     }
 
-    .landing-window--mia .landing-rise:not([data-shown="true"]) {
+    .landing-window--blake .landing-rise:not([data-shown="true"]) {
       animation-range: entry calc(var(--i, 0) * 5%) entry calc(28% + var(--i, 0) * 5%);
     }
 
-    .landing-window--alex .landing-rise:not([data-shown="true"]) {
+    .landing-window--marcus .landing-rise:not([data-shown="true"]) {
       animation-range: entry calc(12% + var(--i, 0) * 5%) entry calc(40% + var(--i, 0) * 5%);
     }
 
@@ -1190,10 +1171,10 @@ svg.landing-hero__hills {
     animation: none;
   }
 
-  .landing-primary:hover:not(:disabled),
+  .landing-primary:hover:not(:disabled):not(:active),
   .landing-primary:active:not(:disabled),
-  .landing-bar__sign:hover,
-  .landing-bar__sign:active,
+  .landing-bar__sign:hover:not(:disabled):not(:active),
+  .landing-bar__sign:active:not(:disabled),
   .landing-primary:hover:not(:disabled) .landing-g {
     transform: none;
   }

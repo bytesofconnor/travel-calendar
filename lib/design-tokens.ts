@@ -67,4 +67,4 @@ export const railWidthPx = 3
 export const markDotPx = 7
 
 export const typeUi = 'var(--font-dm-sans), "DM Sans", "Segoe UI", sans-serif'
-export const typeDisplay = 'var(--font-instrument-serif), "Libre Baskerville", Georgia, serif'
+export const typeDisplay = 'var(--font-archivo), "Archivo", "Segoe UI", sans-serif'

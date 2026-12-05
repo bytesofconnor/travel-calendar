@@ -5,7 +5,7 @@ const CANONICAL_ORIGIN = "https://jauntcal.app"
 const pages = [
   {
     path: "/",
-    heading: "The jaunt, in one place.",
+    heading: "Make the most of your next jaunt.",
     login: true,
   },
   {
@@ -55,7 +55,7 @@ test("invite link keeps join on the login screen", async ({ page }) => {
 
   expect(response?.status()).toBe(200)
   await expect(
-    page.getByRole("heading", { name: "The jaunt, in one place.", level: 1 }),
+    page.getByRole("heading", { name: "Make the most of your next jaunt.", level: 1 }),
   ).toBeVisible()
   await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   await expect(page).toHaveURL(/[?&]join=ab12cd34ef56(?:&|$)/)

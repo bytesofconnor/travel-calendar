@@ -35,7 +35,7 @@
   --landing-ai: 142 169 255;
   --landing-panel: 24 23 28;
   --font-display: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
-  --font-serif: var(--font-instrument-serif, "Libre Baskerville", Georgia, serif);
+  --font-serif: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
   --font-landing-ui: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
   color-scheme: light dark;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -105,7 +105,7 @@
 @theme inline {
   --font-sans: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
   --font-display: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
-  --font-serif: var(--font-instrument-serif, "Libre Baskerville", Georgia, serif);
+  --font-serif: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
   --font-mono: "SFMono-Regular", "SF Mono", "Menlo", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -3218,6 +3218,15 @@
   .jaunt-splash {
     width: 4rem;
     height: 4rem;
+  }
+
+  .dark .jaunt-splash > rect,
+  .dark .jaunt-tile > rect {
+    fill: #f7f5ef;
+  }
+
+  .dark .jaunt-tile__mark {
+    fill: #0e0f12;
   }
 
   @media (forced-colors: active) {
