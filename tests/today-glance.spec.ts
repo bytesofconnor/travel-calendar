@@ -113,7 +113,17 @@ test("the nights strip fits a phone and a desktop without growing the header", a
     await page.goto("/review?screen=timing&today=2027-06-12", { waitUntil: "domcontentloaded" })
     const listToolbar = await toolbarHeight(page)
     const night = page.getByRole("button", { name: "Night 2 of 3, Washington DC, Airbnb, today" })
-    await night.scrollIntoViewIfNeeded()
+    // The nights follow the plans, and the add button sits over the bottom of the page.
+    // Scroll the card into the strip without waiting for that button to get out of the way.
+    await night.evaluate((element) => {
+      element.scrollIntoView({ block: "center", inline: "nearest" })
+      const scroller = element.closest(".trip-nights__track")
+      if (!(scroller instanceof HTMLElement)) return
+      const item = element.getBoundingClientRect()
+      const frame = scroller.getBoundingClientRect()
+      if (item.right > frame.right - 1) scroller.scrollLeft += item.right - frame.right + 8
+      if (item.left < frame.left + 1) scroller.scrollLeft -= frame.left - item.left + 8
+    })
     const box = await night.boundingBox()
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
