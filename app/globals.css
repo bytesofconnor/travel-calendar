@@ -324,8 +324,9 @@
     min-height: 0;
     flex: 1;
     flex-direction: column;
-    /* Room so a focused row stays clear of the add button. The list
-       content uses a taller pad so the last card can rest above it. */
+    /* Room so a focused row, and the last card, can sit clear of the
+       add button. The glass edge is shorter than this and does not
+       add to the pad. */
     --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
   }
 
@@ -345,9 +346,10 @@
     scroll-margin-bottom: var(--list-edge-clear);
   }
 
-  /* One glass layer from 72px above the add button through the safe area.
-     The paper gradient is the visible fade. Blur frosts whatever sits under
-     it. The add button paints above the band. */
+  /* A short edge along the bottom of the screen: 56px plus the home
+     indicator. It is not sized from the add button. The gradient is the
+     solid paper fallback. Blur and the fade mask apply only when the
+     engine can frost. */
   .page-frame__column--add:has([data-story-mode="list"])::after {
     content: "";
     position: absolute;
@@ -355,23 +357,31 @@
     right: 0;
     bottom: 0;
     left: 0;
-    height: calc(72px + 56px + 1rem + min(var(--safe-bottom), 5rem));
+    height: calc(56px + min(var(--safe-bottom), 5rem));
     pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      color-mix(in srgb, var(--background) 34%, transparent) 14%,
-      color-mix(in srgb, var(--background) 68%, transparent) 40%,
-      color-mix(in srgb, var(--background) 90%, transparent) 70%,
-      color-mix(in srgb, var(--background) 97%, transparent) 100%
-    );
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
-    backdrop-filter: blur(12px) saturate(140%);
+    background-color: var(--background);
+    background-image: linear-gradient(to top, var(--background), transparent);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .page-frame__column--add:has([data-story-mode="list"])::after {
+      background-color: transparent;
+      background-image: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--background) 36%, transparent),
+        transparent
+      );
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      -webkit-mask-image: linear-gradient(to top, black 40%, transparent);
+      mask-image: linear-gradient(to top, black 40%, transparent);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
     .page-frame__column--add:has([data-story-mode="list"])::after {
-      background: linear-gradient(to bottom, transparent, var(--background));
+      background-color: var(--background);
+      background-image: linear-gradient(to top, var(--background), transparent);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
       -webkit-mask-image: none;
@@ -388,7 +398,7 @@
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
-    padding-bottom: calc(72px + 56px + 1.5rem + min(var(--safe-bottom), 5rem));
+    padding-bottom: var(--list-edge-clear);
   }
 
   .page-frame__column--add .month-view {

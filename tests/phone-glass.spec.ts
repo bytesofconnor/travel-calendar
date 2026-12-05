@@ -225,6 +225,7 @@ test("phone header pins a glass bar and the list fades under the add button", as
     })
   }
 
+  await page.addStyleTag({ content: ":root { --safe-bottom: 34px !important; }" })
   await page.locator("[data-trip-scroll]").evaluate((element) => {
     const scroller = element as HTMLElement
     scroller.scrollTop = Math.min(scroller.scrollHeight * 0.55, scroller.scrollHeight - scroller.clientHeight)
@@ -234,15 +235,20 @@ test("phone header pins a glass bar and the list fades under the add button", as
     const scroller = document.querySelector("[data-trip-scroll]")
     if (!(column instanceof HTMLElement) || !(scroller instanceof HTMLElement)) return null
     const style = getComputedStyle(column, "::after")
+    const safe = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")) || 0
     return {
       content: style.content,
       filter: `${style.backdropFilter} ${style.getPropertyValue("-webkit-backdrop-filter")}`,
+      height: Number.parseFloat(style.height),
+      safe,
       scrollerBottom: scroller.getBoundingClientRect().bottom,
       columnBottom: column.getBoundingClientRect().bottom,
     }
   })
   expect(glass?.content).not.toBe("none")
-  expect(glass?.filter ?? "").toMatch(/blur\(/)
+  expect(glass?.filter ?? "").toMatch(/blur\(10px\)/)
+  expect(glass?.safe ?? 0).toBeGreaterThanOrEqual(34)
+  expect(glass?.height ?? 999).toBeLessThanOrEqual(56 + (glass?.safe ?? 0) + 0.5)
   expect(glass?.scrollerBottom ?? 0).toBeGreaterThanOrEqual((glass?.columnBottom ?? 0) - 1)
   if (save) {
     await page.screenshot({
