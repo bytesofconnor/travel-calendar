@@ -147,9 +147,9 @@ test("a stay title fills in from the place and can be overridden", async ({ page
   const dialog = page.getByRole("dialog")
   await dialog.getByRole("radio", { name: "Stay" }).click()
   const where = dialog.getByLabel("Where are you staying?")
-  await expect(where).toHaveAttribute("placeholder", "Airbnb in Hanoi Old Quarter")
-  await where.fill("Airbnb in Hanoi Old Quarter")
-  await expect(dialog.getByLabel("Title")).toHaveAttribute("placeholder", "Stay · Airbnb in Hanoi Old Quarter")
+  await expect(where).toHaveAttribute("placeholder", "Airbnb in Lisbon")
+  await where.fill("Airbnb in Lisbon")
+  await expect(dialog.getByLabel("Title")).toHaveAttribute("placeholder", "Stay · Airbnb in Lisbon")
 })
 
 test("the type control is a keyboard radiogroup and escape returns focus", async ({ page }) => {

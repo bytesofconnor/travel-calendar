@@ -55,7 +55,7 @@ test("the add activity sheet fits a phone", async ({ page }) => {
     expect(fit.dialogScroll, `${size.width} dialog`).toBeLessThanOrEqual(fit.dialogClient)
     expect(fit.bodyScrollW, `${size.width} body`).toBeLessThanOrEqual(fit.bodyClientW)
     expect(fit.timeRight, `${size.width} time`).toBeLessThanOrEqual(fit.dialogRight + 1)
-    expect(fit.faceCount, `${size.width} faces`).toBe(5)
+    expect(fit.faceCount, `${size.width} faces`).toBe(4)
     expect(fit.faceSpread, `${size.width} face row`).toBeLessThan(2)
     expect(fit.credit, `${size.width} credit`).toBe(false)
     expect(fit.dateFont, `${size.width} date font`).toBeGreaterThanOrEqual(16)
