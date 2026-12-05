@@ -99,7 +99,7 @@ test("edit travel and edit stay fit a phone", async ({ page }) => {
   expect(overnight.bodyScrollW).toBeLessThanOrEqual(overnight.bodyClientW)
 })
 
-test("the list ends above the add button", async ({ page, browserName }) => {
+test("the list scrolls under a glass edge", async ({ page, browserName }) => {
   await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
 
@@ -205,11 +205,11 @@ test("the list ends above the add button", async ({ page, browserName }) => {
     expect(laid?.glassRight, `${width}`).toBe("0px")
     expect(laid?.glassBottomEdge ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
     expect(laid?.glassTop ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) - 48)
-    expect(laid?.scrollerBottom ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) - 8)
-    expect(laid?.cardInBand, `${width}`).toBe(false)
+    expect(laid?.scrollerBottom ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
+    expect(laid?.cardInBand, `${width}`).toBe(true)
     expect(laid?.cardClear, `${width}`).toBe(true)
     expect(laid?.restingBottom ?? 0, `${width}`).toBeGreaterThan(80)
-    expect(laid?.restingBottom ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) - 8)
+    expect(laid?.restingBottom ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) + 1)
     expect(Number(laid?.buttonZ), `${width}`).toBeGreaterThan(Number(laid?.glassZ))
     expect(laid?.pageOverflow ?? 1, `${width}`).toBeLessThanOrEqual(0)
     expect(laid?.scrollerOverflow ?? 1, `${width}`).toBeLessThanOrEqual(1)

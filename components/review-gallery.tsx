@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Calendar, Ellipsis } from "lucide-react"
 
 import type { Id } from "@/convex/_generated/dataModel"
@@ -527,7 +527,7 @@ function TripFrame({
       meta={meta}
       onOpenTrips={onOpenTrips}
       tripsOpen={tripsOpen}
-      toolbar={
+      toolbar={() => (
                   <StoryChrome
                     mode={view}
                     onModeChange={onViewChange}
@@ -573,7 +573,7 @@ function TripFrame({
                       </DropdownMenu>
                     }
                   />
-      }
+      )}
       composer={<AddTripButton onAdd={onAdd} />}
       banners={
         saveFailed ? (
@@ -673,6 +673,10 @@ export function ReviewGallery({
   const [actorId, setActorId] = useState(USER_ID)
   const [placing, setPlacing] = useState<IdeaRecord | null>(null)
   const ideasLinkRef = useRef<HTMLButtonElement>(null)
+  const setIdeasLink = useCallback((node: HTMLButtonElement | null) => {
+    if (!node || node.closest("[data-trip-compact]")) return
+    ideasLinkRef.current = node
+  }, [])
   const skipIdeasFocus = useRef(false)
   const vietnam = screen === "vietnam"
   const timing = screen === "timing"
@@ -951,7 +955,7 @@ export function ReviewGallery({
         tools={
           <>
             <IdeasLink
-              ref={ideasLinkRef}
+              ref={setIdeasLink}
               count={shownIdeas.length}
               onClick={() => setIdeasOpen(true)}
             />

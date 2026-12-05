@@ -2,7 +2,7 @@
 
 import { useAuthActions } from "@convex-dev/auth/react"
 import { useConvexAuth, useMutation, useQuery } from "convex/react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Calendar,
   Ellipsis,
@@ -227,6 +227,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [ideasOpen, setIdeasOpen] = useState(false)
   const [placingIdea, setPlacingIdea] = useState<IdeaRecord | null>(null)
   const ideasLinkRef = useRef<HTMLButtonElement>(null)
+  const setIdeasLink = useCallback((node: HTMLButtonElement | null) => {
+    if (!node || node.closest("[data-trip-compact]")) return
+    ideasLinkRef.current = node
+  }, [])
   const skipIdeasFocus = useRef(false)
   const [isEditingTripDetails, setIsEditingTripDetails] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
@@ -1254,7 +1258,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         coverImageUrl={trip.coverImageUrl}
         onOpenTrips={() => setTripsOpen(true)}
         tripsOpen={tripsOpen}
-        toolbar={
+        toolbar={() => (
                     <StoryChrome
                       mode={storyMode}
                       onModeChange={(next) => {
@@ -1272,7 +1276,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                       onAudience={(next) => commit({ kind: next })}
                       tools={
                         <>
-                          <IdeasLink ref={ideasLinkRef} count={ideaList.length} onClick={() => setIdeasOpen(true)} />
+                          <IdeasLink ref={setIdeasLink} count={ideaList.length} onClick={() => setIdeasOpen(true)} />
                           <MustHaveLink left={packLeft(packingItems)} onClick={() => setPeek("must")} />
                         </>
                       }
@@ -1336,7 +1340,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                       </DropdownMenu>
                       }
                     />
-        }
+        )}
         banners={
           <>
             {shareMessage ? <StatusBanner tone="success">{shareMessage}</StatusBanner> : null}

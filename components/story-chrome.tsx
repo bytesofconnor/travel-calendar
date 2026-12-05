@@ -42,32 +42,34 @@ export function StoryChrome({
 
   return (
     <div className="story-chrome">
-      <SegmentedControl
-        label="Calendar view"
-        value={mode}
-        onChange={onModeChange}
-        options={[
-          { value: "list", label: "List" },
-          { value: "month", label: "Month" },
-        ]}
-      />
-      {tools || onAudience ? (
-        <div className="story-chrome__tools">
-          {onAudience ? <AudienceToggle value={audience ?? null} onChange={onAudience} /> : null}
-          {tools}
+      <div className="story-chrome__controls">
+        <SegmentedControl
+          label="Calendar view"
+          value={mode}
+          onChange={onModeChange}
+          options={[
+            { value: "list", label: "List" },
+            { value: "month", label: "Month" },
+          ]}
+        />
+        {tools || onAudience ? (
+          <div className="story-chrome__tools">
+            {onAudience ? <AudienceToggle value={audience ?? null} onChange={onAudience} /> : null}
+            {tools}
+          </div>
+        ) : null}
+        <div className="story-chrome__cluster flex shrink-0 items-center">
+          <button
+            type="button"
+            className="story-chrome__invite btn-together inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold tracking-tight min-[375px]:px-2.5 min-[431px]:min-w-[4.75rem] min-[431px]:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--together)]"
+            onClick={onInvite}
+            aria-label="Invite"
+          >
+            <UserPlus className="hidden size-4 max-[430px]:block" aria-hidden="true" />
+            <span className="max-[430px]:sr-only">Invite</span>
+          </button>
+          {menu}
         </div>
-      ) : null}
-      <div className="story-chrome__cluster ml-auto flex shrink-0 items-center gap-1.5 max-[430px]:gap-1">
-        <button
-          type="button"
-          className="story-chrome__invite btn-together inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold tracking-tight min-[375px]:px-2.5 min-[431px]:min-w-[4.75rem] min-[431px]:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--together)]"
-          onClick={onInvite}
-          aria-label="Invite"
-        >
-          <UserPlus className="hidden size-4 max-[430px]:block" aria-hidden="true" />
-          <span className="max-[430px]:sr-only">Invite</span>
-        </button>
-        {menu}
       </div>
       <TravelerStack
         travelers={travelers}
