@@ -670,7 +670,7 @@ export function ReviewGallery({
   const [tripName, setTripName] = useState("Lisbon '26")
   const [tripStart, setTripStart] = useState("2026-11-18")
   const [tripEnd, setTripEnd] = useState("2026-11-24")
-  const [displayName, setDisplayName] = useState("Blake")
+  const [displayName, setDisplayName] = useState("Blake Noodleman")
   const [joinInput, setJoinInput] = useState("ab12cd34ef56")
   const [createName, setCreateName] = useState("")
   const [plans, setPlans] = useState(items)

@@ -1,11 +1,10 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { ArrowLeft, Loader2, LogOut } from "lucide-react"
+import { ArrowLeft, Loader2 } from "lucide-react"
 
-import { LandingMastMedia } from "@/components/landing-mast-media"
 import { PageShell } from "@/components/page-shell"
-import { SpectrumHairline } from "@/components/trip-cover"
+import { SegmentedControl } from "@/components/ds"
 import { Input } from "@/components/ui/input"
 import { JauntHomeMark } from "@/components/jaunt-mark"
 
@@ -60,70 +59,35 @@ export function CreateJoinScreen({
   const canJoin = Boolean(displayName.trim() && joinInput.trim())
 
   return (
-    <PageShell className="together-story create-join">
+    <PageShell className="create-join">
       {notice}
-      <div className="create-join__mast">
-        <LandingMastMedia />
-        <div className="create-join__mast-bar">
-          {hasTrips && onBackToTrips ? (
-            <button
-              type="button"
-              onClick={onBackToTrips}
-              className="create-join__nav"
-              aria-label="Back to trips"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Trips
-            </button>
-          ) : (
-            <span className="create-join__brand">
-              <JauntHomeMark tone="on-dark" compact />
-            </span>
-          )}
-          <button type="button" onClick={onSignOut} className="create-join__nav create-join__nav--quiet">
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign out
+      <header className="create-join__mast-bar">
+        <JauntHomeMark />
+        {hasTrips && onBackToTrips ? (
+          <button type="button" onClick={onBackToTrips} className="create-join__nav">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Trips
           </button>
-        </div>
-        <div className="create-join__mast-copy">
-          <p className="create-join__eyebrow">
-            <span className="create-join__eyebrow-dot" aria-hidden="true" />
-            Together
-          </p>
-          <h1 className="create-join__title">Start a trip together</h1>
-          <p className="create-join__sub">
-            Flights, stays, and the days between — shared the moment you add them.
-          </p>
-        </div>
-        <SpectrumHairline />
-      </div>
+        ) : null}
+        <button type="button" onClick={onSignOut} className="create-join__nav create-join__nav--quiet">
+          Sign out
+        </button>
+      </header>
 
       <div className="create-join__body">
-        <div
-          role="group"
-          aria-label="Create or join"
-          className="create-join__tabs"
-        >
-          <button
-            type="button"
-            aria-pressed={mode === "create"}
-            className="create-join__tab"
-            onClick={() => onModeChange("create")}
-          >
-            Create
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "join"}
-            className="create-join__tab"
-            onClick={() => onModeChange("join")}
-          >
-            Join
-          </button>
-        </div>
+        <h1 className="create-join__title">Start a trip</h1>
+        <SegmentedControl
+          value={mode}
+          onChange={onModeChange}
+          label="Create or join"
+          options={[
+            { value: "create", label: "Create" },
+            { value: "join", label: "Join" },
+          ]}
+        />
 
         <form
-          className="mt-5 flex flex-1 flex-col gap-3.5"
+          className="create-join__form"
           onSubmit={(event) => {
             event.preventDefault()
             if (mode === "create") {
@@ -133,52 +97,52 @@ export function CreateJoinScreen({
             if (canJoin) onJoin()
           }}
         >
-          <label className="block space-y-1.5">
+          <label className="create-join__control">
             <span className="create-join__label">Your name</span>
             <Input
               value={displayName}
               onChange={(event) => onDisplayNameChange(event.target.value)}
               autoComplete="name"
               placeholder="What everyone on the trip sees"
-              className="create-join__field h-12"
+              className="create-join__field h-11 min-h-11 border-0 bg-secondary/50 text-base shadow-none md:text-base"
             />
           </label>
 
           {mode === "create" ? (
             <>
-              <label className="block space-y-1.5">
+              <label className="create-join__control">
                 <span className="create-join__label">Trip name</span>
                 <Input
                   value={tripName}
                   onChange={(event) => onTripNameChange(event.target.value)}
                   placeholder="Our trip"
-                  className="create-join__field h-12"
+                  className="create-join__field h-11 min-h-11 border-0 bg-secondary/50 text-base shadow-none md:text-base"
                 />
               </label>
-              <div className="grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2">
-                <label className="block min-w-0 space-y-1.5">
+              <div className="create-join__dates">
+                <label className="create-join__control">
                   <span className="create-join__label">Start</span>
                   <Input
                     type="date"
                     value={tripStart}
                     onChange={(event) => onTripStartChange(event.target.value)}
-                    className="create-join__field h-12"
+                    className="create-join__field h-11 min-h-11 border-0 bg-secondary/50 text-base shadow-none md:text-base"
                   />
                 </label>
-                <label className="block min-w-0 space-y-1.5">
+                <label className="create-join__control">
                   <span className="create-join__label">End</span>
                   <Input
                     type="date"
                     value={tripEnd}
                     min={tripStart}
                     onChange={(event) => onTripEndChange(event.target.value)}
-                    className="create-join__field h-12"
+                    className="create-join__field h-11 min-h-11 border-0 bg-secondary/50 text-base shadow-none md:text-base"
                   />
                 </label>
               </div>
             </>
           ) : (
-            <label className="block space-y-1.5">
+            <label className="create-join__control">
               <span className="create-join__label">Invite code</span>
               <Input
                 value={joinInput}
@@ -187,42 +151,29 @@ export function CreateJoinScreen({
                 autoCapitalize="characters"
                 autoCorrect="off"
                 spellCheck={false}
-                className="create-join__field create-join__field--code h-12"
+                className="create-join__field create-join__field--code h-11 min-h-11 border-0 bg-secondary/50 text-base shadow-none md:text-base"
                 aria-describedby="join-code-hint"
               />
-              <span id="join-code-hint" className="block text-[0.75rem] leading-5 text-muted-foreground">
+              <span id="join-code-hint" className="create-join__hint">
                 From their Invite link or invite sheet.
               </span>
             </label>
           )}
 
           {errorMessage ? (
-            <p className="text-sm font-medium text-destructive" role="alert">
+            <p className="create-join__error" role="alert">
               {errorMessage}
             </p>
           ) : null}
 
-          <div className="mt-auto pt-6">
-            <button
-              type="submit"
-              className="create-join__submit"
-              disabled={isMutating || (mode === "create" ? !canCreate : !canJoin)}
-            >
-              {isMutating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  {mode === "create" ? "Creating…" : "Joining…"}
-                </>
-              ) : (
-                <>
-                  <span>{mode === "create" ? "Create trip" : "Join trip"}</span>
-                  <span className="create-join__submit-arrow" aria-hidden="true">
-                    →
-                  </span>
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="submit"
+            className="create-join__submit"
+            disabled={isMutating || (mode === "create" ? !canCreate : !canJoin)}
+          >
+            {isMutating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            {isMutating ? (mode === "create" ? "Creating…" : "Joining…") : mode === "create" ? "Create trip" : "Join trip"}
+          </button>
         </form>
       </div>
     </PageShell>

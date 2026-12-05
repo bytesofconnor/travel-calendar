@@ -273,12 +273,13 @@ function TripWeek({ days }: { days: MonthDayCell[] }) {
               </span>
             )
           })}
+          <NightMoons days={days} />
           {events.map(({ item, start, end, lane }, index) => (
             <span
               key={item.id}
               className="month-bar landing-rise"
               data-kind={inferPlanKind(item)}
-              style={{ ...riseStyle(stays.length + index), gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 2 }}
+              style={{ ...riseStyle(stays.length + index), gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 3 }}
             >
               <PlanGlyph item={item} />
               <span className="month-bar__title">{item.title}</span>
@@ -286,6 +287,49 @@ function TripWeek({ days }: { days: MonthDayCell[] }) {
           ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+function NightMoons({ days }: { days: MonthDayCell[] }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      node.dataset.shown = "true"
+      return
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        node.dataset.shown = "true"
+        observer.disconnect()
+      },
+      { threshold: 0.35 },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  const nights = days.filter((day) => day.iso >= tripStart && day.iso < tripEnd)
+  return (
+    <div ref={ref} className="landing-moons" aria-hidden="true">
+      {days.map((day) => {
+        const index = nights.findIndex((night) => night.iso === day.iso)
+        if (index < 0) return <span key={day.iso} className="landing-moons__cell" />
+        const covered = plans.some(
+          (plan) => inferPlanKind(plan) === "stay" && plan.startDate <= day.iso && day.iso < plan.endDate,
+        )
+        return (
+          <span key={day.iso} className="landing-moons__cell" style={riseStyle(index)}>
+            <svg className="landing-moons__glyph" data-open={covered ? undefined : "true"} viewBox="0 0 24 24">
+              <path d="M15.2 3.4a8.4 8.4 0 1 0 5.4 13.1A6.7 6.7 0 0 1 15.2 3.4Z" />
+            </svg>
+            {covered ? null : <span className="landing-moons__miss">No stay</span>}
+          </span>
+        )
+      })}
     </div>
   )
 }
@@ -352,8 +396,8 @@ export function LandingBoard({
             <MonthDemo />
           </div>
           <div className="landing-caption landing-rise" style={riseStyle(0)}>
-            <h2 className="landing-caption__lead">You can see the night you sleep there.</h2>
-            <p>The Ludlow runs across the nights. Friday&apos;s flight, Tuesday&apos;s train, and dinner sit on their days with the people on each.</p>
+            <h2 className="landing-caption__lead">Every night, accounted for.</h2>
+            <p>See where everyone sleeps, and catch the nights nobody&apos;s booked.</p>
           </div>
         </section>
       </LandingReveal>

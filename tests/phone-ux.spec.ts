@@ -185,6 +185,42 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(page.locator(".landing-hero video")).toHaveCount(0)
     await expect(page.locator(".landing-hero .landing-hills")).toHaveCount(1)
     await expect(heading).toHaveText("Make the most of your next jaunt.")
+    if (width <= 390) {
+      await expect
+        .poll(() =>
+          page.locator(".landing-hero__copy").evaluate((element) => {
+            const transform = getComputedStyle(element).transform
+            return transform === "none" || transform === "matrix(1, 0, 0, 1, 0, 0)"
+          }),
+        )
+        .toBe(true)
+      const hero = await page.evaluate(() => {
+        const bar = document.querySelector(".landing-bar")
+        const title = document.querySelector(".landing-hero__title")
+        const sub = document.querySelector(".landing-hero__sub")
+        const button = document.querySelector(".landing-hero .landing-primary")
+        if (!(bar instanceof HTMLElement) || !(title instanceof HTMLElement) || !(sub instanceof HTMLElement) || !(button instanceof HTMLElement)) {
+          return null
+        }
+        const range = document.createRange()
+        range.selectNodeContents(title)
+        const center = (element: HTMLElement) => {
+          const box = element.getBoundingClientRect()
+          return box.x + box.width / 2
+        }
+        const centers = [center(title), center(sub), center(button)]
+        return {
+          gap: title.getBoundingClientRect().top - bar.getBoundingClientRect().bottom,
+          lines: range.getClientRects().length,
+          spread: Math.max(...centers) - Math.min(...centers),
+        }
+      })
+      expect(hero).not.toBeNull()
+      expect(hero!.gap).toBeGreaterThanOrEqual(56)
+      expect(hero!.gap).toBeLessThanOrEqual(80)
+      expect(hero!.lines).toBe(2)
+      expect(hero!.spread).toBeLessThanOrEqual(6)
+    }
     await expect(page.locator(".landing-sun")).toHaveCount(0)
     await expect(page.locator(".landing-hills__posts")).toHaveCount(0)
     const signIn = page.getByRole("button", { name: "Sign in", exact: true })
@@ -214,7 +250,11 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(board).not.toContainText("Mia")
     await expect(board).not.toContainText("Alex")
     await expect(page.getByRole("heading", { name: "Blake adds it. Marcus already sees it." })).toBeVisible()
-    await expect(page.getByRole("heading", { name: "You can see the night you sleep there." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Every night, accounted for." })).toBeVisible()
+    await expect(page.getByText("See where everyone sleeps, and catch the nights nobody's booked.")).toBeVisible()
+    await expect(page.getByText("No stay")).toHaveCount(0)
+    await expect(page.locator(".landing-moons")).toHaveAttribute("aria-hidden", "true")
+    await expect(page.locator(".landing-moons__glyph")).toHaveCount(5)
     await expect(page.locator(".landing-window__chrome .avatar[data-size='header']")).toHaveCount(2)
     await expect(page.locator(".plan-card .avatar[data-size='card']").first()).toBeVisible()
     await expect(page.locator(".landing-g").first()).toBeVisible()
@@ -377,6 +417,9 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   expect(held.hills).toBe(1)
   expect(held.drift).toBe("none")
   expect(held.title).toBe("none")
+  const moons = await page.locator(".landing-moons__glyph").first().evaluate((element) => getComputedStyle(element).animationName)
+  expect(moons).toBe("none")
+  await expect(page.locator(".landing-moons__glyph")).toHaveCount(5)
   expect(held.poster).not.toContain("landing-hero-poster")
   const box = await google.boundingBox()
   expect(box).not.toBeNull()

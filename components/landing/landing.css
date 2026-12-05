@@ -583,8 +583,8 @@ svg.landing-hero__hills {
   justify-content: center;
   gap: var(--space-3);
   overflow: hidden;
-  margin-top: var(--grid-gutter);
-  padding: var(--space-8) var(--space-5) 12rem;
+  margin-top: 0;
+  padding: 1.5rem var(--space-5) 12rem;
   text-align: center;
 }
 
@@ -662,11 +662,28 @@ svg.landing-hero__hills {
 
 @media (max-width: 47.99rem) {
   .landing-hero__copy {
-    width: calc(100% - 2 * var(--layout-gutter));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(22.5rem, calc(100% - 2 * var(--layout-gutter)));
+    margin-top: clamp(3.75rem, 10vw + 1.5rem, 4.75rem);
+    text-align: center;
   }
 
   .landing-hero__headline {
     display: block;
+    width: 100%;
+  }
+
+  .landing-hero__title {
+    font-size: clamp(2rem, 9.8vw, 2.5rem);
+    text-align: center;
+  }
+
+  .landing-hero__sub {
+    width: 100%;
+    text-align: center;
+    text-wrap: balance;
   }
 
   .landing-stack {
@@ -692,7 +709,7 @@ svg.landing-hero__hills {
   flex-direction: column;
   gap: 2.5rem;
   margin-top: -6.5rem;
-  padding: 0 max(var(--layout-gutter), var(--safe-right)) 4rem max(var(--layout-gutter), var(--safe-left));
+  padding: 0 max(var(--layout-gutter), var(--safe-right)) 1.25rem max(var(--layout-gutter), var(--safe-left));
 }
 
 .landing-card {
@@ -1080,12 +1097,28 @@ svg.landing-hero__hills {
   background: color-mix(in oklab, var(--foreground) 7%, var(--background));
 }
 
+.landing-month .month-bars {
+  grid-auto-rows: minmax(1.4rem, auto);
+  gap: 2px;
+  padding-bottom: 2px;
+}
+
 .landing-month .month-bar {
   align-items: center;
   flex-wrap: wrap;
+  gap: 0.35rem;
   min-height: 2.25rem;
   height: auto;
+  margin-inline: 2px;
   overflow: hidden;
+  border: 1px solid var(--foreground);
+  border-left: 3px solid var(--kind-stay);
+  border-radius: 2px;
+  background: var(--background);
+  padding: 0.15rem 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .landing-month .month-bar[data-kind="flight"] {
@@ -1122,6 +1155,77 @@ svg.landing-hero__hills {
 
 .landing-month .plan-faces__row {
   overflow: visible;
+}
+
+.landing-moons {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: start;
+  min-width: 0;
+  margin-top: 0.2rem;
+  padding-bottom: 0.15rem;
+}
+
+.landing-moons__cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.landing-moons__glyph {
+  display: block;
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--ink);
+}
+
+.landing-moons__glyph path {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.landing-moons__glyph[data-open="true"] path {
+  fill: transparent;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.landing-moons__miss {
+  max-width: 100%;
+  color: var(--ink);
+  font-family: var(--type-ui);
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-moons:not([data-shown="true"]) .landing-moons__glyph {
+    opacity: 0.15;
+    transform: scale(0.45);
+  }
+
+  .landing-moons[data-shown="true"] .landing-moons__glyph {
+    animation: landing-moon 420ms var(--ease-settle) both;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+}
+
+@keyframes landing-moon {
+  from {
+    opacity: 0.15;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes landing-rise {
