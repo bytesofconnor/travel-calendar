@@ -449,6 +449,19 @@ const monthItems: TripItem[] = [
     createdAt: "2026-11-03T15:00:00.000Z",
     updatedAt: "2026-11-03T15:00:00.000Z",
   },
+  {
+    id: "item_lx",
+    tripId: TRIP_ID,
+    title: "LX Factory",
+    startDate: "2026-11-18",
+    endDate: "2026-11-18",
+    location: "Alcântara",
+    planType: "place",
+    startTime: "15:00",
+    createdBy: USER_ID,
+    createdAt: "2026-11-03T16:00:00.000Z",
+    updatedAt: "2026-11-03T16:00:00.000Z",
+  },
 ]
 
 const REVIEW_NOW = { instant: "2026-11-17T18:00:00.000Z", timeZone: "America/Los_Angeles" }
@@ -711,6 +724,7 @@ export function ReviewGallery({
   const [view, setView] = useState<"list" | "month">(screen === "month" || vietnam ? "month" : "list")
   const [land, setLand] = useState<DayLand | null>(null)
   const [daySheet, setDaySheet] = useState<{ date: string; planId: string | null } | null>(null)
+  const [monthDay, setMonthDay] = useState<string | null>(null)
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [shareOpen, setShareOpen] = useState(screen === "invite")
   const roster = partyMembers(vietnam ? 5 : timing ? 2 : party)
@@ -867,7 +881,7 @@ export function ReviewGallery({
     const chosen =
       explicit ||
       composerDate({
-        selected: daySheet?.date,
+        selected: daySheet?.date ?? monthDay,
         visible: readDayInView(),
         tripStart: tripStartDate,
         today,
@@ -978,8 +992,14 @@ export function ReviewGallery({
             today={today}
             onEditItem={(item) => openPlan(item)}
             onAddItem={(date) => openPlan(null, date)}
-            selectedDate={daySheet?.date ?? null}
-            onSelectDate={(date, planId) => setDaySheet({ date, planId: planId ?? null })}
+            selectedDate={daySheet?.date ?? monthDay}
+            onSelectDate={(date, planId) => {
+              if (window.matchMedia("(max-width: 767px)").matches) {
+                setMonthDay(date)
+                return
+              }
+              setDaySheet({ date, planId: planId ?? null })
+            }}
             weather={weather}
             members={roster}
             viewerId={USER_ID}

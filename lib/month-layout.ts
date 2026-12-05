@@ -48,6 +48,32 @@ function leadingWords(title: string): string {
   return words[0]
 }
 
+const SHORT_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const
+
+export function stayPlaceName(item: TripItem): string {
+  const raw = item.location?.trim() || item.title.trim()
+  const first = raw.split(",")[0]?.trim() ?? ""
+  return first || item.title.trim()
+}
+
+export function phoneDaySummary(iso: string, dayItems: TripItem[]): string {
+  const date = new Date(`${iso}T12:00:00`)
+  const head = `${SHORT_WEEKDAYS[date.getDay()] ?? "Day"} ${date.getDate()}`
+  const stay = dayItems.find((item) => planKind(item) === "stay")
+  const plans = dayItems.filter((item) => planKind(item) !== "stay")
+  const parts = [head]
+  if (stay) parts.push(`staying in ${stayPlaceName(stay)}`)
+  if (plans.length === 1) parts.push("1 plan")
+  else if (plans.length > 1) parts.push(`${plans.length} plans`)
+  else if (!stay) parts.push("no plans")
+  return parts.join(", ")
+}
+
+export function phoneDayMarks(dayItems: TripItem[]): { ids: string[]; extra: number } {
+  const plans = dayItems.filter((item) => planKind(item) !== "stay")
+  return { ids: plans.slice(0, 3).map((item) => item.id), extra: Math.max(0, plans.length - 3) }
+}
+
 export function phonePlanLabel(item: TripItem): string {
   const travel = planKind(item) === "flight" || Boolean(item.locationTo?.trim())
   if (travel) {

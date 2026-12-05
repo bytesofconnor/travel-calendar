@@ -137,52 +137,78 @@ test("arrow keys move between days", async ({ page }) => {
   await expect(page.getByRole("gridcell", { name: /Wednesday November 18/ })).toBeFocused()
 })
 
-test("phone month shows plan titles and a stay bar inside the screen", async ({ page }) => {
-  for (const width of [390, 320]) {
+test("phone month shows stay names, plan dots, and the selected day", async ({ page }) => {
+  for (const width of [390, 360, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
     await openMonth(page)
-    const day = page.getByRole("gridcell", { name: /Wednesday November 18, today, 4 events/ })
-    await expect(day).toHaveAccessibleName(/Flight SFO to LIS/)
-    await expect(day).toHaveAccessibleName(/Stay Alfama apartment/)
-    await expect(day).toHaveAccessibleName(/Activity Dinner/)
-    await expect(day).toHaveAccessibleName(/Activity Tram 28/)
+    const day = page.getByRole("gridcell", { name: "Wed 18, staying in Alfama, 4 plans" })
+    await expect(day).toBeVisible()
+    await expect(page.locator("#month-day-2026-11-18")).toHaveAttribute("aria-selected", "true")
 
     const column = page.locator('.month-day__chips[data-date="2026-11-18"]')
     await expect(column.locator(".month-chip:visible")).toHaveCount(0)
-    await expect(column.locator(".month-chip__short:visible")).toHaveCount(0)
-    await expect(column.locator(".month-squeeze")).toBeVisible()
-    await expect(column.locator(".month-squeeze__count")).toHaveText("3")
-    await expect(column.locator(".month-squeeze__bar")).toHaveCount(2)
-    const count = column.locator(".month-squeeze__count")
-    const countContrast = await count.evaluate((element) => {
-      const style = getComputedStyle(element)
-      return { color: style.color, size: Number.parseFloat(style.fontSize) }
-    })
-    expect(countContrast.size).toBeGreaterThanOrEqual(14)
+    await expect(column.locator(".month-squeeze:visible")).toHaveCount(0)
+    await expect(column.locator(".month-dot")).toHaveCount(3)
+    await expect(column.locator(".month-dots__more")).toHaveText("+1")
+    await expect(column.locator(".month-squeeze__count")).toBeHidden()
 
-    const bar = page.locator(".month-bar", { hasText: "Alfama apartment" }).first()
+    const bar = page.locator(".month-bar", { hasText: "Alfama" }).first()
     await expect(bar).toBeVisible()
-    await expect(page.locator(".month-bar__kind").first()).toBeHidden()
+    await expect(bar.locator(".month-bar__place")).toHaveText("Alfama")
+    await expect(bar.locator(".month-bar__kind")).toBeHidden()
     const barBox = await bar.boundingBox()
     const dayBox = await day.boundingBox()
     expect(barBox?.width ?? 0).toBeGreaterThan((dayBox?.width ?? 0) * 1.5)
     expect(dayBox?.width ?? 0).toBeGreaterThanOrEqual(44)
     expect(dayBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-    const barTitle = bar.locator(".month-bar__title")
-    const barFit = await barTitle.evaluate((element) => ({
-      size: Number.parseFloat(getComputedStyle(element).fontSize),
-      fits: element.scrollWidth <= element.clientWidth + 1,
-      text: element.textContent,
-    }))
-    expect(barFit.size).toBeGreaterThanOrEqual(14)
-    expect(barFit.text).toBe("Alfama apartment")
+    const barFit = await bar.locator(".month-bar__place").evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        size: Number.parseFloat(style.fontSize),
+        weight: Number.parseFloat(style.fontWeight),
+        fits: element.scrollWidth <= element.clientWidth + 1,
+        text: element.textContent,
+      }
+    })
+    expect(barFit.size).toBeGreaterThanOrEqual(12)
+    expect(barFit.size).toBeLessThanOrEqual(13.5)
+    expect(barFit.weight).toBeGreaterThanOrEqual(600)
+    expect(barFit.text).toBe("Alfama")
     expect(barFit.fits).toBe(true)
+    const accent = await bar.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        left: Number.parseFloat(style.borderLeftWidth),
+        radius: Number.parseFloat(style.borderTopRightRadius),
+      }
+    })
+    expect(accent.left).toBeGreaterThanOrEqual(3)
+    const continued = page.locator('.month-bar[data-continues-before="true"]').first()
+    const continuedPaint = await continued.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        left: Number.parseFloat(style.borderLeftWidth),
+        radius: Number.parseFloat(style.borderTopLeftRadius),
+      }
+    })
+    expect(continuedPaint.left).toBe(0)
+    expect(continuedPaint.radius).toBe(0)
+    const trip = page.locator('.month-bg[data-trip="true"]').first()
+    const tripPaint = await trip.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { image: style.backgroundImage, shadow: style.boxShadow }
+    })
+    expect(tripPaint.image).toBe("none")
+    expect(tripPaint.shadow).toBe("none")
+    const agenda = page.locator("[data-phone-day='2026-11-18']")
+    await expect(agenda).toBeVisible()
+    await expect(agenda.getByRole("button", { name: /TAP to Lisbon/ })).toBeVisible()
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
   }
 
   await page.setViewportSize({ width: 390, height: 844 })
   await openMonth(page)
-  const start = page.getByRole("gridcell", { name: /Wednesday November 18/ })
+  const start = page.getByRole("gridcell", { name: "Wed 18, staying in Alfama, 4 plans" })
   await start.focus()
   const focus = await start.evaluate((element) => {
     const style = getComputedStyle(element)
@@ -191,11 +217,13 @@ test("phone month shows plan titles and a stay bar inside the screen", async ({ 
   expect(focus.style).not.toBe("none")
   expect(focus.width).toBeGreaterThan(0)
   await page.keyboard.press("ArrowRight")
-  await expect(page.getByRole("gridcell", { name: /Thursday November 19/ })).toBeFocused()
-  await page.getByRole("gridcell", { name: /Wednesday November 18/ }).click()
-  const sheet = page.getByRole("dialog", { name: /November 18/ })
-  await expect(sheet).toBeVisible()
-  await expect(sheet.getByRole("button", { name: /TAP to Lisbon/ })).toBeVisible()
+  await expect(page.getByRole("gridcell", { name: "Thu 19, staying in Alfama, 1 plan" })).toBeFocused()
+  await page.getByRole("gridcell", { name: "Thu 19, staying in Alfama, 1 plan" }).click()
+  const picked = page.locator("[data-phone-day='2026-11-19']")
+  await expect(picked).toBeVisible()
+  await expect(picked.getByRole("heading", { name: /November 19/ })).toBeFocused()
+  await expect(picked.getByRole("button", { name: /Time Out Market/ })).toBeVisible()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
 
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -204,10 +232,11 @@ test("phone month shows plan titles and a stay bar inside the screen", async ({ 
   await expect(desktopDay.locator(".month-chip", { hasText: "TAP to Lisbon" })).toBeVisible()
   await expect(desktopDay.locator(".month-chip", { hasText: "Flight" })).toBeVisible()
   await expect(desktopDay.locator(".month-chip", { hasText: "Dinner" })).toContainText("Activity")
-  await expect(desktopDay.locator(".month-chip")).toHaveCount(3)
+  await expect(desktopDay.locator(".month-chip")).toHaveCount(4)
   await expect(desktopDay.locator(".month-more")).toBeHidden()
   await expect(page.locator(".month-bar", { hasText: "Alfama apartment" })).toHaveCount(2)
   await expect(page.locator(".month-bar__kind").first()).toBeVisible()
+  await expect(page.locator(".month-phone-day")).toBeHidden()
   expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
 })
 
@@ -436,7 +465,8 @@ test("a multi-day stay is one bar that wraps at the week", async ({ page }) => {
     const bars = page.locator(".month-bar", { hasText: "Old Quarter apartment" })
     await expect(bars).toHaveCount(2)
     const first = await bars.nth(0).boundingBox()
-    const friday = await page.getByRole("gridcell", { name: /Friday June 11/ }).boundingBox()
+    const fridayName = width === 390 ? /Fri 11, staying in Hanoi/ : /Friday June 11/
+    const friday = await page.getByRole("gridcell", { name: fridayName }).boundingBox()
     expect(first?.width ?? 0).toBeGreaterThan((friday?.width ?? 0) * 1.5)
     const flight = page.locator(".month-chip:visible", { hasText: "SFO to HAN" })
     if (width === 1440) {
@@ -446,14 +476,13 @@ test("a multi-day stay is one bar that wraps at the week", async ({ page }) => {
     } else {
       const column = page.locator('.month-day__chips[data-date="2027-06-11"]')
       await expect(column.locator(".month-chip:visible")).toHaveCount(0)
-      await expect(column.locator(".month-squeeze")).toBeVisible()
-      await expect(column.locator(".month-squeeze__count")).not.toHaveText("")
-      await expect(page.getByRole("gridcell", { name: /Friday June 11/ })).toHaveAccessibleName(/SFO to HAN/)
-      await page.getByRole("gridcell", { name: /Friday June 11/ }).click()
-      const sheet = page.getByRole("dialog", { name: /June 11/ })
-      await expect(sheet).toBeVisible()
-      await expect(sheet.getByText("SFO to HAN")).toBeVisible()
-      await page.keyboard.press("Escape")
+      await expect(column.locator(".month-dot").first()).toBeVisible()
+      const day = page.getByRole("gridcell", { name: /Fri 11, staying in Hanoi/ })
+      await expect(day).toBeVisible()
+      await day.click()
+      const agenda = page.locator("[data-phone-day='2027-06-11']")
+      await expect(agenda.getByText("SFO to HAN")).toBeVisible()
+      await expect(page.getByRole("dialog")).toHaveCount(0)
     }
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
   }
@@ -474,23 +503,20 @@ test("a column too narrow for three letters shows a count instead of a fragment"
   })
   await openMonth(page)
   const column = page.locator('.month-day__chips[data-date="2026-11-18"]')
-  await expect(column.locator(".month-squeeze")).toBeVisible()
+  await expect(column.locator(".month-dot")).toHaveCount(3)
+  await expect(column.locator(".month-dots__more")).toHaveText("+1")
   await expect(column.locator(".month-chip:visible")).toHaveCount(0)
-  await expect(column.locator(".month-squeeze__count")).toHaveText("3")
-  const bars = column.locator(".month-squeeze__bar")
-  await expect(bars).toHaveCount(2)
-  const day = page.getByRole("gridcell", { name: /Wednesday November 18/ })
-  await expect(day).toHaveAccessibleName(/Flight SFO to LIS/)
-  await expect(day).toHaveAccessibleName(/Activity Dinner/)
-  await expect(day).toHaveAccessibleName(/Activity Tram 28/)
-  const rail = await bars.first().evaluate((element) => {
-    const bar = getComputedStyle(element)
+  const day = page.getByRole("gridcell", { name: "Wed 18, staying in Alfama, 4 plans" })
+  await expect(day).toBeVisible()
+  const dot = column.locator(".month-dot").first()
+  const rail = await dot.evaluate((element) => {
+    const mark = getComputedStyle(element)
     const plate = getComputedStyle(element.parentElement ?? element)
-    return { bar: bar.backgroundColor, plate: plate.backgroundColor, height: element.getBoundingClientRect().height }
+    return { mark: mark.backgroundColor, plate: plate.backgroundColor, height: element.getBoundingClientRect().height }
   })
-  expect(rail.bar).not.toBe(rail.plate)
+  expect(rail.mark).not.toBe(rail.plate)
   expect(rail.height).toBeGreaterThanOrEqual(3)
-  await expect(page.locator(".month-bar", { hasText: "Alfama apartment" }).first()).toBeVisible()
+  await expect(page.locator(".month-bar__place", { hasText: "Alfama" }).first()).toBeVisible()
   expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
 })
 
@@ -514,63 +540,79 @@ test("tapping a month day or chip opens that day and keeps month", async ({ page
     await page.emulateMedia({ reducedMotion: width === 390 ? "reduce" : "no-preference" })
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
     await openMonth(page)
-    const day = page.getByRole("gridcell", { name: /Saturday November 21/ })
+    const dayName = width === 390 ? "Sat 21, staying in Alfama" : /Saturday November 21/
+    const day = page.getByRole("gridcell", { name: dayName })
     const before = await scrollTop(page)
     const box = await day.boundingBox()
     expect(box).not.toBeNull()
-    await page.mouse.click(box!.x + box!.width / 2, box!.y + 14)
-    const sheet = page.getByRole("dialog", { name: /November 21/ })
-    await expect(sheet).toBeVisible()
-    await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
-    await expectMonthOpen(page, "November 2026")
-    expect(Math.abs((await scrollTop(page)) - before)).toBeLessThanOrEqual(1)
-    await expect(page.locator("#month-day-2026-11-21")).toHaveAttribute("aria-selected", "true")
-    await page.keyboard.press("Escape")
-    await expect(sheet).toBeHidden()
-    await page.locator("[data-slot=dialog-overlay]").waitFor({ state: "detached" })
-    await expect(day).toBeFocused()
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + 8)
+    if (width === 390) {
+      const agenda = page.locator("[data-phone-day='2026-11-21']")
+      await expect(agenda).toBeVisible()
+      await expect(agenda.getByRole("heading", { name: /November 21/ })).toBeFocused()
+      await expect(page.getByRole("dialog")).toHaveCount(0)
+      await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
+      await expectMonthOpen(page, "November 2026")
+      expect((await scrollTop(page)) + 1).toBeGreaterThanOrEqual(before)
+      await expect(page.locator("#month-day-2026-11-21")).toHaveAttribute("aria-selected", "true")
+    } else {
+      const sheet = page.getByRole("dialog", { name: /November 21/ })
+      await expect(sheet).toBeVisible()
+      await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
+      await expectMonthOpen(page, "November 2026")
+      expect(Math.abs((await scrollTop(page)) - before)).toBeLessThanOrEqual(1)
+      await expect(page.locator("#month-day-2026-11-21")).toHaveAttribute("aria-selected", "true")
+      await page.keyboard.press("Escape")
+      await expect(sheet).toBeHidden()
+      await page.locator("[data-slot=dialog-overlay]").waitFor({ state: "detached" })
+      await expect(day).toBeFocused()
+    }
 
     const beforeChip = await scrollTop(page)
     const chip = width === 390
-      ? page.locator('[data-date="2026-11-19"] .month-squeeze')
+      ? page.locator('[data-date="2026-11-19"] .month-dot').first()
       : page.locator('[data-date="2026-11-19"] .month-chip[data-plan]').first()
     const chipBox = await chip.boundingBox()
     expect(chipBox).not.toBeNull()
     await page.mouse.click(chipBox!.x + chipBox!.width / 2, chipBox!.y + chipBox!.height / 2)
-    const chipSheet = page.getByRole("dialog", { name: /November 19/ })
-    await expect(chipSheet).toBeVisible()
-    await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
-    await expectMonthOpen(page, "November 2026")
-    expect(Math.abs((await scrollTop(page)) - beforeChip)).toBeLessThanOrEqual(1)
-    await page.keyboard.press("Escape")
+    if (width === 390) {
+      await expect(page.locator("[data-phone-day='2026-11-19']")).toBeVisible()
+      await expect(page.getByRole("dialog")).toHaveCount(0)
+      await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
+      await expectMonthOpen(page, "November 2026")
+    } else {
+      const chipSheet = page.getByRole("dialog", { name: /November 19/ })
+      await expect(chipSheet).toBeVisible()
+      await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
+      await expectMonthOpen(page, "November 2026")
+      expect(Math.abs((await scrollTop(page)) - beforeChip)).toBeLessThanOrEqual(1)
+      await page.keyboard.press("Escape")
+    }
   }
 
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 390, height: 844 })
   await openMonth(page)
   const before = await scrollTop(page)
-  const chip = page.locator('[data-date="2026-11-19"] .month-squeeze')
+  const chip = page.locator('[data-date="2026-11-19"] .month-dot').first()
   const chipBox = await chip.boundingBox()
   expect(chipBox).not.toBeNull()
   await page.mouse.click(chipBox!.x + chipBox!.width / 2, chipBox!.y + chipBox!.height / 2)
-  const sheet = page.getByRole("dialog", { name: /November 19/ })
-  await expect(sheet).toBeVisible()
-  await expect(sheet.getByText("Must-haves · 3")).toBeVisible()
+  const agenda = page.locator("[data-phone-day='2026-11-19']")
+  await expect(agenda).toBeVisible()
+  await expect(agenda.getByRole("button", { name: /Time Out Market/ })).toBeVisible()
   await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
-  expect(Math.abs((await scrollTop(page)) - before)).toBeLessThanOrEqual(1)
-  const motion = await sheet.evaluate((element) => getComputedStyle(element).animationName)
-  expect(motion).toBe("none")
+  expect((await scrollTop(page)) + 1).toBeGreaterThanOrEqual(before)
+  await expect(page.getByRole("dialog")).toHaveCount(0)
 
-  await page.keyboard.press("Escape")
   await openMonth(page)
-  const emptyCell = page.getByRole("gridcell", { name: /Monday November 2, no events/ })
+  const emptyCell = page.getByRole("gridcell", { name: "Mon 2, no plans" })
   await emptyCell.focus()
   await page.keyboard.press("Enter")
-  const empty = page.getByRole("dialog", { name: /November 2/ })
+  const empty = page.locator("[data-phone-day='2026-11-02']")
   await expect(empty).toBeVisible()
   await expect(empty.getByText("Nothing on this day yet.")).toBeVisible()
-  await page.keyboard.press("Escape")
-  await expect(emptyCell).toBeFocused()
+  await expect(empty.getByRole("heading", { name: /November 2/ })).toBeFocused()
 })
 
 test("text spacing does not overflow the month", async ({ page }, testInfo) => {
@@ -599,16 +641,16 @@ test("add uses the day in view, and add from the sheet uses that day", async ({ 
   await expect(add.locator("#plan-start")).toHaveValue("2027-06-01")
   await page.keyboard.press("Escape")
 
-  const day = page.getByRole("gridcell", { name: /Monday June 21/ })
+  const day = page.getByRole("gridcell", { name: "Mon 21, no plans" })
   await day.click()
-  const sheet = page.getByRole("dialog", { name: /June 21/ })
-  await expect(sheet).toBeVisible()
+  const agenda = page.locator("[data-phone-day='2027-06-21']")
+  await expect(agenda).toBeVisible()
   await expect(monthToggle(page)).toHaveAttribute("aria-pressed", "true")
-  await sheet.getByRole("button", { name: "Add to this day" }).click()
+  await page.getByRole("button", { name: "Add to the trip" }).click()
   const fromDay = page.getByRole("dialog").filter({ has: page.locator("#plan-start") })
   await expect(fromDay.locator("#plan-start")).toHaveValue("2027-06-21")
   await page.keyboard.press("Escape")
-  await expect(sheet).toBeVisible()
+  await expect(agenda).toBeVisible()
   await expectMonthOpen(page, "June 2027")
 })
 
@@ -626,27 +668,17 @@ test("the day sheet stays on screen at 320 and at 200% text", async ({ page }, t
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
     await openMonth(page)
-    await page.getByRole("gridcell", { name: /Wednesday November 18/ }).click()
-    const sheet = page.getByRole("dialog", { name: /November 18/ })
-    await expect(sheet).toBeVisible()
-    await expect(sheet.getByText("Sleep here")).toBeVisible()
-    if (width === 390) {
-      const bodyScroll = await sheet.locator(".day-sheet__body").evaluate((element) => element.scrollHeight - element.clientHeight)
-      expect(bodyScroll).toBeLessThanOrEqual(1)
-    }
-    await page.addStyleTag({ content: "html { font-size: 32px !important; }" })
-    const box = await sheet.boundingBox()
-    expect(box).not.toBeNull()
-    expect(box!.x).toBeGreaterThanOrEqual(-1)
-    expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1)
-    const sheetOverflow = await sheet.evaluate((element) => element.scrollWidth - element.clientWidth)
-    expect(sheetOverflow).toBeLessThanOrEqual(1)
+    await page.getByRole("gridcell", { name: "Wed 18, staying in Alfama, 4 plans" }).click()
+    const agenda = page.locator("[data-phone-day='2026-11-18']")
+    await expect(agenda).toBeVisible()
+    await expect(agenda.getByText("Check-in")).toBeVisible()
+    const row = agenda.getByRole("button", { name: /TAP to Lisbon/ })
+    const rowBox = await row.boundingBox()
+    expect(rowBox?.height ?? 0).toBeGreaterThanOrEqual(44)
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
-    const add = sheet.getByRole("button", { name: "Add to this day" })
-    const addBox = await add.boundingBox()
-    expect(addBox!.height).toBeGreaterThanOrEqual(44)
-    const addMin = await add.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight))
-    expect(addMin).toBe(44)
+    await page.addStyleTag({ content: "html { font-size: 32px !important; }" })
+    await expect(page.locator(".month-agenda")).toBeVisible()
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
     await page.keyboard.press("Escape")
   }
 })

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { hiddenFromViewer, includesViewer, othersLabel, plansForAudience } from "./audience.ts"
+import { hiddenFromViewer, includesViewer, othersLabel, othersShowName, plansForAudience } from "./audience.ts"
 
 const members = ["connor", "alex", "mom", "dad"]
 
@@ -37,6 +37,8 @@ test("mine hides plans for other people and everyone shows them", () => {
 })
 
 test("the hidden count reads as one line", () => {
-  assert.equal(othersLabel(1), "1 more for others")
-  assert.equal(othersLabel(3), "3 more for others")
+  assert.equal(othersLabel(1), "1 plan hidden (only for others)")
+  assert.equal(othersLabel(3), "3 plans hidden (only for others)")
+  assert.equal(othersShowName(1), "Show 1 plan that only includes others")
+  assert.equal(othersShowName(3), "Show 3 plans that only include others")
 })

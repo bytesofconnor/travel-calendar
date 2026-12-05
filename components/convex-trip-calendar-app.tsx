@@ -242,6 +242,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [storyModeReady, setStoryModeReady] = useState(false)
   const [land, setLand] = useState<DayLand | null>(null)
   const [daySheet, setDaySheet] = useState<{ date: string; planId: string | null } | null>(null)
+  const [monthDay, setMonthDay] = useState<string | null>(null)
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [peek, setPeek] = useState<"must" | null>(null)
   const [tripsOpen, setTripsOpen] = useState(false)
@@ -825,7 +826,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     const baseDate = explicit
       ? explicit
       : composerDate({
-          selected: daySheet?.date,
+          selected: daySheet?.date ?? monthDay,
           visible: readDayInView(),
           tripStart: trip?.startDate,
           today,
@@ -1363,8 +1364,14 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
             today={today}
             onEditItem={openEditItem}
             onAddItem={(date) => openCapture(undefined, date)}
-            selectedDate={daySheet?.date ?? null}
-            onSelectDate={(date, planId) => setDaySheet({ date, planId: planId ?? null })}
+            selectedDate={daySheet?.date ?? monthDay}
+            onSelectDate={(date, planId) => {
+              if (window.matchMedia("(max-width: 767px)").matches) {
+                setMonthDay(date)
+                return
+              }
+              setDaySheet({ date, planId: planId ?? null })
+            }}
             weather={weather}
             members={members}
             viewerId={userId}

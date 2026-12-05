@@ -34,8 +34,14 @@ export function hiddenFromViewer<T extends { attendeeIds?: readonly string[] | u
 }
 
 export function othersLabel(count: number): string {
-  if (count === 1) return "1 more for others"
-  return `${count} more for others`
+  const noun = count === 1 ? "plan" : "plans"
+  return `${count} ${noun} hidden (only for others)`
+}
+
+export function othersShowName(count: number): string {
+  const noun = count === 1 ? "plan" : "plans"
+  const verb = count === 1 ? "includes" : "include"
+  return `Show ${count} ${noun} that only ${verb} others`
 }
 
 export function readAudience(tripId: string): Audience {
