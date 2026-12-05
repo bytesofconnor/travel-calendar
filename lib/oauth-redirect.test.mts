@@ -97,14 +97,20 @@ test("a sign-in with no redirectTo drops join", async () => {
   assert.equal(back.searchParams.get("join"), null)
 })
 
-test("travelcalendar.space still returns to the host that started sign-in", async () => {
-  const href = `https://www.travelcalendar.space/?join=${INVITE}&code=stale`
-  assert.equal(oauthRedirectTo(href), `https://www.travelcalendar.space/?join=${INVITE}`)
-  const back = await returnUrlAfterGoogle(oauthRedirectTo(href))
-  assert.equal(back.origin, "https://www.travelcalendar.space")
-  assert.equal(back.pathname, "/")
-  assert.equal(back.searchParams.get("join"), INVITE)
-  assert.equal(back.searchParams.get("code"), null)
+test("a legacy host returns a path so sign-in lands on SITE_URL", async () => {
+  for (const origin of ["https://travelcalendar.space", "https://www.travelcalendar.space"]) {
+    const href = `${origin}/?join=${INVITE}&code=stale`
+    assert.equal(oauthRedirectTo(href), `/?join=${INVITE}`)
+    const back = await returnUrlAfterGoogle(oauthRedirectTo(href))
+    assert.equal(back.origin, SITE)
+    assert.equal(back.pathname, "/")
+    assert.equal(back.searchParams.get("join"), INVITE)
+    assert.equal(back.searchParams.get("code"), null)
+    assert.throws(
+      () => resolveAuthRedirect(`${origin}/?join=${INVITE}`, SITE),
+      /Invalid `redirectTo`/,
+    )
+  }
 })
 
 test("an unknown host stays a path so SITE_URL remains the fallback", () => {

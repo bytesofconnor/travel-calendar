@@ -73,7 +73,7 @@ export function AddToCalendarSheet({
   const [resetting, setResetting] = useState(false)
   const [subscribed, setSubscribed] = useState(false)
   const [showLink, setShowLink] = useState(false)
-  const site = origin ?? (typeof window === "undefined" ? "https://www.travelcalendar.space" : window.location.origin)
+  const site = origin ?? (typeof window === "undefined" ? "https://jauntcal.app" : window.location.origin)
   const httpsUrl = token ? `${site}/cal/${token}.ics` : null
   const links = httpsUrl ? subscribeLinks(httpsUrl, tripName) : null
   const order = calendarOrder(platform)
