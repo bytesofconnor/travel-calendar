@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 
 import ICAL from "ical.js"
 
-import { buildCalendar, feedPublishedAt } from "./ics.ts"
+import { buildCalendar, feedOrigin, feedPublishedAt } from "./ics.ts"
 import { calendarOrder, preferredCalendar, subscribeLinks } from "./links.ts"
 import { plansFromSource } from "./plans.ts"
 import { serveCalendarFeed } from "./serve.ts"
@@ -78,6 +78,13 @@ function byUid(ics: string, id: string) {
 }
 
 describe("calendar feed", () => {
+  it("uses jauntcal.app for a legacy host and keeps a local origin", () => {
+    assert.equal(feedOrigin("https://www.travelcalendar.space/cal/abc.ics"), "https://jauntcal.app")
+    assert.equal(feedOrigin("https://travelcalendar.space/cal/abc.ics"), "https://jauntcal.app")
+    assert.equal(feedOrigin("http://localhost:59316/cal/abc.ics"), "http://localhost:59316")
+    assert.equal(feedOrigin("http://127.0.0.1:59316/cal/abc.ics"), "http://127.0.0.1:59316")
+  })
+
   it("builds a valid calendar with stable ids, time zones, and an all-day stay", () => {
     const ics = buildCalendar(source(), ORIGIN)
     assert.equal(ics, buildCalendar(source(), ORIGIN))

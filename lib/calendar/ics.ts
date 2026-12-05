@@ -5,7 +5,7 @@ import { addIsoDays, plansFromSource } from "./plans.ts"
 import { formatUtc, vtimezoneBlock } from "./timezones.ts"
 import type { CalendarPlan, TripCalendarSource } from "./types.ts"
 
-const CANONICAL_ORIGIN = "https://www.travelcalendar.space"
+const CANONICAL_ORIGIN = "https://jauntcal.app"
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 

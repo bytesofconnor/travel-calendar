@@ -2,7 +2,7 @@
 
 Shared trip calendar for the people on a trip. One calendar, from one person to a group of ten, always in sync.
 
-Canonical site: **https://jauntcal.app**. `travelcalendar.space` and `www.travelcalendar.space` 308 there and keep the path and query.
+Canonical site: **https://jauntcal.app**. `travelcalendar.space` and `www.travelcalendar.space` 308 there and keep the path and query (`next.config.mjs` host redirects).
 
 Backend is Convex (Auth, database, and realtime). The package manager is pnpm.
 
@@ -30,7 +30,7 @@ Pull requests use `.github/pull_request_template.md` (**Summary**, **Verificatio
 
 Convex production deploys from `main` when `convex/**` changes (`.github/workflows/convex-deploy.yml`, secret `CONVEX_DEPLOY_KEY`).
 
-Vercel project `travelcalendar.space` builds the Next app. `scripts/vercel-ignore-build.sh` skips preview builds for `dependabot/` and `cursor/` branches, and skips a build when the commit does not change the app. `travelcalendar.space`, `www.travelcalendar.space`, `ourcalendar.space`, and `www.ourcalendar.space` 308 to https://jauntcal.app and keep the path and query.
+Vercel project `travelcalendar.space` builds the Next app. `scripts/vercel-ignore-build.sh` skips preview builds for `dependabot/` and `cursor/` branches, and skips a build when the commit does not change the app. `travelcalendar.space` and `www.travelcalendar.space` 308 to https://jauntcal.app from `next.config.mjs` host redirects and keep the path and query. `ourcalendar.space` and `www.ourcalendar.space` 308 the same way from `vercel.json`. Localhost and Vercel preview hosts are not in those host lists.
 
 ## MCP
 
