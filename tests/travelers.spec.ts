@@ -35,19 +35,9 @@ test("header labels fit 1, 2, 3, and 4 travelers", async ({ page }) => {
     await expect(stack).toContainText(item.label)
     const faces = page.locator("[data-travelers] [data-traveler-face]")
     const extra = page.locator("[data-travelers] [data-traveler-extra]")
-    const narrow = (page.viewportSize()?.width ?? 1280) < 360
-    if (item.party > 3 && narrow) {
-      const count = await faces.count()
-      expect(count).toBeGreaterThan(0)
-      expect(count).toBeLessThan(item.faces)
-      await expect(extra).toHaveText(`+${item.faces - count}`)
-    } else if (item.extra) {
-      await expect(faces).toHaveCount(item.faces)
-      await expect(extra).toHaveText(item.extra)
-    } else {
-      await expect(faces).toHaveCount(item.faces)
-      await expect(extra).toHaveCount(0)
-    }
+    await expect(faces).toHaveCount(item.faces)
+    if (item.extra) await expect(extra).toHaveText(item.extra)
+    else await expect(extra).toHaveCount(0)
     await expect(page.getByText(item.label).first()).toBeVisible()
   }
 })
