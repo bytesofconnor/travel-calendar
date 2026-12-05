@@ -52,6 +52,7 @@ test("a range of uncovered nights is one claim, and the claim says who is handli
 
 test("a header face filters list and month without moving the toolbar", async ({ page }) => {
   await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await expect(page.getByRole("heading", { name: "Lisbon '26" })).toBeVisible()
   const before = await toolbarBox(page)
   const mom = page.getByRole("button", { name: "Gus, show their plans" })

@@ -180,11 +180,11 @@
     min-height: 2.75rem;
     max-height: 2.75rem;
     margin: 0;
-    padding: 0 2px;
+    padding: 0 12px;
     overflow: hidden;
-    border: 0;
-    border-radius: 2px;
-    background: transparent;
+    border: 1px solid color-mix(in oklab, var(--foreground) 16%, transparent);
+    border-radius: 0.625rem;
+    background: color-mix(in oklab, var(--foreground) 4%, var(--background));
     color: var(--foreground);
     font: inherit;
     font-size: 0.9375rem;
@@ -227,13 +227,17 @@
   }
 
   .trip-pulse:active {
-    background: color-mix(in oklab, var(--foreground) 10%, transparent);
+    background: color-mix(in oklab, var(--foreground) 12%, var(--background));
   }
 }
 
 @media (max-width: 63.99rem) and (hover: hover) {
   .trip-pulse:hover {
-    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    background: color-mix(in oklab, var(--foreground) 8%, var(--background));
+  }
+
+  .trip-pulse:hover:active {
+    background: color-mix(in oklab, var(--foreground) 12%, var(--background));
   }
 }
 

@@ -196,9 +196,24 @@ test("on a phone the first plan starts in the first screen and the summary is on
   expect(row.lines).toBe(1)
   expect(row.text).toBe("Next: TAP to Lisbon")
 
-  const planTop = await page.locator(".plan-card").first().evaluate((element) => element.getBoundingClientRect().top)
-  expect(planTop).toBeGreaterThan(0)
-  expect(planTop).toBeLessThan(844)
+  const plan = page.locator(".plan-card").first()
+  const fit = await plan.evaluate((element) => {
+    const card = element.getBoundingClientRect()
+    const column = element.closest(".page-frame__column--add")
+    const band = column ? Number.parseFloat(getComputedStyle(column, "::after").height) || 0 : 0
+    const add = document.querySelector(".add-trip")?.getBoundingClientRect()
+    return {
+      top: card.top,
+      bottom: card.bottom,
+      view: window.innerHeight,
+      band,
+      addTop: add?.top ?? window.innerHeight,
+    }
+  })
+  expect(fit.top).toBeGreaterThan(0)
+  expect(fit.bottom).toBeLessThanOrEqual(fit.view - fit.band + 0.5)
+  expect(fit.bottom).toBeLessThanOrEqual(fit.addTop + 0.5)
+  await expect(page.locator("[data-today-screen] .today-facts__next")).toBeHidden()
 
   await page.getByRole("button", { name: "Month", exact: true }).click()
   await expect(page.getByRole("grid", { name: /2026/ })).toBeVisible()
@@ -221,6 +236,15 @@ test("on a phone the first plan starts in the first screen and the summary is on
     expect(again.height).toBeLessThanOrEqual(45)
     expect(again.height).toBeGreaterThanOrEqual(44)
     expect(again.lines).toBe(1)
+    const card = await page.locator(".plan-card").first().evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const column = element.closest(".page-frame__column--add")
+      const band = column ? Number.parseFloat(getComputedStyle(column, "::after").height) || 0 : 0
+      const add = document.querySelector(".add-trip")?.getBoundingClientRect()
+      return { bottom: box.bottom, limit: window.innerHeight - band, addTop: add?.top ?? window.innerHeight }
+    })
+    expect(card.bottom).toBeLessThanOrEqual(card.limit + 0.5)
+    expect(card.bottom).toBeLessThanOrEqual(card.addTop + 0.5)
   }
 
   await summary.click()

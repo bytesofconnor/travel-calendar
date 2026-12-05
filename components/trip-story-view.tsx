@@ -200,16 +200,18 @@ export function TripStoryView({
 
     return (
       <div className={cn("flex min-h-full flex-col", className)} data-today-screen="">
-        <header className="pb-3 pt-5">
-          <div className="today-toolbar">
-            <p className="story-kicker">
-              {formatChapterDate(today)} · Day {dayIndexInTrip(today, tripStart)}
-            </p>
+        <header className="today-lead">
+          <div className="today-lead__head">
+            <div className="today-lead__place">
+              <p className="story-kicker">
+                {formatChapterDate(today)} · Day {dayIndexInTrip(today, tripStart)}
+              </p>
+              <h2 className="story-chapter__place">{place}</h2>
+            </div>
             {onShowTrip ? <TodaySwitch label="Full trip" onClick={onShowTrip} /> : null}
           </div>
-          <h2 className="story-chapter__place mt-2">{place}</h2>
-          {weather ? <DayWeather date={today} readings={weather.readings} units={weather.units} /> : null}
-          <div className="today-facts">
+          <div className="today-meta">
+            {weather ? <DayWeather date={today} readings={weather.readings} units={weather.units} /> : null}
             {brief.sleep ? (
               <p className="today-facts__line">
                 <span className="plan-when__tag">
@@ -227,14 +229,14 @@ export function TripStoryView({
               </p>
             )}
             {brief.nextLeg ? (
-              <p className="today-facts__line">
+              <p className="today-facts__line today-facts__next">
                 <span className="plan-when__tag">
                   <span>{nextCopy(brief.nextLeg, today)}</span>
                 </span>
               </p>
             ) : null}
           </div>
-          <p className="story-lede mt-2.5">
+          <p className="story-lede today-lead__intro" data-filler={todayItems.length > 0 ? "true" : undefined}>
             {todayItems.length === 0
               ? filterName
                 ? `No plans for ${filterName} today.`
