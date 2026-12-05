@@ -330,27 +330,21 @@
     --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
   }
 
-  /* Month ends its scrollport above the add button. The month grid is a
-     flex child with min-height 0; its own padding clears the day detail.
-     List overrides the margin and scrolls under the glass. */
+  /* List and Month share this scrollport. It runs to the screen edge.
+     The glass is one overlay on the add column, 56px plus the home
+     indicator, not a second box under Month. The gradient is the solid
+     paper fallback. Blur and the fade mask apply only when the engine
+     can frost. */
   .page-frame__column--add .story-scroll {
-    margin-bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
-  }
-
-  .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
     margin-bottom: 0;
     scroll-padding-bottom: var(--list-edge-clear);
   }
 
-  .page-frame__column--add:has([data-story-mode="list"]) .story-scroll :focus-visible {
+  .page-frame__column--add .story-scroll :focus-visible {
     scroll-margin-bottom: var(--list-edge-clear);
   }
 
-  /* A short edge along the bottom of the screen: 56px plus the home
-     indicator. It is not sized from the add button. The gradient is the
-     solid paper fallback. Blur and the fade mask apply only when the
-     engine can frost. */
-  .page-frame__column--add:has([data-story-mode="list"])::after {
+  .page-frame__column--add::after {
     content: "";
     position: absolute;
     z-index: 20;
@@ -364,7 +358,7 @@
   }
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .page-frame__column--add:has([data-story-mode="list"])::after {
+    .page-frame__column--add::after {
       background-color: transparent;
       background-image: linear-gradient(
         to top,
@@ -379,7 +373,7 @@
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    .page-frame__column--add:has([data-story-mode="list"])::after {
+    .page-frame__column--add::after {
       background-color: var(--background);
       background-image: linear-gradient(to top, var(--background), transparent);
       -webkit-backdrop-filter: none;
@@ -390,19 +384,15 @@
   }
 
   @media (forced-colors: active) {
-    .page-frame__column--add:has([data-story-mode="list"])::after {
+    .page-frame__column--add::after {
       content: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
   }
 
-  .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
+  .page-frame__column--add .trip-stage-inset {
     padding-bottom: var(--list-edge-clear);
-  }
-
-  .page-frame__column--add .month-view {
-    padding-bottom: calc(56px + 1rem + min(var(--safe-bottom), 5rem));
   }
 
   .page-inset,
@@ -4758,11 +4748,15 @@
   }
 
   @media (max-width: 767px) {
+    .story-scroll:has(.month-view) > .page-inset,
+    .story-scroll:has(.month-view) .trip-stage,
+    .story-scroll:has(.month-view) .trip-stage__panel,
     .month-view,
     .month-scale,
     .month-body,
     .month-grid {
       flex: 0 0 auto;
+      min-height: auto;
     }
 
     .month-week {
