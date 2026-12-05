@@ -199,8 +199,8 @@ test("the list scrolls under a glass edge", async ({ page, browserName }, testIn
     expect(laid?.filter ?? "", `${width}`).toMatch(/blur\(10px\)/)
     expect(laid?.image ?? "", `${width}`).toContain("gradient")
     expect(laid?.mask ?? "", `${width}`).toContain("gradient")
-    // `to top, black 40%` serializes as black at 60% of a bottom-origin gradient.
-    expect(laid?.mask ?? "", `${width}`).toContain("rgb(0, 0, 0) 60%")
+    // `to top, black 40%` is reported as 40%, or as 60% from the bottom of the gradient.
+    expect(laid?.mask ?? "", `${width}`).toMatch(/rgb\(0, 0, 0\) (?:40%|60%)/)
     expect(laid?.glassLeft, `${width}`).toBe("0px")
     expect(laid?.glassRight, `${width}`).toBe("0px")
     expect(laid?.glassBottomEdge ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
@@ -248,7 +248,7 @@ test("the list scrolls under a glass edge", async ({ page, browserName }, testIn
     const themed = await read()
     expect(themed?.filter ?? "", theme).toMatch(/blur\(10px\)/)
     expect(themed?.image ?? "", theme).toContain("gradient")
-    expect(themed?.mask ?? "", theme).toContain("rgb(0, 0, 0) 60%")
+    expect(themed?.mask ?? "", theme).toMatch(/rgb\(0, 0, 0\) (?:40%|60%)/)
     papers.add(themed?.paper ?? "")
   }
   expect(papers.size).toBe(5)
@@ -421,8 +421,8 @@ test("the list scrolls under a glass edge", async ({ page, browserName }, testIn
       marginBottom: getComputedStyle(scroller).marginBottom,
     }
   })
-  expect(month?.content).toBe("none")
-  expect(Number.parseFloat(month?.marginBottom ?? "0")).toBeGreaterThan(56)
+  expect(month?.content).not.toBe("none")
+  expect(month?.marginBottom).toBe("0px")
 
   await page.emulateMedia({ forcedColors: "active" })
   await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })

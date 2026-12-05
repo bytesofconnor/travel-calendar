@@ -669,6 +669,7 @@ export function TripMonthView({
           items={items}
           members={members}
           today={today}
+          weather={weather}
           viewerId={viewerId}
           markOthers={markOthers}
           onEditItem={onEditItem}
@@ -697,6 +698,7 @@ function PhoneDayAgenda({
   items,
   members,
   today,
+  weather,
   viewerId,
   markOthers,
   onEditItem,
@@ -707,6 +709,7 @@ function PhoneDayAgenda({
   items: TripItem[]
   members: readonly AttendeeMember[]
   today: string
+  weather?: DayWeatherState
   viewerId?: string
   markOthers?: boolean
   onEditItem: (item: TripItem) => void
@@ -723,6 +726,7 @@ function PhoneDayAgenda({
         {label}
         {date === today ? <span className="month-phone-day__today">Today</span> : null}
       </h3>
+      {weather ? <DayWeather date={date} readings={weather.readings} units={weather.units} /> : null}
       {dayItems.length > 0 ? (
         <ul className="month-phone-day__list">
           {dayItems.map((item) => {
