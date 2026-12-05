@@ -413,3 +413,42 @@ test("phone header pins a glass bar and the list fades under the add button", as
 
   expect(problems, problems.join("\n")).toEqual([])
 })
+
+test("month and list share the bottom glass edge", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+
+  async function edge(path: string) {
+    await page.goto(path, { waitUntil: "domcontentloaded" })
+    await ready(page)
+    await page.addStyleTag({ content: ":root { --safe-bottom: 34px !important; }" })
+    return page.evaluate(() => {
+      const column = document.querySelector(".page-frame__column--add")
+      const scroller = document.querySelector("[data-trip-scroll]")
+      if (!(column instanceof HTMLElement) || !(scroller instanceof HTMLElement)) return null
+      const style = getComputedStyle(column, "::after")
+      const box = scroller.getBoundingClientRect()
+      return {
+        content: style.content,
+        height: Number.parseFloat(style.height),
+        filter: `${style.backdropFilter} ${style.getPropertyValue("-webkit-backdrop-filter")}`.trim(),
+        mask: `${style.maskImage} ${style.getPropertyValue("-webkit-mask-image")}`.trim(),
+        scrollerBottom: box.bottom,
+        viewport: window.innerHeight,
+      }
+    })
+  }
+
+  const list = await edge("/review?screen=trip")
+  const month = await edge("/review?screen=month")
+  expect(list).not.toBeNull()
+  expect(month).not.toBeNull()
+  expect(month!.content).toBe(list!.content)
+  expect(month!.content).not.toBe("none")
+  expect(month!.height).toBeCloseTo(list!.height, 0)
+  expect(month!.height).toBeCloseTo(56 + 34, 0)
+  expect(month!.filter).toBe(list!.filter)
+  expect(month!.filter).toMatch(/blur\(10px\)/)
+  expect(month!.mask).toBe(list!.mask)
+  expect(month!.scrollerBottom).toBeGreaterThanOrEqual(month!.viewport - 1)
+  expect(list!.scrollerBottom).toBeGreaterThanOrEqual(list!.viewport - 1)
+})

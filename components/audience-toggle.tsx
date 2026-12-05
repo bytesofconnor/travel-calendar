@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import { SegmentedControl } from "@/components/ds"
 import { faceInitials } from "@/lib/attendees"
-import { othersLabel, readAudience, writeAudience, type Audience } from "@/lib/audience"
+import { othersLabel, othersShowName, readAudience, writeAudience, type Audience } from "@/lib/audience"
 
 export function useAudience(tripId: string | null | undefined) {
   const [audience, setAudience] = useState<Audience>("mine")
@@ -47,9 +47,15 @@ export function AudienceToggle({
 export function OthersCount({ count, onShow }: { count: number; onShow: () => void }) {
   if (count < 1) return null
   return (
-    <button type="button" className="audience-more" onClick={onShow}>
-      {othersLabel(count)}
-    </button>
+    <p className="audience-more">
+      <span>{othersLabel(count)}</span>
+      <span className="audience-more__sep" aria-hidden="true">
+        {" · "}
+      </span>
+      <button type="button" className="audience-more__show" onClick={onShow} aria-label={othersShowName(count)}>
+        Show
+      </button>
+    </p>
   )
 }
 

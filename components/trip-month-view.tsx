@@ -1,15 +1,15 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react"
+import { Bus, Car, CarTaxiFront, Footprints, MapPin, Moon, Plane, StickyNote, TrainFront, Van } from "lucide-react"
 
 import { OtherFaces, type FaceMark } from "@/components/audience-toggle"
-import type { AttendeeMember } from "@/components/attendee-faces"
-import { whoLine } from "@/components/attendee-faces"
+import { AttendeeStack, whoLine, type AttendeeMember } from "@/components/attendee-faces"
 import { PlanWhen } from "@/components/plan-when"
 import { resolveAttendance } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
 import type { TripItem } from "@/lib/kanban-store"
-import { itemsOnDay, phonePlanLabel, stayBarsForWeek, tripEdges, type MonthDayCell } from "@/lib/month-layout"
+import { itemsOnDay, phoneDayMarks, phoneDaySummary, phonePlanLabel, stayBarsForWeek, stayPlaceName, tripEdges, type MonthDayCell } from "@/lib/month-layout"
 import { describePlanWhen } from "@/lib/plan-when"
 import { hueFor } from "@/lib/person-hue"
 import { inferPlanKind, shownLabel, shownMode, type PlanKind } from "@/lib/trip-kind"
@@ -144,6 +144,44 @@ function dayName(
   if (dayItems.length === 0) return `${head}, no events${trip}`
   const noun = dayItems.length === 1 ? "event" : "events"
   return `${head}, ${dayItems.length} ${noun}: ${dayItems.map(phrase).join(", ")}${trip}`
+}
+
+function usePhoneMonth() {
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)")
+    const apply = () => setPhone(media.matches)
+    apply()
+    media.addEventListener("change", apply)
+    return () => media.removeEventListener("change", apply)
+  }, [])
+  return phone
+}
+
+function agendaClock(item: TripItem, day: string, dayItems: TripItem[]) {
+  const described = describePlanWhen(item, day, dayItems)
+  const clock = described.parts.find((part) => /\d/.test(part.text) && /:|am|pm|Night/i.test(part.text))
+  if (clock) return clock.text
+  const first = described.parts[0]?.text ?? ""
+  if (first.startsWith("Sleep")) return "Check-in"
+  if (first.startsWith("Wake")) return "Check-out"
+  return first || "All day"
+}
+
+function TypeIcon({ item }: { item: TripItem }) {
+  const mode = shownMode(item)
+  const kind = inferPlanKind(item)
+  const className = "month-phone-plan__icon"
+  if (mode === "train") return <TrainFront className={className} aria-hidden="true" />
+  if (mode === "bus") return <Bus className={className} aria-hidden="true" />
+  if (mode === "shuttle") return <Van className={className} aria-hidden="true" />
+  if (mode === "taxi") return <CarTaxiFront className={className} aria-hidden="true" />
+  if (mode === "walk") return <Footprints className={className} aria-hidden="true" />
+  if (mode === "ride") return <Car className={className} aria-hidden="true" />
+  if (mode === "flight" || kind === "flight") return <Plane className={className} aria-hidden="true" />
+  if (kind === "stay") return <Moon className={className} aria-hidden="true" />
+  if (kind === "note" || kind === "ask") return <StickyNote className={className} aria-hidden="true" />
+  return <MapPin className={className} aria-hidden="true" />
 }
 
 function focusIndexFor(days: MonthDayCell[], today: string) {
@@ -287,6 +325,12 @@ export function TripMonthView({
   const moveFocus = useRef(false)
   const focusRef = useRef<HTMLButtonElement | null>(null)
   const scaleRef = useRef<HTMLDivElement | null>(null)
+  const agendaRef = useRef<HTMLElement | null>(null)
+  const agendaHeadingRef = useRef<HTMLHeadingElement | null>(null)
+  const revealDay = useRef<string | null>(null)
+  const phone = usePhoneMonth()
+  const phoneDefault = today >= tripStart && today <= tripEnd ? today : tripStart
+  const activeDate = selectedDate ?? (phone ? phoneDefault : null)
 
   useEffect(() => {
     const scale = scaleRef.current
@@ -332,6 +376,14 @@ export function TripMonthView({
     moveFocus.current = false
     focusRef.current?.focus()
   }, [focusIndex, month])
+
+  useEffect(() => {
+    if (!phone || revealDay.current == null || revealDay.current !== activeDate) return
+    revealDay.current = null
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    agendaRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
+    agendaHeadingRef.current?.focus({ preventScroll: true })
+  }, [activeDate, phone])
 
   function showMonth(nextMonth: string, nextIndex: number, focus: boolean) {
     moveFocus.current = focus
@@ -455,7 +507,7 @@ export function TripMonthView({
                         id={`month-day-${day.iso}`}
                         ref={index === focusIndex ? focusRef : undefined}
                         tabIndex={index === focusIndex ? 0 : -1}
-                        aria-selected={selectedDate === day.iso}
+                        aria-selected={activeDate === day.iso}
                         aria-current={isToday ? "date" : undefined}
                         data-trip={edges.inTrip ? "true" : "false"}
                         data-outside={day.inMonth ? "false" : "true"}
@@ -464,11 +516,23 @@ export function TripMonthView({
                         style={{ gridColumn: column + 1 }}
                         onClick={(event) => {
                           setFocusIndex(index)
+                          if (phone) {
+                            revealDay.current = day.iso
+                            if (activeDate === day.iso) {
+                              revealDay.current = null
+                              const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                              agendaRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
+                              agendaHeadingRef.current?.focus({ preventScroll: true })
+                            }
+                          }
                           onSelectDate(day.iso, planAt(event))
                         }}
                         onKeyDown={(event) => onDayKeyDown(event, index)}
                       >
-                        <span className="sr-only">{dayName(day.iso, dayItems, isToday, edges.inTrip, phrase)}</span>
+                        <span className="sr-only month-day__spoken month-day__spoken--full">
+                          {dayName(day.iso, dayItems, isToday, edges.inTrip, phrase)}
+                        </span>
+                        <span className="month-day__spoken month-day__spoken--short">{phoneDaySummary(day.iso, dayItems)}</span>
                       </button>
                     )
                   })}
@@ -491,15 +555,22 @@ export function TripMonthView({
                       )
                     })}
                     {weekDays.map((day, column) => {
+                      const index = week * 7 + column
+                      const edges = tripEdges(days, index, tripStart, tripEnd)
                       const isToday = day.iso === today
                       return (
                         <span
                           key={`num-${day.iso}`}
                           className="month-day__num"
                           data-outside={day.inMonth ? "false" : "true"}
+                          data-trip={edges.inTrip ? "true" : "false"}
                           style={{ gridColumn: column + 1 }}
                         >
-                          <span className="month-day__date" data-today={isToday ? "true" : "false"}>
+                          <span
+                            className="month-day__date"
+                            data-today={isToday ? "true" : "false"}
+                            data-selected={activeDate === day.iso ? "true" : "false"}
+                          >
                             {dateParts(day.iso).day}
                           </span>
                           {isToday ? <span className="month-day__today">Today</span> : null}
@@ -507,25 +578,31 @@ export function TripMonthView({
                       )
                     })}
                     <div className="month-bars">
-                      {bars.map((bar) => (
-                        <span
-                          key={`${bar.id}-${bar.start}`}
-                          className="month-bar"
-                          data-plan={bar.id}
-                          data-kind={bar.kind}
-                          data-for={items.some((item) => item.id === bar.id && forOthers(item)) ? "others" : undefined}
-                          data-continues-before={bar.continuesBefore ? "true" : "false"}
-                          data-continues-after={bar.continuesAfter ? "true" : "false"}
-                          style={{ gridColumn: `${bar.start + 1} / ${bar.end + 2}`, gridRow: bar.lane + 1 }}
-                        >
-                          {bar.continuesBefore ? null : <span className="month-bar__kind">Stay</span>}
-                          <OtherFaces people={namesFor(items.find((item) => item.id === bar.id))} />
-                          <span className="month-bar__title">{bar.title}</span>
-                        </span>
-                      ))}
+                      {bars.map((bar) => {
+                        const stay = items.find((item) => item.id === bar.id)
+                        return (
+                          <span
+                            key={`${bar.id}-${bar.start}`}
+                            className="month-bar"
+                            data-plan={bar.id}
+                            data-kind={bar.kind}
+                            data-for={stay && forOthers(stay) ? "others" : undefined}
+                            data-continues-before={bar.continuesBefore ? "true" : "false"}
+                            data-continues-after={bar.continuesAfter ? "true" : "false"}
+                            style={{ gridColumn: `${bar.start + 1} / ${bar.end + 2}`, gridRow: bar.lane + 1 }}
+                          >
+                            {bar.continuesBefore ? null : <span className="month-bar__kind">Stay</span>}
+                            <OtherFaces people={namesFor(stay)} />
+                            <span className="month-bar__title">{bar.title}</span>
+                            <span className="month-bar__place">{stay ? stayPlaceName(stay) : bar.title}</span>
+                          </span>
+                        )
+                      })}
                     </div>
                     {weekDays.map((day, column) => {
-                      const singles = itemsOnDay(items, day.iso).filter((item) => inferPlanKind(item) !== "stay")
+                      const dayPlans = itemsOnDay(items, day.iso)
+                      const singles = dayPlans.filter((item) => inferPlanKind(item) !== "stay")
+                      const marks = phoneDayMarks(dayPlans)
                       const extra = Math.max(0, singles.length - 2)
                       const kinds: PlanKind[] = []
                       for (const item of singles) {
@@ -569,6 +646,14 @@ export function TripMonthView({
                               <span className="month-squeeze__count">{singles.length}</span>
                             </span>
                           ) : null}
+                          <span className="month-dots">
+                            {marks.ids.map((id) => {
+                              const plan = dayPlans.find((entry) => entry.id === id)
+                              if (!plan) return null
+                              return <span key={id} className="month-dot" data-kind={inferPlanKind(plan)} data-plan={id} />
+                            })}
+                            {marks.extra > 0 ? <span className="month-dots__more">+{marks.extra}</span> : null}
+                          </span>
                         </span>
                       )
                     })}
@@ -578,6 +663,19 @@ export function TripMonthView({
             })}
           </div>
         </div>
+
+        <PhoneDayAgenda
+          date={activeDate}
+          items={items}
+          members={members}
+          today={today}
+          weather={weather}
+          viewerId={viewerId}
+          markOthers={markOthers}
+          onEditItem={onEditItem}
+          sectionRef={agendaRef}
+          headingRef={agendaHeadingRef}
+        />
 
         <MonthAgenda
           days={days}
@@ -591,6 +689,78 @@ export function TripMonthView({
           othersNames={namesFor}
         />
       </div>
+    </section>
+  )
+}
+
+function PhoneDayAgenda({
+  date,
+  items,
+  members,
+  today,
+  weather,
+  viewerId,
+  markOthers,
+  onEditItem,
+  sectionRef,
+  headingRef,
+}: {
+  date: string | null
+  items: TripItem[]
+  members: readonly AttendeeMember[]
+  today: string
+  weather?: DayWeatherState
+  viewerId?: string
+  markOthers?: boolean
+  onEditItem: (item: TripItem) => void
+  sectionRef: RefObject<HTMLElement | null>
+  headingRef: RefObject<HTMLHeadingElement | null>
+}) {
+  if (!date) return null
+  const parts = dateParts(date)
+  const dayItems = itemsOnDay(items, date)
+  const label = `${parts.weekday} ${parts.month} ${parts.day}`
+  return (
+    <section className="month-phone-day" ref={sectionRef} data-phone-day={date} aria-label={label}>
+      <h3 className="month-phone-day__title" tabIndex={-1} ref={headingRef}>
+        {label}
+        {date === today ? <span className="month-phone-day__today">Today</span> : null}
+      </h3>
+      {weather ? <DayWeather date={date} readings={weather.readings} units={weather.units} /> : null}
+      {dayItems.length > 0 ? (
+        <ul className="month-phone-day__list">
+          {dayItems.map((item) => {
+            const kind = inferPlanKind(item)
+            const memberIds = members.map((member) => member.userId)
+            const others = Boolean(markOthers) && !includesViewer(item.attendeeIds, viewerId, memberIds)
+            const who = others ? whoLine(item.attendeeIds, members) : ""
+            const clock = agendaClock(item, date, dayItems)
+            const visibleName = `${clock} ${item.title}`
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="month-phone-plan"
+                  data-kind={kind}
+                  data-plan={item.id}
+                  data-for={others ? "others" : undefined}
+                  aria-label={who ? `${visibleName}, ${who}, not you` : visibleName}
+                  onClick={() => onEditItem(item)}
+                >
+                  <span className="month-phone-plan__time">{clock} </span>
+                  <span className="month-phone-plan__kind">
+                    <TypeIcon item={item} />
+                  </span>
+                  <span className="month-phone-plan__title">{item.title}</span>
+                  <AttendeeStack attendeeIds={item.attendeeIds} members={members} inline />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="month-phone-day__empty">Nothing on this day yet.</p>
+      )}
     </section>
   )
 }

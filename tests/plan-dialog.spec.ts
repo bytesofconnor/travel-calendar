@@ -240,9 +240,26 @@ test("weather sits in the day list and the month panel, not the phone day cell",
   })
 
   await page.getByRole("button", { name: "Month", exact: true }).click()
-  const agenda = page.locator(".month-agenda")
-  if (await agenda.isVisible()) {
-    const day = agenda.locator(".month-agenda__day", { hasText: "Wednesday November 18" })
+  await expect(page.locator(".month-view")).toBeVisible()
+  const surface = await page.waitForFunction(() => {
+    const shown = (selector: string) => {
+      const node = document.querySelector(selector)
+      return node instanceof HTMLElement && getComputedStyle(node).display !== "none"
+    }
+    if (shown(".month-phone-day")) return "phone"
+    if (shown(".month-agenda")) return "agenda"
+    if (shown(".month-day")) return "sheet"
+    return null
+  })
+  await expect(page.locator(".month-day .weather-chip")).toHaveCount(0)
+  const which = await surface.jsonValue()
+  if (which === "phone") {
+    const chip = page.locator(".month-phone-day .weather-chip")
+    await expect(chip).toBeVisible()
+    await expect(chip).toContainText("°F")
+    await scrollBelowSticky(chip)
+  } else if (which === "agenda") {
+    const day = page.locator(".month-agenda__day", { hasText: "Wednesday November 18" })
     await expect(day.locator(".weather-chip")).toBeVisible()
     await expect(day.locator(".weather-chip")).toContainText("°F")
     await scrollBelowSticky(day.locator(".weather-chip"))

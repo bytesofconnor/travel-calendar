@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import type { TripItem } from "./kanban-store.ts"
-import { phoneDayFace, phonePlanLabel, stayBarsForWeek, tripEdges } from "./month-layout.ts"
+import { phoneDayFace, phoneDayMarks, phoneDaySummary, phonePlanLabel, stayBarsForWeek, stayPlaceName, tripEdges } from "./month-layout.ts"
 
 function item(partial: Pick<TripItem, "id" | "title" | "startDate" | "endDate"> & Partial<TripItem>): TripItem {
   return {
@@ -140,6 +140,36 @@ test("a two-letter fragment is a count and three letters stay a label", () => {
   assert.equal(phoneDayFace(["Ben Thanh"], 20, measure), "count")
   assert.equal(phoneDayFace(["Dinner"], 60, measure), "label")
   assert.equal(phoneDayFace([], 10, measure), "label")
+})
+
+test("a stay bar names the neighborhood or the city", () => {
+  assert.equal(
+    stayPlaceName(item({ id: "alfama", title: "Alfama apartment", startDate: "2026-11-18", endDate: "2026-11-24", location: "Alfama, Lisbon" })),
+    "Alfama",
+  )
+  assert.equal(
+    stayPlaceName(item({ id: "hanoi", title: "Old Quarter apartment", startDate: "2027-06-11", endDate: "2027-06-16", location: "Hanoi" })),
+    "Hanoi",
+  )
+})
+
+test("a phone day names the stay and the other plans", () => {
+  const stay = item({ id: "hanoi", title: "Old Quarter apartment", startDate: "2027-06-16", endDate: "2027-06-18", location: "Hanoi" })
+  const lunch = item({ id: "lunch", title: "Lunch", startDate: "2027-06-16", endDate: "2027-06-16", location: "Hanoi", planType: "place" })
+  const walk = item({ id: "walk", title: "Walk", startDate: "2027-06-16", endDate: "2027-06-16", location: "Hanoi", planType: "place" })
+  assert.equal(phoneDaySummary("2027-06-16", [stay, lunch, walk]), "Wed 16, staying in Hanoi, 2 plans")
+  assert.equal(phoneDaySummary("2027-06-16", [stay]), "Wed 16, staying in Hanoi")
+  assert.equal(phoneDaySummary("2027-06-15", []), "Tue 15, no plans")
+  assert.equal(phoneDaySummary("2027-06-16", [lunch]), "Wed 16, 1 plan")
+})
+
+test("a phone day keeps three plan dots and a remainder", () => {
+  const stay = item({ id: "hanoi", title: "Old Quarter apartment", startDate: "2027-06-16", endDate: "2027-06-18", location: "Hanoi" })
+  const plans = ["a", "b", "c", "d"].map((id) =>
+    item({ id, title: id, startDate: "2027-06-16", endDate: "2027-06-16", planType: "place" }),
+  )
+  assert.deepEqual(phoneDayMarks([stay, ...plans]), { ids: ["a", "b", "c"], extra: 1 })
+  assert.deepEqual(phoneDayMarks([stay]), { ids: [], extra: 0 })
 })
 
 test("trip edges mark the outside of a run and join the inside", () => {
