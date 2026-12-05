@@ -555,12 +555,15 @@ export function TripMonthView({
                       )
                     })}
                     {weekDays.map((day, column) => {
+                      const index = week * 7 + column
+                      const edges = tripEdges(days, index, tripStart, tripEnd)
                       const isToday = day.iso === today
                       return (
                         <span
                           key={`num-${day.iso}`}
                           className="month-day__num"
                           data-outside={day.inMonth ? "false" : "true"}
+                          data-trip={edges.inTrip ? "true" : "false"}
                           style={{ gridColumn: column + 1 }}
                         >
                           <span

@@ -88,7 +88,7 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
   const whose = page.getByRole("group", { name: "Whose plans" })
   await expect(mine).toHaveAttribute("aria-pressed", "true")
   await expect(everyone).toHaveAttribute("aria-pressed", "false")
-  await expect(page.getByText("3 plans hidden (only for others)")).toBeVisible()
+  await expect(page.locator(".audience-more")).toHaveText("3 plans hidden (only for others) · Show")
   await expect(page.getByRole("button", { name: "Show 3 plans that only include others" })).toBeVisible()
   await expect(page.getByRole("button", { name: /Tile museum/ })).toHaveCount(0)
   await expect(page.getByRole("button", { name: /Fado night/ })).toHaveCount(0)

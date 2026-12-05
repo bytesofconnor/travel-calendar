@@ -200,6 +200,31 @@ test("phone month shows stay names, plan dots, and the selected day", async ({ p
     })
     expect(tripPaint.image).toBe("none")
     expect(tripPaint.shadow).toBe("none")
+    const cells = await page.evaluate(() => {
+      function luminance(color: string) {
+        const canvas = document.createElement("canvas")
+        const context = canvas.getContext("2d")
+        if (!context) return 0
+        context.fillStyle = "#000"
+        context.fillStyle = color
+        context.fillRect(0, 0, 1, 1)
+        const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+        const channel = (value: number) => {
+          const scaled = value / 255
+          return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4
+        }
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+      }
+      const trip = document.querySelector('.month-bg[data-trip="true"]')
+      const off = document.querySelector('.month-bg[data-trip="false"][data-outside="false"]')
+      if (!(trip instanceof HTMLElement) || !(off instanceof HTMLElement)) return null
+      return {
+        trip: luminance(getComputedStyle(trip).backgroundColor),
+        off: luminance(getComputedStyle(off).backgroundColor),
+      }
+    })
+    expect(cells).not.toBeNull()
+    expect(cells!.trip).toBeGreaterThan(cells!.off)
     const agenda = page.locator("[data-phone-day='2026-11-18']")
     await expect(agenda).toBeVisible()
     await expect(agenda.getByRole("button", { name: /TAP to Lisbon/ })).toBeVisible()
@@ -303,9 +328,13 @@ test("month view keeps contrast in light, dark, and each theme pack", async ({ p
     { path: "/review?screen=month", scheme: "light" as const },
     { path: "/review?screen=month", scheme: "dark" as const },
     { path: "/review?screen=month&theme=golden-hour", scheme: "light" as const },
+    { path: "/review?screen=month&theme=golden-hour", scheme: "dark" as const },
     { path: "/review?screen=month&theme=dusk-rose", scheme: "light" as const },
+    { path: "/review?screen=month&theme=dusk-rose", scheme: "dark" as const },
     { path: "/review?screen=month&theme=coastal-infra", scheme: "light" as const },
+    { path: "/review?screen=month&theme=coastal-infra", scheme: "dark" as const },
     { path: "/review?screen=month&theme=sage-coast", scheme: "light" as const },
+    { path: "/review?screen=month&theme=sage-coast", scheme: "dark" as const },
   ]
   for (const theme of themes) {
     await page.emulateMedia({ colorScheme: theme.scheme })
@@ -339,13 +368,16 @@ test("month view keeps contrast in light, dark, and each theme pack", async ({ p
         return (lighter + 0.05) / (darker + 0.05)
       }
       const fill = document.querySelector('.month-bg[data-trip="true"]')
+      const offFill = document.querySelector('.month-bg[data-trip="false"][data-outside="false"]')
       const date = document.querySelector(".month-day__date")
+      const tripDate = document.querySelector('.month-day__num[data-trip="true"] .month-day__date:not([data-selected="true"]):not([data-today="true"])')
+      const offDate = document.querySelector('.month-day__num[data-trip="false"][data-outside="false"] .month-day__date')
       const chip = document.querySelector(".month-chip")
       const title = document.querySelector(".month-chip__title")
       const bar = document.querySelector(".month-bar")
       const dot = chip?.querySelector(".month-chip__dot")
       const more = document.querySelector(".month-more")
-      if (!(fill instanceof HTMLElement) || !(date instanceof HTMLElement) || !(chip instanceof HTMLElement) || !(title instanceof HTMLElement) || !(bar instanceof HTMLElement)) {
+      if (!(fill instanceof HTMLElement) || !(offFill instanceof HTMLElement) || !(date instanceof HTMLElement) || !(tripDate instanceof HTMLElement) || !(offDate instanceof HTMLElement) || !(chip instanceof HTMLElement) || !(title instanceof HTMLElement) || !(bar instanceof HTMLElement)) {
         return null
       }
       const fillStyle = getComputedStyle(fill)
@@ -357,6 +389,9 @@ test("month view keeps contrast in light, dark, and each theme pack", async ({ p
       const moreStyle = more instanceof HTMLElement ? getComputedStyle(more) : null
       return {
         dateOnFill: contrast(dateStyle.color, fillStyle.backgroundColor),
+        tripDate: contrast(getComputedStyle(tripDate).color, fillStyle.backgroundColor),
+        offDate: contrast(getComputedStyle(offDate).color, getComputedStyle(offFill).backgroundColor),
+        offLuminance: luminance(rgb(getComputedStyle(offFill).backgroundColor)),
         chip: contrast(chipStyle.color, chipStyle.backgroundColor),
         bar: contrast(barStyle.color, barStyle.backgroundColor),
         dot: dotStyle && dotStyle.display !== "none" ? contrast(dotStyle.backgroundColor, chipStyle.backgroundColor) : null,
@@ -381,7 +416,10 @@ test("month view keeps contrast in light, dark, and each theme pack", async ({ p
       }
     })
     expect(sample, `${theme.path} ${width}`).not.toBeNull()
-    expect(sample!.dateOnFill, theme.path).toBeGreaterThanOrEqual(4.5)
+    expect(sample!.dateOnFill, `${theme.path} ${theme.scheme}`).toBeGreaterThanOrEqual(4.5)
+    expect(sample!.tripDate, `${theme.path} ${theme.scheme}`).toBeGreaterThanOrEqual(4.5)
+    expect(sample!.offDate, `${theme.path} ${theme.scheme}`).toBeGreaterThanOrEqual(4.5)
+    if (width === 390) expect(sample!.fillLuminance, `${theme.path} ${theme.scheme}`).toBeGreaterThan(sample!.offLuminance)
     expect(sample!.chip, theme.path).toBeGreaterThanOrEqual(4.5)
     expect(sample!.bar, theme.path).toBeGreaterThanOrEqual(4.5)
     if (sample!.dot != null) expect(sample!.dot, theme.path).toBeGreaterThanOrEqual(3)
