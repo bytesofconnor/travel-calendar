@@ -90,6 +90,14 @@
   justify-self: end;
 }
 
+/* The add button sits 56px wide, 1rem off the screen edge. Keep the face
+   row to its left. The list itself still scrolls under the glass. */
+@media (max-width: 767px) {
+  .page-frame__column--add .trip-home__people .plan-faces {
+    margin-right: max(0px, calc(56px + 1rem + 8px - var(--layout-gutter) - var(--tile-pad)));
+  }
+}
+
 .trip-home .tile .tile__title {
   font-size: 1.0625rem;
   font-weight: 700;

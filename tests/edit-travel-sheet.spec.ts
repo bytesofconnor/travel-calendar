@@ -212,6 +212,23 @@ test("the list scrolls under a glass edge", async ({ page, browserName }, testIn
     expect(Number(laid?.buttonZ), `${width}`).toBeGreaterThan(Number(laid?.glassZ))
     expect(laid?.pageOverflow ?? 1, `${width}`).toBeLessThanOrEqual(0)
     expect(laid?.scrollerOverflow ?? 1, `${width}`).toBeLessThanOrEqual(1)
+    const faces = await page.evaluate(() => {
+      const button = document.querySelector(".add-trip")?.getBoundingClientRect()
+      if (!button) return []
+      return [...document.querySelectorAll(".trip-home__row .plan-faces")].map((node) => {
+        const face = node.getBoundingClientRect()
+        return {
+          overlapX: Math.min(face.right, button.right) - Math.max(face.left, button.left),
+          overlapY: Math.min(face.bottom, button.bottom) - Math.max(face.top, button.top),
+          gap: button.left - face.right,
+        }
+      })
+    })
+    for (const face of faces) {
+      if (face.overlapY <= 0) continue
+      expect(face.gap, `${width} face gap`).toBeGreaterThanOrEqual(4)
+      expect(face.overlapX, `${width} face overlap`).toBeLessThanOrEqual(0)
+    }
   }
 
   await page.setViewportSize({ width: 390, height: 844 })
@@ -273,53 +290,98 @@ test("the list scrolls under a glass edge", async ({ page, browserName }, testIn
   if (saveEdge) mkdirSync("/opt/cursor/artifacts", { recursive: true })
   const shoot = async (name: string) => {
     if (!saveEdge) return
-    await page.screenshot({ path: `/opt/cursor/artifacts/${name}.png` })
+    await page.screenshot({ path: `/opt/cursor/artifacts/${name}.png`, scale: "css" })
   }
-  await scroller.evaluate((element) => {
-    ;(element as HTMLElement).scrollTop = 0
-  })
-  await band("34px inset at rest")
+  const faceClearance = () =>
+    page.evaluate(() => {
+      const button = document.querySelector(".add-trip")?.getBoundingClientRect()
+      if (!button) return []
+      return [...document.querySelectorAll(".trip-home__row .plan-faces")].map((node) => {
+        const face = node.getBoundingClientRect()
+        return {
+          overlapX: Math.min(face.right, button.right) - Math.max(face.left, button.left),
+          overlapY: Math.min(face.bottom, button.bottom) - Math.max(face.top, button.top),
+          gap: button.left - face.right,
+        }
+      })
+    })
+  const expectFacesClear = async (where: string) => {
+    const rows = await faceClearance()
+    expect(rows.length, where).toBeGreaterThan(0)
+    for (const row of rows) {
+      if (row.overlapY <= 0) continue
+      expect(row.gap, where).toBeGreaterThanOrEqual(4)
+      expect(row.overlapX, where).toBeLessThanOrEqual(0)
+    }
+  }
+  const scrollBy = async (top: number | "end") => {
+    await scroller.evaluate((element, target) => {
+      const node = element as HTMLElement
+      node.scrollTop = target === "end" ? node.scrollHeight : target
+    }, top)
+  }
+  const rest = async (where: string) => {
+    await scrollBy(0)
+    await expect(page.locator("[data-trip-compact]"), where).toHaveCount(0)
+    await band(where)
+    await expectFacesClear(where)
+  }
+  await rest("34px inset at rest")
   await shoot("glass-edge-rest-light")
-  await scroller.evaluate((element) => {
-    const node = element as HTMLElement
-    node.scrollTop = Math.min(node.scrollHeight * 0.45, node.scrollHeight - node.clientHeight)
-  })
+  await scrollBy(
+    await scroller.evaluate((element) => {
+      const node = element as HTMLElement
+      return Math.min(node.scrollHeight * 0.45, node.scrollHeight - node.clientHeight)
+    }),
+  )
+  await expect(page.locator("[data-trip-compact]")).toHaveAttribute("data-visible", "true")
+  await expect(page.locator("[data-trip-compact]")).toHaveCSS("opacity", "1")
   await band("34px inset mid-scroll")
   await shoot("glass-edge-scroll-light")
+  await scrollBy("end")
+  await band("34px inset end")
+  await expect(page.locator("[data-trip-compact]")).toHaveAttribute("data-visible", "true")
+  await shoot("glass-edge-end-light")
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" })
   await expect(page.locator("html")).toHaveClass(/dark/)
-  await scroller.evaluate((element) => {
-    ;(element as HTMLElement).scrollTop = 0
-  })
-  await band("34px inset dark rest")
+  await rest("34px inset dark rest")
   await shoot("glass-edge-rest-dark")
-  await scroller.evaluate((element) => {
-    const node = element as HTMLElement
-    node.scrollTop = Math.min(node.scrollHeight * 0.45, node.scrollHeight - node.clientHeight)
-  })
+  await scrollBy(
+    await scroller.evaluate((element) => {
+      const node = element as HTMLElement
+      return Math.min(node.scrollHeight * 0.45, node.scrollHeight - node.clientHeight)
+    }),
+  )
+  await expect(page.locator("[data-trip-compact]")).toHaveAttribute("data-visible", "true")
+  await expect(page.locator("[data-trip-compact]")).toHaveCSS("opacity", "1")
   await band("34px inset dark mid-scroll")
   await shoot("glass-edge-scroll-dark")
-  for (const theme of themes) {
-    await page.evaluate((name) => {
-      document.documentElement.dataset.theme = name
-    }, theme)
-    await scroller.evaluate((element) => {
-      ;(element as HTMLElement).scrollTop = 0
-    })
-    await band(`34px inset dark ${theme}`)
-    await shoot(`glass-edge-rest-dark-${theme}`)
-  }
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" })
-  await expect(page.locator("html")).not.toHaveClass(/dark/)
-  for (const theme of themes) {
-    await page.evaluate((name) => {
-      document.documentElement.dataset.theme = name
-    }, theme)
-    await scroller.evaluate((element) => {
-      ;(element as HTMLElement).scrollTop = 0
-    })
-    await band(`34px inset light ${theme}`)
-    await shoot(`glass-edge-rest-light-${theme}`)
+  await scrollBy("end")
+  await band("34px inset dark end")
+  await shoot("glass-edge-end-dark")
+
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "no-preference" })
+    if (scheme === "dark") await expect(page.locator("html")).toHaveClass(/dark/)
+    else await expect(page.locator("html")).not.toHaveClass(/dark/)
+    for (const theme of ["", ...themes]) {
+      const label = `${scheme} ${theme || "default"}`
+      await scrollBy(
+        await scroller.evaluate((element) => {
+          const node = element as HTMLElement
+          const mast = node.querySelector("[data-trip-mast]")
+          const toolbar = node.querySelector("[data-trip-toolbar]")
+          return (mast?.getBoundingClientRect().height ?? 0) + (toolbar?.getBoundingClientRect().height ?? 0) + 40
+        }),
+      )
+      await expect(page.locator("[data-trip-compact]"), `${label} scrolled`).toHaveAttribute("data-visible", "true")
+      await page.evaluate((name) => {
+        if (name) document.documentElement.dataset.theme = name
+        else delete document.documentElement.dataset.theme
+      }, theme)
+      await scrollBy(0)
+      await expect(page.locator("[data-trip-compact]"), `${label} at rest after theme change`).toHaveCount(0)
+    }
   }
   await page.evaluate(() => {
     delete document.documentElement.dataset.theme
