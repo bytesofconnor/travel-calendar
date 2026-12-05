@@ -44,8 +44,8 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
   })
   expect(stack.header).toBeLessThan(252)
   expect(stack.nightsInHeader).toBe(false)
-  expect(stack.nightsTop).toBeGreaterThan(stack.headerBottom - 2)
-  expect(stack.todayTop).toBeGreaterThan(stack.nightsTop)
+  expect(stack.todayTop).toBeGreaterThan(stack.headerBottom - 2)
+  expect(stack.nightsTop).toBeGreaterThan(stack.todayTop)
 
   await page.getByRole("button", { name: "Full trip", exact: true }).click()
   const full = await page.evaluate(() => {
@@ -58,8 +58,8 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
       nightsTop: Math.round(nights?.y ?? 9999),
     }
   })
-  expect(full.homeTop).toBeLessThan(full.nightsTop)
-  expect(full.nightsTop).toBeLessThan(full.dayTop)
+  expect(full.homeTop).toBeLessThan(full.dayTop)
+  expect(full.dayTop).toBeLessThan(full.nightsTop)
   expect(full.homeTop).toBeGreaterThan(40)
   expect(full.homeTop).toBeLessThan(520)
 
@@ -490,6 +490,7 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
       const date = box(".story-chapter__date")
       const plan = box(".plan-card")
       const home = box("[data-trip-home]")
+      const nightTop = night ? Math.round(night.top) : 9999
       const cover = box(".trip-cover")
       const toolbar = box("[data-trip-toolbar]")
       let above = 0
@@ -511,6 +512,7 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
       const ideas = document.querySelector(".trip-tool-link")
       return {
         firstPlan: plan ? Math.round(plan.top) : 9999,
+        nightTop,
         homeTop: home ? Math.round(home.top) : 9999,
         header: Math.round((cover?.height ?? 0) + (toolbar?.height ?? 0)),
         rowGap,
@@ -533,10 +535,13 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
   expect(phone.rowGap).toBeGreaterThanOrEqual(8)
   expect(phone.rowGap).toBeLessThanOrEqual(12)
   expect(phone.above).toBeGreaterThanOrEqual(8)
-  expect(phone.nightsToDate).toBeGreaterThanOrEqual(12)
-  expect(phone.nightsToDate).toBeLessThanOrEqual(20)
+  expect(phone.firstPlan).toBeLessThan(844)
+  expect(phone.nightTop).toBeGreaterThan(phone.firstPlan)
   expect(phone.dayGaps.length).toBeGreaterThan(0)
-  for (const gap of phone.dayGaps) expect(Math.abs(gap - phone.nightsToDate)).toBeLessThanOrEqual(4)
+  for (const gap of phone.dayGaps) {
+    expect(gap).toBeGreaterThanOrEqual(12)
+    expect(gap).toBeLessThanOrEqual(20)
+  }
   expect(Math.abs(phone.nightLeft - phone.planLeft)).toBeLessThanOrEqual(1)
   expect(phone.ideasHeight).toBeGreaterThanOrEqual(44)
   expect(phone.overflow).toBeLessThanOrEqual(0)

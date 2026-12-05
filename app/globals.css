@@ -909,7 +909,8 @@
     }
   }
 
-  /* Phone: What's next sits above the nights strip, then the day list.
+  /* Narrow windows have no side rail. The summary row stays above the plans,
+     and the nights strip follows the list so the first plan is on screen.
      The pane rules above are equally specific, so this block has to come later.
      The desktop grid keeps the rail beside the list and the nights across both. */
   @media (max-width: 63.99rem) {
@@ -917,11 +918,11 @@
       order: 0;
     }
 
-    .trip-list[data-pane] .trip-list__nights {
+    .trip-list[data-pane] .trip-list__story {
       order: 1;
     }
 
-    .trip-list[data-pane] .trip-list__story {
+    .trip-list[data-pane] .trip-list__nights {
       order: 2;
     }
   }

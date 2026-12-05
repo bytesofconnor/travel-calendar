@@ -3,9 +3,19 @@ import { expect, test, type Page } from "@playwright/test"
 
 const widths = [320, 375, 390, 1280] as const
 
+async function revealHome(page: Page) {
+  const pulse = page.getByRole("button", { name: /^Next:|^\d+ missing$/ })
+  if (!(await pulse.isVisible())) return
+  if ((await pulse.getAttribute("aria-expanded")) === "true") return
+  await pulse.click()
+  await expect(page.getByRole("heading", { name: "What's next" })).toBeVisible()
+}
+
 async function openTrip(page: Page, path = "/review?screen=trip") {
   await page.goto(path, { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await expect(page.getByRole("heading", { name: "Lisbon '26" })).toBeVisible()
+  await revealHome(page)
   await expect(page.getByRole("heading", { name: "What's next" })).toBeVisible()
 }
 
@@ -25,6 +35,7 @@ test("claiming a missing night shows your face and undo", async ({ page }) => {
   await page.goto("/review?screen=vietnam", { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await page.getByRole("button", { name: "List", exact: true }).click()
+  await revealHome(page)
   const gap = "No stay in Hanoi · Jun 19–22 · 4 nights"
   await expect(page.getByText("I'm on it puts your face on this.")).toBeVisible()
   await expect(page.getByText(/No ride/)).toHaveCount(0)
@@ -52,6 +63,8 @@ test("claiming a missing night shows your face and undo", async ({ page }) => {
 
 test("a covered trip says everything is covered", async ({ page }) => {
   await page.goto("/review?screen=covered", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
+  await revealHome(page)
   await expect(page.getByRole("heading", { name: "What's next" })).toBeVisible()
   await expect(page.getByRole("status")).toHaveText("Everything's covered")
   await expect(page.getByRole("button", { name: /I'm on it/ })).toHaveCount(0)
@@ -151,6 +164,73 @@ test("trip home keeps contrast in light, dark, and each theme pack", async ({ pa
     if (reading.place != null) expect(reading.place).toBeGreaterThanOrEqual(4.5)
     if (reading.weather != null) expect(reading.weather).toBeGreaterThanOrEqual(4.5)
   }
+})
+
+test("on a phone the first plan starts in the first screen and the summary is one line", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
+  await expect(page.getByRole("heading", { name: "Lisbon '26" })).toBeVisible()
+
+  const summary = page.getByRole("button", { name: /^Next: / })
+  await expect(summary).toBeVisible()
+  await expect(summary).toHaveAttribute("aria-expanded", "false")
+  await expect(page.getByRole("heading", { name: "What's next" })).toHaveCount(0)
+
+  const row = await summary.evaluate((element) => {
+    const line = element.querySelector(".trip-pulse__line")
+    const box = element.getBoundingClientRect()
+    const style = line instanceof HTMLElement ? getComputedStyle(line) : null
+    return {
+      height: box.height,
+      width: box.width,
+      whiteSpace: style?.whiteSpace ?? "",
+      lines: line instanceof HTMLElement ? line.getClientRects().length : 0,
+      text: line?.textContent ?? "",
+    }
+  })
+  expect(row.height).toBeGreaterThanOrEqual(44)
+  expect(row.height).toBeLessThanOrEqual(45)
+  expect(row.width).toBeGreaterThanOrEqual(44)
+  expect(row.whiteSpace).toBe("nowrap")
+  expect(row.lines).toBe(1)
+  expect(row.text).toBe("Next: TAP to Lisbon")
+
+  const planTop = await page.locator(".plan-card").first().evaluate((element) => element.getBoundingClientRect().top)
+  expect(planTop).toBeGreaterThan(0)
+  expect(planTop).toBeLessThan(844)
+
+  await page.getByRole("button", { name: "Month", exact: true }).click()
+  await expect(page.getByRole("grid", { name: /2026/ })).toBeVisible()
+  const gridTop = await page.getByRole("grid", { name: /2026/ }).evaluate((element) => element.getBoundingClientRect().top)
+  expect(gridTop).toBeGreaterThan(0)
+  expect(gridTop).toBeLessThan(844)
+  await page.getByRole("button", { name: "List", exact: true }).click()
+  await expect(summary).toBeVisible()
+
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1)
+    const again = await summary.evaluate((element) => {
+      const line = element.querySelector(".trip-pulse__line")
+      return {
+        height: element.getBoundingClientRect().height,
+        lines: line instanceof HTMLElement ? line.getClientRects().length : 0,
+      }
+    })
+    expect(again.height).toBeLessThanOrEqual(45)
+    expect(again.height).toBeGreaterThanOrEqual(44)
+    expect(again.lines).toBe(1)
+  }
+
+  await summary.click()
+  await expect(page.getByRole("heading", { name: "What's next" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "What's missing" })).toBeVisible()
+  await expect(page.getByRole("status")).toHaveText("Everything's covered")
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(summary).toBeHidden()
+  await expect(page.getByRole("heading", { name: "What's next" })).toBeVisible()
 })
 
 test("trip home does not animate when motion is reduced", async ({ page }) => {

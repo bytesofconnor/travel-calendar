@@ -95,6 +95,8 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
   await expect(page.getByRole("button", { name: /Pastel run/ })).toHaveCount(0)
   await expect(page.getByRole("button", { name: /Stay: Alfama apartment/ }).first()).toBeVisible()
   await expect(page.getByText(/No ride/)).toHaveCount(0)
+  const pulse = page.getByRole("button", { name: /^Next: / })
+  if (await pulse.isVisible()) await pulse.click()
   await expect(page.getByRole("status")).toHaveText("Everything's covered")
 
   const ideas = await page.getByRole("button", { name: /Ideas/ }).boundingBox()
