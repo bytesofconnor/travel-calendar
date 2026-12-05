@@ -6,7 +6,7 @@ const screens = [
   { path: "/privacy", ready: "Privacy Policy" },
   { path: "/terms", ready: "Terms of Service" },
   { path: "/review?screen=trips", ready: "Your trips" },
-  { path: "/review?screen=trip", ready: "Lisbon with you" },
+  { path: "/review?screen=trip", ready: "Lisbon '26" },
   { path: "/review?screen=today", ready: "on for today" },
   { path: "/review?screen=add", ready: "Add an activity" },
   { path: "/review?screen=edit", ready: "Edit activity" },
@@ -15,7 +15,7 @@ const screens = [
   { path: "/review?screen=join", ready: "Join trip" },
   { path: "/review?screen=create", ready: "Create trip" },
   { path: "/review?screen=theme", ready: "Golden Hour" },
-  { path: "/review?screen=confirm", ready: "Alex proposed Time Out Market" },
+  { path: "/review?screen=confirm", ready: "Marcus proposed Time Out Market" },
   { path: "/review?screen=paywall", ready: "Plan trips together." },
 ] as const
 
@@ -121,7 +121,7 @@ test("primary controls are at least 44px and stay on screen", async ({ page }) =
   }
 })
 
-test("trip header stays on one row from 320 to 430", async ({ page }, testInfo) => {
+test("trip header controls stay in two aligned rows from 320 to 430", async ({ page }, testInfo) => {
   const phoneProjects = new Set(["chromium", "mobile-webkit", "mobile-se", "android-chrome"])
   test.skip(!phoneProjects.has(testInfo.project.name))
   const widths =
@@ -150,8 +150,13 @@ test("trip header stays on one row from 320 to 430", async ({ page }, testInfo) 
         expect(box!.x + box!.width, path).toBeLessThanOrEqual(width + 1)
         boxes.push(box!)
       }
-      const tops = boxes.map((box) => box.y)
-      expect(Math.max(...tops) - Math.min(...tops), `${path} @ ${width}`).toBeLessThan(2)
+      const listTop = boxes[0].y
+      const monthTop = boxes[1].y
+      const inviteTop = boxes[2].y
+      const menuTop = boxes[3].y
+      expect(Math.abs(listTop - monthTop), `${path} @ ${width}`).toBeLessThan(2)
+      expect(Math.abs(inviteTop - menuTop), `${path} @ ${width}`).toBeLessThan(2)
+      expect(inviteTop, `${path} @ ${width}`).toBeGreaterThan(listTop + 20)
       const switcher = page.getByRole("button", { name: /Switch trip/ })
       const switchBox = await switcher.boundingBox()
       expect(switchBox, path).toBeTruthy()

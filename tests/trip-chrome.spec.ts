@@ -78,19 +78,19 @@ test("list and mine share one ink control", async ({ page }, testInfo) => {
   await shot(page, testInfo.project.name, ".trip-mast", "header-390-dark")
 })
 
-test("five faces fit a wide row and a plan opens read-only", async ({ page }, testInfo) => {
+test("four faces fit a wide row and a plan opens read-only", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto("/review?screen=trip&party=5", { waitUntil: "domcontentloaded" })
   await ready(page)
   await applyScheme(page, "light")
 
   const faces = page.locator("[data-traveler-face]")
-  await expect(faces).toHaveCount(5)
+  await expect(faces).toHaveCount(4)
   await expect(page.locator("[data-traveler-extra]")).toHaveCount(0)
   const hues = await faces.evaluateAll((nodes) =>
     nodes.map((node) => node.querySelector("[data-avatar]")?.getAttribute("data-hue") ?? ""),
   )
-  expect(new Set(hues).size).toBe(5)
+  expect(new Set(hues).size).toBe(4)
   expect(await pageScroll(page)).toBeLessThanOrEqual(1)
   await shot(page, testInfo.project.name, ".story-chrome", "toggles-desktop")
   await shot(page, testInfo.project.name, "[data-travelers]", "faces-desktop")
@@ -109,14 +109,14 @@ test("five faces fit a wide row and a plan opens read-only", async ({ page }, te
   const cardPhoto = await cardFace.locator(".avatar__photo").evaluate((element) => getComputedStyle(element).backgroundImage)
   expect(headerPhoto).toContain("/avatars/connor.svg")
   expect(cardPhoto).toBe(headerPhoto)
-  const alexHeader = page.locator("[data-traveler-face][data-person='user_alex'] .avatar")
-  const alexCard = page.locator(".plan-card .avatar[data-person='user_alex']").first()
-  await expect(alexHeader).toHaveAttribute("data-initials", "A")
-  await expect(alexCard).toHaveAttribute("data-initials", "A")
-  expect(await alexHeader.getAttribute("data-hue")).toBe(await alexCard.getAttribute("data-hue"))
+  const marcusHeader = page.locator("[data-traveler-face][data-person='user_alex'] .avatar")
+  const marcusCard = page.locator(".plan-card .avatar[data-person='user_alex']").first()
+  await expect(marcusHeader).toHaveAttribute("data-initials", "MP")
+  await expect(marcusCard).toHaveAttribute("data-initials", "MP")
+  expect(await marcusHeader.getAttribute("data-hue")).toBe(await marcusCard.getAttribute("data-hue"))
   const stay = page.getByRole("button", { name: /Stay: Alfama apartment/ }).first()
-  await expect(stay.locator(".avatar")).toHaveCount(5)
-  await expect(stay).toHaveAttribute("aria-label", /Going: Connor, Caitlin, Alex, Sam, and Jordan/)
+  await expect(stay.locator(".avatar")).toHaveCount(4)
+  await expect(stay).toHaveAttribute("aria-label", /Going: Blake Noodleman, Marcus Pringle, Gus Butterfield, and Tilly Fizz/)
   const box = await cardFace.boundingBox()
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(24)
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(24)
@@ -183,7 +183,7 @@ test("faces stay visible at 768 and collapse only when the row cannot fit", asyn
   await page.setViewportSize({ width: 768, height: 800 })
   await page.goto("/review?screen=trip&party=5", { waitUntil: "domcontentloaded" })
   await ready(page)
-  await expect(page.locator("[data-traveler-face]")).toHaveCount(5)
+  await expect(page.locator("[data-traveler-face]")).toHaveCount(4)
   await expect(page.locator("[data-traveler-extra]")).toHaveCount(0)
 
   await page.setViewportSize({ width: 320, height: 568 })
@@ -194,7 +194,7 @@ test("faces stay visible at 768 and collapse only when the row cannot fit", asyn
   const faces = await page.locator("[data-traveler-face]").count()
   const extra = await page.locator("[data-traveler-extra]").count()
   expect(faces + extra).toBeGreaterThan(0)
-  expect(faces).toBeLessThanOrEqual(5)
+  expect(faces).toBeLessThanOrEqual(4)
 })
 
 test("what's missing skips airport rides and offers I'm on it", async ({ page }, testInfo) => {

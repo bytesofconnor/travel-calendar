@@ -4,7 +4,7 @@ const coreScreens = [
   { id: "landing", path: "/", ready: "Sign in with Google" },
   { id: "join-link", path: "/?join=ab12cd34ef56", ready: "Invite ab12cd34ef56 is ready" },
   { id: "trip-list", path: "/review?screen=trips", ready: "Your trips" },
-  { id: "trip", path: "/review?screen=trip", ready: "Lisbon with you" },
+  { id: "trip", path: "/review?screen=trip", ready: "Lisbon '26" },
   { id: "today", path: "/review?screen=today", ready: "on for today" },
   { id: "add", path: "/review?screen=add", ready: "Add an activity" },
   { id: "edit", path: "/review?screen=edit", ready: "Edit activity" },
@@ -13,7 +13,7 @@ const coreScreens = [
   { id: "join", path: "/review?screen=join", ready: "Join trip" },
   { id: "create", path: "/review?screen=create", ready: "Create trip" },
   { id: "theme", path: "/review?screen=theme", ready: "Golden Hour" },
-  { id: "confirm", path: "/review?screen=confirm", ready: "Alex proposed Time Out Market" },
+  { id: "confirm", path: "/review?screen=confirm", ready: "Marcus proposed Time Out Market" },
 ] as const
 
 const themePacks = ["golden-hour", "dusk-rose", "coastal-infra", "sage-coast"] as const

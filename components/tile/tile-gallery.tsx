@@ -56,12 +56,12 @@ export function TileGallery({ theme }: { theme: string | null }) {
             <Tile size="1x2" label="One by two" kicker="1x2" title="Stay" body="A night that runs long." rail="stay" />
             <Tile
               size="2x1"
-              label="Alex is handling this"
+              label="Blake is handling this"
               kicker="Who's handling it"
-              title="Alex is handling this"
+              title="Blake is handling this"
               body={<span className="tile-claim"><span className="tile-claim__dot" aria-hidden="true" />On the trip</span>}
             />
-            <Tile size="2x2" label="Vietnam 27" kicker="List" title="Vietnam '27" body={<PlanRows />} footer={<button type="button">Open</button>} />
+            <Tile size="2x2" label="Lisbon 26" kicker="List" title="Lisbon '26" body={<PlanRows />} footer={<button type="button">Open</button>} />
             <Tile size="4x1" label="June 2027" kicker="Month" title="June 2027" body="The wide row. One tile, the full grid." />
           </div>
         </section>

@@ -88,21 +88,26 @@ test("phone header pins a glass bar and the list fades under the add button", as
     const chip = document.querySelector(".trip-tool-link")
     const invite = document.querySelector(".story-chrome__invite")
     const menu = document.querySelector(".story-chrome__hit")
+    const audience = document.querySelector(".story-chrome__audience")
     if (!(segment instanceof HTMLElement) || !(chip instanceof HTMLElement)) return null
     if (!(invite instanceof HTMLElement) || !(menu instanceof HTMLElement)) return null
+    if (!(audience instanceof HTMLElement)) return null
     const box = (element: HTMLElement) => element.getBoundingClientRect()
     const segmentBox = box(segment)
     const chipBox = box(chip)
     const inviteBox = box(invite)
     const menuBox = box(menu)
+    const audienceBox = box(audience)
     const sameRow = (a: DOMRect, b: DOMRect) => Math.abs(a.top - b.top) <= 2
     return {
       chipHeight: chipBox.height,
       segmentHeight: document.querySelector(".mara-segment")?.getBoundingClientRect().height ?? 0,
       inviteHeight: inviteBox.height,
       menuHeight: menuBox.height,
-      inviteAligned: sameRow(chipBox, inviteBox) || sameRow(segmentBox, inviteBox),
-      menuAligned: sameRow(chipBox, menuBox) || sameRow(segmentBox, menuBox),
+      inviteAligned: sameRow(chipBox, inviteBox),
+      menuAligned: sameRow(chipBox, menuBox),
+      rowsStacked: chipBox.top > segmentBox.bottom - 2,
+      rightEdge: Math.abs(menuBox.right - audienceBox.right),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }
   })
@@ -114,6 +119,8 @@ test("phone header pins a glass bar and the list fades under the add button", as
   expect(family?.menuHeight ?? 0).toBeGreaterThanOrEqual(44)
   expect(family?.inviteAligned).toBe(true)
   expect(family?.menuAligned).toBe(true)
+  expect(family?.rowsStacked).toBe(true)
+  expect(family?.rightEdge ?? 99).toBeLessThanOrEqual(2)
   expect(family?.overflow ?? 1).toBeLessThanOrEqual(1)
 
   const segment = await paint(page, ".mara-segment")
@@ -194,6 +201,15 @@ test("phone header pins a glass bar and the list fades under the add button", as
   expect(Math.abs(bar.markTop - bar.nameTop)).toBeLessThanOrEqual(16)
   expect(bar.overflow).toBeLessThanOrEqual(1)
   expect(bar.buttons.length).toBeGreaterThan(3)
+  const compactFace = await compact.locator("[data-traveler-face]").count()
+  expect(compactFace).toBe(0)
+  const edge = await compact.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { border: style.borderBottomWidth, background: style.backgroundColor }
+  })
+  expect(edge.border).toBe("1px")
+  expect(edge.background).not.toBe("rgba(0, 0, 0, 0)")
+  expect(edge.background).not.toBe("transparent")
   for (const buttonBox of bar.buttons) {
     expect(Math.round(buttonBox.height)).toBeGreaterThanOrEqual(44)
     expect(buttonBox.left).toBeGreaterThanOrEqual(-1)
@@ -235,10 +251,8 @@ test("phone header pins a glass bar and the list fades under the add button", as
     })
   }
 
-  await page.evaluate(() => {
-    document.documentElement.dataset.theme = "dusk-rose"
-    document.documentElement.classList.add("dark")
-  })
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" })
+  await expect(page.locator("html")).toHaveClass(/dark/)
   if (save) {
     await page.locator("[data-trip-scroll]").evaluate((element) => {
       const scroller = element as HTMLElement
@@ -350,7 +364,7 @@ test("phone header pins a glass bar and the list fades under the add button", as
           return `rgb(${r}, ${g}, ${b})`
         }
         const style = getComputedStyle(element)
-        let node: HTMLElement | null = element
+        let node: Element | null = element
         let background = style.backgroundColor
         while (node && (background === "rgba(0, 0, 0, 0)" || background === "transparent")) {
           node = node.parentElement

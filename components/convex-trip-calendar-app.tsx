@@ -1206,19 +1206,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }
 
   const dayCount = tripDayCount(trip.startDate, trip.endDate)
-  const tripProposer = bundle?.trip.proposedBy
-    ? members.find((member) => member.userId === bundle.trip.proposedBy)?.displayName
-    : undefined
-  const tripConfirmer = bundle?.trip.confirmedBy
-    ? members.find((member) => member.userId === bundle.trip.confirmedBy)?.displayName
-    : undefined
-  const tripAttribution =
-    tripProposer && tripConfirmer ? `${tripProposer} proposed · ${tripConfirmer} confirmed` : null
   const coverMeta = [
     formatTripDateRange(trip.startDate, trip.endDate),
     `${dayCount} day${dayCount === 1 ? "" : "s"}`,
     travelerLabel(members, userId),
-    tripAttribution,
   ]
     .filter((part): part is string => Boolean(part))
     .join(" · ")
@@ -1258,8 +1249,9 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         coverImageUrl={trip.coverImageUrl}
         onOpenTrips={() => setTripsOpen(true)}
         tripsOpen={tripsOpen}
-        toolbar={() => (
+        toolbar={(options) => (
                     <StoryChrome
+                      compact={options?.compact}
                       mode={storyMode}
                       onModeChange={(next) => {
                         setPreserveScroll(false)

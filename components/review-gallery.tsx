@@ -59,16 +59,16 @@ const REVIEW_CALENDAR_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 const REVIEW_CALENDAR_TOKEN_RESET = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
 const members: TripMember[] = [
-  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Connor", image: "/avatars/connor.svg" },
-  { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Alex" },
-  { tripId: TRIP_ID, userId: "user_mom", role: "editor", displayName: "Mom" },
-  { tripId: TRIP_ID, userId: "user_dad", role: "editor", displayName: "Dad" },
+  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Blake Noodleman", image: "/avatars/connor.svg" },
+  { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Marcus Pringle" },
+  { tripId: TRIP_ID, userId: "user_mom", role: "editor", displayName: "Gus Butterfield" },
+  { tripId: TRIP_ID, userId: "user_dad", role: "editor", displayName: "Tilly Fizz" },
 ]
 
 const trips: Trip[] = [
   {
     id: TRIP_ID,
-    name: "Lisbon with you",
+    name: "Lisbon '26",
     inviteCode: "ab12cd34ef56",
     startDate: "2026-11-18",
     endDate: "2026-11-24",
@@ -101,8 +101,8 @@ const items: TripItem[] = [
     createdBy: USER_ID,
     createdAt: "2026-11-02T12:00:00.000Z",
     updatedAt: "2026-11-02T12:00:00.000Z",
-    authorName: "Connor",
-    confirmLine: "Connor proposed · Alex confirmed",
+    authorName: "Blake",
+    confirmLine: "Blake proposed · Marcus confirmed",
   },
   {
     id: "item_stay",
@@ -124,8 +124,8 @@ const items: TripItem[] = [
     createdBy: "user_alex",
     createdAt: "2026-11-02T13:00:00.000Z",
     updatedAt: "2026-11-02T13:00:00.000Z",
-    authorName: "Alex",
-    confirmLine: "Alex proposed · Connor confirmed",
+    authorName: "Marcus",
+    confirmLine: "Marcus proposed · Blake confirmed",
   },
   {
     id: "item_place",
@@ -137,8 +137,8 @@ const items: TripItem[] = [
     createdBy: "user_alex",
     createdAt: "2026-11-03T12:00:00.000Z",
     updatedAt: "2026-11-03T12:00:00.000Z",
-    authorName: "Alex",
-    confirmLine: "Alex proposed · waiting on Connor",
+    authorName: "Marcus",
+    confirmLine: "Marcus proposed · waiting on Blake",
     attendeeIds: [USER_ID, "user_alex"],
   },
   {
@@ -151,7 +151,7 @@ const items: TripItem[] = [
     createdBy: "user_alex",
     createdAt: "2026-11-04T12:00:00.000Z",
     updatedAt: "2026-11-04T12:00:00.000Z",
-    authorName: "Alex",
+    authorName: "Marcus",
     attendeeIds: ["user_alex"],
   },
   {
@@ -164,7 +164,7 @@ const items: TripItem[] = [
     createdBy: "user_mom",
     createdAt: "2026-11-04T13:00:00.000Z",
     updatedAt: "2026-11-04T13:00:00.000Z",
-    authorName: "Mom",
+    authorName: "Gus",
     attendeeIds: ["user_alex", "user_mom"],
   },
   {
@@ -177,7 +177,7 @@ const items: TripItem[] = [
     createdBy: "user_dad",
     createdAt: "2026-11-04T14:00:00.000Z",
     updatedAt: "2026-11-04T14:00:00.000Z",
-    authorName: "Dad",
+    authorName: "Tilly",
     attendeeIds: ["user_alex", "user_dad"],
   },
 ]
@@ -199,8 +199,8 @@ const travelItems: TripItem[] = [
     createdBy: USER_ID,
     createdAt: "2026-11-02T12:00:00.000Z",
     updatedAt: "2026-11-02T12:00:00.000Z",
-    authorName: "Connor",
-    confirmLine: "Connor proposed · Alex confirmed",
+    authorName: "Blake",
+    confirmLine: "Blake proposed · Marcus confirmed",
   },
   {
     id: "mode_grab",
@@ -216,8 +216,8 @@ const travelItems: TripItem[] = [
     createdBy: USER_ID,
     createdAt: "2026-11-02T13:00:00.000Z",
     updatedAt: "2026-11-02T13:00:00.000Z",
-    authorName: "Connor",
-    confirmLine: "Connor proposed",
+    authorName: "Blake",
+    confirmLine: "Blake proposed",
   },
 ]
 
@@ -232,7 +232,7 @@ const coveredItems: TripItem[] = [
     createdBy: "user_alex",
     createdAt: "2026-11-03T12:00:00.000Z",
     updatedAt: "2026-11-03T12:00:00.000Z",
-    authorName: "Alex",
+    authorName: "Marcus",
   },
 ]
 
@@ -368,7 +368,7 @@ const timingItems: TripItem[] = [
     createdBy: USER_ID,
     createdAt: "2027-01-02T12:00:00.000Z",
     updatedAt: "2027-01-02T12:00:00.000Z",
-    authorName: "Connor",
+    authorName: "Blake",
   },
   {
     id: "dc-stay",
@@ -381,7 +381,7 @@ const timingItems: TripItem[] = [
     createdBy: USER_ID,
     createdAt: "2027-01-02T13:00:00.000Z",
     updatedAt: "2027-01-02T13:00:00.000Z",
-    authorName: "Connor",
+    authorName: "Blake",
   },
   {
     id: "dc-lunch",
@@ -527,8 +527,9 @@ function TripFrame({
       meta={meta}
       onOpenTrips={onOpenTrips}
       tripsOpen={tripsOpen}
-      toolbar={() => (
+      toolbar={(options) => (
                   <StoryChrome
+                    compact={options?.compact}
                     mode={view}
                     onModeChange={onViewChange}
                     onInvite={onOpenMembers}
@@ -586,7 +587,7 @@ function TripFrame({
                 rows={[
                   {
                     proposalId: "prop_market",
-                    text: "Alex proposed Time Out Market on Nov 19.",
+                    text: "Marcus proposed Time Out Market on Nov 19.",
                     glanceUrl: "https://www.travelcalendar.space/?confirm=prop_market",
                   },
                   {
@@ -605,7 +606,7 @@ function TripFrame({
       <AddToCalendarSheet
         open={calendarOpen}
         onOpenChange={setCalendarOpen}
-        tripName="Lisbon with you"
+        tripName="Lisbon '26"
         token={calendarToken}
         origin="https://www.travelcalendar.space"
         onReset={() => {
@@ -619,11 +620,10 @@ function TripFrame({
 }
 
 const PARTY: TripMember[] = [
-  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Connor", image: "/avatars/connor.svg" },
-  { tripId: TRIP_ID, userId: "user_caitlin", role: "editor", displayName: "Caitlin", image: "/avatars/caitlin.svg" },
-  { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Alex" },
-  { tripId: TRIP_ID, userId: "user_sam", role: "editor", displayName: "Sam" },
-  { tripId: TRIP_ID, userId: "user_jordan", role: "editor", displayName: "Jordan" },
+  { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Blake Noodleman", image: "/avatars/connor.svg" },
+  { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Marcus Pringle" },
+  { tripId: TRIP_ID, userId: "user_mom", role: "editor", displayName: "Gus Butterfield" },
+  { tripId: TRIP_ID, userId: "user_dad", role: "editor", displayName: "Tilly Fizz" },
 ]
 
 function partyMembers(party: number | null): TripMember[] {
@@ -654,10 +654,10 @@ export function ReviewGallery({
     if (screen !== "loading") return
     document.documentElement.dataset.uiReady = "true"
   }, [screen])
-  const [tripName, setTripName] = useState("Lisbon with you")
+  const [tripName, setTripName] = useState("Lisbon '26")
   const [tripStart, setTripStart] = useState("2026-11-18")
   const [tripEnd, setTripEnd] = useState("2026-11-24")
-  const [displayName, setDisplayName] = useState("Alex")
+  const [displayName, setDisplayName] = useState("Blake")
   const [joinInput, setJoinInput] = useState("ab12cd34ef56")
   const [createName, setCreateName] = useState("")
   const [plans, setPlans] = useState(items)
@@ -807,14 +807,12 @@ export function ReviewGallery({
     ? pickedTrip.name
     : timing
       ? "DC weekend"
-      : vietnam || party === 5
-        ? "Vietnam '27"
-        : "Lisbon with you"
+      : "Lisbon '26"
   const coverMeta = vietnam
     ? `Jun 11 – Jul 2 · 22 days · ${travelerLabel(roster, USER_ID)}`
     : timing
       ? `Jun 11 – 14 · 4 days · ${travelerLabel(roster, USER_ID)}`
-      : `Nov 18 – 24 · 7 days · ${travelerLabel(roster, USER_ID)} · Connor proposed · Alex confirmed`
+      : `Nov 18 – 24 · 7 days · ${travelerLabel(roster, USER_ID)}`
 
   if (screen === "join" || screen === "create") {
     const mode = screen === "join" ? "join" : "create"
@@ -825,7 +823,7 @@ export function ReviewGallery({
           onModeChange={() => {}}
           displayName={displayName}
           onDisplayNameChange={setDisplayName}
-          tripName={mode === "create" ? createName : "Lisbon with you"}
+          tripName={mode === "create" ? createName : "Lisbon '26"}
           onTripNameChange={setCreateName}
           tripStart={tripStart}
           onTripStartChange={setTripStart}
@@ -1015,7 +1013,7 @@ export function ReviewGallery({
                     setClaims((current) => {
                       const rest = current.filter((claim) => claim.gapId !== gapId)
                       if (!claimed) return rest
-                      return [...rest, { gapId, userId: USER_ID, displayName: "Connor" }]
+                      return [...rest, { gapId, userId: USER_ID, displayName: "Blake" }]
                     })
                   }}
                   onAction={openAction}
@@ -1098,9 +1096,9 @@ export function ReviewGallery({
         initialInput={planSeed}
         initialType={initialType}
         initialView={planView}
-        placeHint={party === 5 ? "Vietnam" : "Lisbon"}
+        placeHint="Lisbon"
         units={weather.units}
-        currentUserName={roster.find((member) => member.userId === actorId)?.displayName ?? "Connor"}
+        currentUserName={roster.find((member) => member.userId === actorId)?.displayName ?? "Blake"}
         members={roster}
         mustHaves={
           planEdit

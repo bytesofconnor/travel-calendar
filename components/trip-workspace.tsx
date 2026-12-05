@@ -37,7 +37,7 @@ export function TripWorkspace({
   coverImageUrl?: string
   onOpenTrips?: () => void
   tripsOpen?: boolean
-  toolbar: () => ReactNode
+  toolbar: (options?: { compact?: boolean }) => ReactNode
   banners?: ReactNode
   composer?: ReactNode
   aside?: ReactNode
@@ -112,7 +112,7 @@ export function TripWorkspace({
                   <p className="trip-compact__name">{tripName}</p>
                 )}
               </div>
-              <div className="trip-compact__tools">{toolbar()}</div>
+              <div className="trip-compact__tools">{toolbar({ compact: true })}</div>
             </div>
           ) : null}
           {composer}

@@ -96,8 +96,8 @@ test("must-haves keep the full name on their own line at 320px", async ({ page }
       return node?.getBoundingClientRect().top ?? -1
     }
     return {
-      controls: [top("List"), top("Month"), top("Invite"), top("More actions")],
-      tools: [top("Ideas, 0 open"), top("Must-haves, 4 left")],
+      controls: [top("List"), top("Month"), top("Mine"), top("Everyone")],
+      tools: [top("Ideas, 0 open"), top("Must-haves, 4 left"), top("Invite"), top("More actions")],
       header: Math.round(
         (document.querySelector(".trip-cover")?.getBoundingClientRect().height ?? 0) +
           (document.querySelector("[data-trip-toolbar]")?.getBoundingClientRect().height ?? 0),
