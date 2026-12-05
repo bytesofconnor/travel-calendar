@@ -203,6 +203,8 @@ test("what's missing skips airport rides and offers I'm on it", async ({ page },
   await ready(page)
   await page.getByRole("button", { name: "List", exact: true }).click()
   await applyScheme(page, "light")
+  const pulse = page.getByRole("button", { name: /^Next:|^\d+ missing$/ })
+  if (await pulse.isVisible()) await pulse.click()
   await expect(page.getByText(/No ride/)).toHaveCount(0)
   await expect(page.getByText("I'm on it puts your face on this. It doesn't add the plan.")).toBeVisible()
   await expect(page.getByRole("button", { name: /I'm on it:/ }).first()).toBeVisible()

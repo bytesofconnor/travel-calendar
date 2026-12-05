@@ -547,20 +547,50 @@
     outline-offset: 3px;
   }
 
-  .today-toolbar {
+  .today-lead {
+    padding-top: 1.25rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .today-lead__head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .today-lead__place {
+    min-width: 0;
+  }
+
+  .today-lead .story-chapter__place {
+    margin-top: 0.5rem;
+  }
+
+  .today-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+  }
+
+  .today-meta .weather-row,
+  .today-meta .today-facts__line {
+    margin: 0;
+    max-width: 100%;
+  }
+
+  .today-lead__intro {
+    margin-top: 0.625rem;
   }
 
   .today-switch {
     min-height: 2.75rem;
     min-width: 2.75rem;
     padding: 0.4rem 0.9rem;
-    border: 2px solid var(--foreground);
-    border-radius: 2px;
+    border: 1px solid var(--foreground);
+    border-radius: 0.625rem;
     background: var(--foreground);
     color: var(--background);
     font: inherit;
@@ -572,6 +602,59 @@
   .today-switch:focus-visible {
     outline: 2px solid var(--foreground);
     outline-offset: 3px;
+  }
+
+  /* Phone day lead: date and city in one block, Full trip on the city line,
+     weather and sleep as one row of chips. The next-leg chip repeats the
+     summary row, so it stays off this lead. */
+  @media (max-width: 40rem) {
+    .today-lead {
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    .today-lead__head {
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .today-lead .story-chapter__place {
+      margin-top: 2px;
+    }
+
+    .today-lead .today-switch {
+      flex: none;
+      height: 2.75rem;
+      padding: 0 0.75rem;
+      border-width: 1px;
+      background: transparent;
+      color: var(--foreground);
+      font-size: 0.8125rem;
+      font-weight: 650;
+    }
+
+    .today-meta {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .today-meta .weather-chip,
+    .today-meta .plan-when__tag,
+    .today-meta .today-missing {
+      min-height: 1.75rem;
+      padding: 0.15rem 0.6rem;
+      border-width: 1px;
+      font-size: 0.8125rem;
+      font-weight: 650;
+    }
+
+    .today-facts__next,
+    .today-lead__intro[data-filler="true"] {
+      display: none;
+    }
   }
 
   .today-facts {
@@ -593,8 +676,8 @@
     max-width: 100%;
     min-height: 1.75rem;
     padding: 0.2rem 0.5rem;
-    border: 2px solid var(--foreground);
-    border-radius: 2px;
+    border: 1px solid var(--foreground);
+    border-radius: 0.625rem;
     background: var(--foreground);
     color: var(--background);
     font-size: 0.8125rem;
@@ -909,7 +992,8 @@
     }
   }
 
-  /* Phone: What's next sits above the nights strip, then the day list.
+  /* Narrow windows have no side rail. The summary row stays above the plans,
+     and the nights strip follows the list so the first plan is on screen.
      The pane rules above are equally specific, so this block has to come later.
      The desktop grid keeps the rail beside the list and the nights across both. */
   @media (max-width: 63.99rem) {
@@ -917,11 +1001,11 @@
       order: 0;
     }
 
-    .trip-list[data-pane] .trip-list__nights {
+    .trip-list[data-pane] .trip-list__story {
       order: 1;
     }
 
-    .trip-list[data-pane] .trip-list__story {
+    .trip-list[data-pane] .trip-list__nights {
       order: 2;
     }
   }
@@ -945,11 +1029,11 @@
   @media (max-width: 767px) {
     .trip-list {
       gap: 0;
-      padding-top: 0.5rem;
+      padding-top: 8px;
     }
 
     .trip-list__rail {
-      margin-top: 1rem;
+      margin-top: 0;
     }
 
     .story-lead {
@@ -1709,7 +1793,7 @@
     justify-self: end;
     padding: 0.15rem 0.45rem;
     border: 1px solid var(--foreground);
-    border-radius: 2px;
+    border-radius: 0.625rem;
     background: var(--background);
     color: var(--foreground);
     font-size: 0.8125rem;
@@ -1923,7 +2007,7 @@
     min-height: 1.5rem;
     padding: 0.15rem 0.4rem;
     border: 1px solid var(--foreground);
-    border-radius: 2px;
+    border-radius: 0.625rem;
     background: var(--background);
     color: var(--foreground);
     font-size: 0.8125rem;
@@ -2514,6 +2598,14 @@
     outline-offset: 2px;
   }
 
+  @media (max-width: 767px) {
+    .audience-more {
+      margin: 0;
+      padding: 8px 0 0;
+      border-bottom: 1px solid color-mix(in oklab, var(--foreground) 16%, transparent);
+    }
+  }
+
   .audience-faces {
     display: inline-flex;
     flex: 0 0 auto;
@@ -3041,7 +3133,7 @@
     align-items: center;
     gap: 0.4rem;
     border: 1px solid var(--foreground);
-    border-radius: 999px;
+    border-radius: 0.625rem;
     background: var(--background);
     color: var(--foreground);
     padding: 0.35rem 0.8rem;

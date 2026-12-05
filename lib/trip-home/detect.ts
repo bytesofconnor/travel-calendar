@@ -768,3 +768,13 @@ export function buildTripHome(input: {
     covered: Boolean(validRange && spans.length > 0 && gaps.length === 0),
   }
 }
+
+/** One line for the phone summary. Null when there is nothing coming up and nothing missing. */
+export function pulseLine(nextTitle: string | null | undefined, missing: number): string | null {
+  const title = nextTitle?.trim() ?? ""
+  const holes = Number.isFinite(missing) ? Math.max(0, Math.floor(missing)) : 0
+  if (!title && holes === 0) return null
+  const next = title ? `Next: ${title}` : null
+  const holesLabel = holes === 1 ? "1 missing" : holes > 1 ? `${holes} missing` : null
+  return [next, holesLabel].filter(Boolean).join(" · ")
+}

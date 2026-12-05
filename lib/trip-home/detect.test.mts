@@ -1,7 +1,16 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { buildTripHome, type HomePlan } from "./detect.ts"
+import { buildTripHome, pulseLine, type HomePlan } from "./detect.ts"
+
+test("pulseLine is one plain sentence, or nothing", () => {
+  assert.equal(pulseLine("TAP to Lisbon", 2), "Next: TAP to Lisbon · 2 missing")
+  assert.equal(pulseLine("TAP to Lisbon", 1), "Next: TAP to Lisbon · 1 missing")
+  assert.equal(pulseLine("  TAP to Lisbon  ", 0), "Next: TAP to Lisbon")
+  assert.equal(pulseLine(null, 3), "3 missing")
+  assert.equal(pulseLine("", 0), null)
+  assert.equal(pulseLine(null, 0), null)
+})
 
 function plan(overrides: HomePlan): HomePlan {
   return overrides

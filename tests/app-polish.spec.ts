@@ -161,6 +161,8 @@ test("named controls invert on hover and return on press", async ({ page }, test
     const ideas = page.getByRole("button", { name: /Ideas,/ })
     const must = page.getByRole("button", { name: /Must-haves,/ })
     const menu = page.locator(".story-chrome__hit")
+    const pulse = page.getByRole("button", { name: /^Next: / })
+    if (await pulse.isVisible() && (await pulse.getAttribute("aria-expanded")) !== "true") await pulse.click()
     const card = page.locator(".trip-home button.tile").first()
 
     const inviteRest = await paint(invite)
@@ -303,6 +305,8 @@ test("signed-in chrome stays WCAG AA on every theme paper", async ({ page }, tes
   test.setTimeout(90_000)
   await page.setViewportSize({ width: 390, height: 844 })
   await ready(page)
+  const pulse = page.getByRole("button", { name: /^Next: / })
+  if (await pulse.isVisible()) await pulse.click()
 
   for (const theme of themes) {
     await page.evaluate((name) => {
@@ -367,6 +371,7 @@ test("signed-in chrome stays WCAG AA on every theme paper", async ({ page }, tes
           ["ideas", document.querySelector(".trip-tool-link"), 4.5],
           ["menu", document.querySelector(".story-chrome__hit"), 4.5],
           ["next", document.querySelector(".trip-home .tile__title"), 4.5],
+          ["pulse", document.querySelector(".trip-pulse__line"), 4.5],
         ]
         for (const [name, element, minimum] of samples) {
           if (!(element instanceof Element)) {

@@ -39,6 +39,8 @@ test("a range of uncovered nights is one claim, and the claim says who is handli
   await page.goto("/review?screen=vietnam", { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await page.getByRole("button", { name: "List", exact: true }).click()
+  const pulse = page.getByRole("button", { name: /^Next:|^\d+ missing$/ })
+  if (await pulse.isVisible()) await pulse.click()
   const gap = "No stay in Hanoi · Jun 19–22 · 4 nights"
   await expect(page.getByText(gap)).toBeVisible()
   await expect(page.getByText("I'm on it puts your face on this.")).toBeVisible()
@@ -50,6 +52,7 @@ test("a range of uncovered nights is one claim, and the claim says who is handli
 
 test("a header face filters list and month without moving the toolbar", async ({ page }) => {
   await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await expect(page.getByRole("heading", { name: "Lisbon '26" })).toBeVisible()
   const before = await toolbarBox(page)
   const mom = page.getByRole("button", { name: "Gus, show their plans" })
@@ -168,8 +171,9 @@ test("stay words stay on the screen at 390 and 1440, including 200% text", async
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
     await page.goto("/review?screen=timing", { waitUntil: "domcontentloaded" })
     await page.getByRole("button", { name: "Full trip", exact: true }).click()
-    await expect(page.getByText("Sleep here tonight").first()).toBeVisible()
-    await expect(page.getByText("Wake up here").first()).toBeVisible()
+    const story = page.locator(".trip-list__story")
+    await expect(story.getByText("Sleep here tonight").first()).toBeVisible()
+    await expect(story.getByText("Wake up here").first()).toBeVisible()
     expect(await overflow(page)).toBeLessThanOrEqual(1)
   }
 

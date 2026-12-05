@@ -1,9 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { BedDouble, MapPin, Moon, Sunrise } from "lucide-react"
+import { BedDouble, ChevronDown, MapPin, Moon, Sunrise } from "lucide-react"
 
-import type { GapAction, TripGap, TripHomeModel, UpcomingItem } from "@/lib/trip-home/detect"
+import { pulseLine, type GapAction, type TripGap, type TripHomeModel, type UpcomingItem } from "@/lib/trip-home/detect"
 import { goingLine, resolveAttendance } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
 import { Avatar } from "@/components/avatar"
@@ -151,8 +151,10 @@ export function TripHome({
   className,
 }: TripHomeProps) {
   const [live, setLive] = useState("")
+  const [open, setOpen] = useState(false)
   const [next, ...rest] = model.upcoming
-  if (!next && model.gaps.length === 0) return null
+  const line = pulseLine(next?.title, model.gaps.length)
+  if (!line) return null
 
   function claim(gap: TripGap, claimed: boolean) {
     onClaim(gap.id, claimed)
@@ -160,10 +162,26 @@ export function TripHome({
   }
 
   return (
-    <section className={className ? `trip-home ${className}` : "trip-home"} data-trip-home="" aria-label="Trip home">
+    <section
+      className={className ? `trip-home ${className}` : "trip-home"}
+      data-trip-home=""
+      data-open={open ? "true" : "false"}
+      aria-label="Trip home"
+    >
       <p className="trip-home__live" aria-live="polite">
         {live}
       </p>
+      <button
+        type="button"
+        className="trip-pulse"
+        aria-expanded={open}
+        aria-controls="trip-home-detail"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="trip-pulse__line">{line}</span>
+        <ChevronDown className="trip-pulse__chevron" aria-hidden="true" />
+      </button>
+      <div id="trip-home-detail" className="trip-home__panel">
       <div className="trip-home__section">
         <h2 className="trip-home__kicker">What&apos;s next</h2>
         {next ? (
@@ -306,6 +324,7 @@ export function TripHome({
             })}
           </div>
         )}
+      </div>
       </div>
     </section>
   )
