@@ -16,13 +16,13 @@ import { LandingHills } from "./landing-hills"
 import "./landing.css"
 
 const tripId = "nyc"
-const everyone = ["maya", "luis", "priya", "jonah"]
+const everyone = ["blake", "marcus", "gus", "tilly"]
 
 const members: AttendeeMember[] = [
-  { userId: "maya", displayName: "Maya Chen", joinedAt: 1 },
-  { userId: "luis", displayName: "Luis Ortega", joinedAt: 2 },
-  { userId: "priya", displayName: "Priya Shah", joinedAt: 3 },
-  { userId: "jonah", displayName: "Jonah Blake", joinedAt: 4 },
+  { userId: "blake", displayName: "Blake Noodleman", joinedAt: 1 },
+  { userId: "marcus", displayName: "Marcus Pringle", joinedAt: 2 },
+  { userId: "gus", displayName: "Gus Butterfield", joinedAt: 3 },
+  { userId: "tilly", displayName: "Tilly Fizz", joinedAt: 4 },
 ]
 
 function item(partial: Partial<TripItem> & Pick<TripItem, "id" | "title" | "startDate" | "planType">): TripItem {
@@ -30,7 +30,7 @@ function item(partial: Partial<TripItem> & Pick<TripItem, "id" | "title" | "star
     tripId,
     endDate: partial.startDate,
     location: "",
-    createdBy: "maya",
+    createdBy: "blake",
     createdAt: "2027-01-01T00:00:00.000Z",
     updatedAt: "2027-01-01T00:00:00.000Z",
     ...partial,
@@ -48,7 +48,7 @@ const plans: TripItem[] = [
     endTime: "16:40",
     planType: "flight",
     travelMode: "flight",
-    authorName: "Maya Chen",
+    authorName: "Blake Noodleman",
     attendeeIds: everyone,
   }),
   item({
@@ -58,7 +58,7 @@ const plans: TripItem[] = [
     endDate: "2027-06-16",
     location: "Lower East Side",
     planType: "stay",
-    authorName: "Luis Ortega",
+    authorName: "Marcus Pringle",
     attendeeIds: everyone,
   }),
   item({
@@ -72,7 +72,7 @@ const plans: TripItem[] = [
     endTime: "12:28",
     planType: "flight",
     travelMode: "train",
-    authorName: "Jonah Blake",
+    authorName: "Gus Butterfield",
     attendeeIds: everyone,
   }),
   item({
@@ -82,9 +82,9 @@ const plans: TripItem[] = [
     location: "Grove Street",
     startTime: "19:30",
     planType: "place",
-    authorName: "Priya Shah",
+    authorName: "Tilly Fizz",
     confirmLine: "I'm on it",
-    attendeeIds: ["priya", "luis"],
+    attendeeIds: ["tilly", "marcus"],
   }),
 ]
 
@@ -191,15 +191,15 @@ function TripWindow({
   step,
 }: {
   person: AttendeeMember
-  side: "mia" | "alex"
+  side: "blake" | "marcus"
   step: number
 }) {
   const given = person.displayName.split(" ")[0]
   return (
     <div
       className={`landing-window landing-window--${side}`}
-      aria-hidden={side === "mia" ? true : undefined}
-      inert={side === "mia" ? true : undefined}
+      aria-hidden={side === "blake" ? true : undefined}
+      inert={side === "blake" ? true : undefined}
     >
       <div className="landing-window__chrome">
         <span className="landing-dots" aria-hidden="true">
@@ -323,9 +323,9 @@ export function LandingBoard({
   onSignIn: () => void
   signingIn: boolean
 }) {
-  const maya = members[0]
-  const luis = members[1]
-  if (!maya || !luis) return null
+  const blake = members[0]
+  const marcus = members[1]
+  if (!blake || !marcus) return null
   return (
     <div className="landing-board">
       <LandingReveal>
@@ -337,13 +337,13 @@ export function LandingBoard({
               <span className="landing-live">Live</span>
             </div>
             <div className="landing-pair">
-              <TripWindow person={maya} side="mia" step={0} />
-              <TripWindow person={luis} side="alex" step={0} />
+              <TripWindow person={blake} side="blake" step={0} />
+              <TripWindow person={marcus} side="marcus" step={0} />
             </div>
-            <p className="landing-crew landing-rise" style={riseStyle(5)}>Maya, Luis, Priya, and Jonah</p>
+            <p className="landing-crew landing-rise" style={riseStyle(5)}>Blake, Marcus, Gus, and Tilly</p>
           </div>
           <div className="landing-caption landing-rise" style={riseStyle(0)}>
-            <h2 className="landing-caption__lead">Maya adds it. Luis already sees it.</h2>
+            <h2 className="landing-caption__lead">Blake adds it. Marcus already sees it.</h2>
             <p>
               Dinner on Grove shows on both phones, with the person handling it. A shared Apple or Google calendar does not say who is on it.
             </p>

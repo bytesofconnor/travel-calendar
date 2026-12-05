@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ConvexAuthNextjsServerProvider } from '@convex-dev/auth/nextjs/server'
-import { DM_Sans, Instrument_Serif } from 'next/font/google'
+import { Archivo, DM_Sans } from 'next/font/google'
 import { ConvexClientProvider } from '@/components/convex-client-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { SkipLink } from '@/components/ds'
@@ -11,11 +11,12 @@ import { brand } from '@/lib/brand'
 import './globals.css'
 import './theme-packs.css'
 
-const instrumentSerif = Instrument_Serif({
+const archivo = Archivo({
   subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-instrument-serif',
+  weight: 'variable',
+  style: 'italic',
+  axes: ['wdth'],
+  variable: '--font-archivo',
   display: 'swap',
   adjustFontFallback: true,
   preload: true,
@@ -110,7 +111,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
     shortcut: '/favicon.svg',
-    other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#DF7752' }],
+    other: [{ rel: 'mask-icon', url: '/safari-pinned-tab.svg', color: '#0E0F12' }],
   },
   appleWebApp: {
     capable: true,
@@ -170,17 +171,17 @@ export default function RootLayout({
 
   return (
     <ConvexAuthNextjsServerProvider>
-      <html lang="en" suppressHydrationWarning>
+      <html lang="en" className={`${archivo.variable} ${dmSans.variable}`} suppressHydrationWarning>
         <head>
           <meta name="color-scheme" content="light dark" />
-          <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#DF7752" />
+          <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#0E0F12" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
           />
         </head>
-        <body className={`${instrumentSerif.variable} ${dmSans.variable} font-sans antialiased`}>
+        <body className="font-sans antialiased">
           <SkipLink href="#main-content" />
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <ConvexClientProvider>

@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { jauntInk, jauntMarkPath, jauntMarkViewBox, jauntTile } from "@/lib/jaunt-mark"
+import { jauntMarkPath, jauntMarkViewBox, jauntPaper, jauntTile } from "@/lib/jaunt-mark"
 
 export function JauntMark({ className }: { className?: string }) {
   return (
@@ -15,7 +15,7 @@ export function JauntTile({ className }: { className?: string }) {
     <svg className={className ?? "jaunt-tile"} viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="7" fill={jauntTile} />
       <svg x="4.25" y="4.515" width="23.5" height="22.97" viewBox={jauntMarkViewBox}>
-        <path className="jaunt-tile__mark" fill={jauntInk} d={jauntMarkPath} />
+        <path className="jaunt-tile__mark" fill={jauntPaper} d={jauntMarkPath} />
       </svg>
     </svg>
   )

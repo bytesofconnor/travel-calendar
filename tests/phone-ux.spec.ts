@@ -1,14 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
-const themes = [
-  { theme: "", scheme: "light" as const },
-  { theme: "", scheme: "dark" as const },
-  { theme: "golden-hour", scheme: "light" as const },
-  { theme: "dusk-rose", scheme: "light" as const },
-  { theme: "coastal-infra", scheme: "light" as const },
-  { theme: "sage-coast", scheme: "light" as const },
-]
+const papers = ["", "golden-hour", "dusk-rose", "coastal-infra", "sage-coast"] as const
 
 async function ready(page: Page) {
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
@@ -164,12 +157,13 @@ test("plan essentials fit in the phone dialog without scrolling", async ({ page 
 })
 
 test("the signed-out landing is high contrast and filled in", async ({ page }, testInfo) => {
+  test.setTimeout(120_000)
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  for (const width of [390, 1440]) {
-    const height = width === 390 ? 844 : 900
+  for (const width of [360, 390, 1440]) {
+    const height = width === 1440 ? 900 : 844
     await page.setViewportSize({ width, height })
     await page.goto("/", { waitUntil: "domcontentloaded" })
-    const heading = page.getByRole("heading", { name: "The jaunt, in one place." })
+    const heading = page.getByRole("heading", { name: "Make the most of your next jaunt." })
     const google = page.getByRole("button", { name: "Sign in with Google" }).first()
     await expect(heading).toBeVisible()
     await expect(google).toBeVisible()
@@ -190,11 +184,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
 
     await expect(page.locator(".landing-hero video")).toHaveCount(0)
     await expect(page.locator(".landing-hero .landing-hills")).toHaveCount(1)
-    const lines = await heading.locator(".landing-hero__line").evaluateAll((nodes) => {
-      const tops = nodes.map((node) => Math.round(node.getBoundingClientRect().top))
-      return new Set(tops).size
-    })
-    expect(lines).toBe(width === 390 ? 2 : 1)
+    await expect(heading).toHaveText("Make the most of your next jaunt.")
     await expect(page.locator(".landing-sun")).toHaveCount(0)
     await expect(page.locator(".landing-hills__posts")).toHaveCount(0)
     const signIn = page.getByRole("button", { name: "Sign in", exact: true })
@@ -207,7 +197,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(board).toContainText("New York")
     await expect(board).toContainText("The Ludlow")
     await expect(board).toContainText("Lower East Side")
-    await expect(board).toContainText("Maya, Luis, Priya, and Jonah")
+    await expect(board).toContainText("Blake, Marcus, Gus, and Tilly")
     await expect(board).not.toContainText("Jane Street")
     await expect(board).toContainText("Dinner on Grove")
     await expect(board).toContainText("I'm on it")
@@ -215,19 +205,36 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(board).toContainText("Flight")
     await expect(board).toContainText("Train")
     await expect(board).toContainText("Activity")
-    await expect(board).toContainText("Maya Chen")
-    await expect(page.getByRole("heading", { name: "Maya adds it. Luis already sees it." })).toBeVisible()
+    await expect(board).toContainText("Blake Noodleman")
+    await expect(board).toContainText("Marcus Pringle")
+    await expect(board).not.toContainText("Maya")
+    await expect(board).not.toContainText("Luis")
+    await expect(board).not.toContainText("Priya")
+    await expect(board).not.toContainText("Jonah")
+    await expect(board).not.toContainText("Mia")
+    await expect(board).not.toContainText("Alex")
+    await expect(page.getByRole("heading", { name: "Blake adds it. Marcus already sees it." })).toBeVisible()
     await expect(page.getByRole("heading", { name: "You can see the night you sleep there." })).toBeVisible()
     await expect(page.locator(".landing-window__chrome .avatar[data-size='header']")).toHaveCount(2)
     await expect(page.locator(".plan-card .avatar[data-size='card']").first()).toBeVisible()
     await expect(page.locator(".landing-g").first()).toBeVisible()
     await expect(page.getByRole("heading", { name: "Everyone sees the plan." })).toHaveCount(0)
-    const type = await page.evaluate(() => ({
-      display: getComputedStyle(document.querySelector(".landing-hero__title")!).fontFamily,
-      mono: getComputedStyle(document.querySelector(".landing-kicker")!).fontFamily,
-      ui: getComputedStyle(document.querySelector(".plan-card")!).fontFamily,
-    }))
-    expect(type.display.toLowerCase()).toContain("instrument")
+    const type = await page.evaluate(() => {
+      const title = getComputedStyle(document.querySelector(".landing-hero__title")!)
+      return {
+        display: title.fontFamily,
+        weight: title.fontWeight,
+        style: title.fontStyle,
+        stretch: title.fontStretch,
+        mono: getComputedStyle(document.querySelector(".landing-kicker")!).fontFamily,
+        ui: getComputedStyle(document.querySelector(".plan-card")!).fontFamily,
+      }
+    })
+    expect(type.display.toLowerCase()).toContain("archivo")
+    expect(type.display.toLowerCase()).not.toContain("instrument")
+    expect(Number(type.weight)).toBe(800)
+    expect(type.style).toBe("italic")
+    expect(Number.parseFloat(type.stretch)).toBe(110)
     expect(type.mono.toLowerCase()).toMatch(/dm sans|sans-serif/)
     expect(type.mono.toLowerCase()).not.toMatch(/dm mono/)
     expect(type.ui.toLowerCase()).toMatch(/dm sans|sans-serif/)
@@ -257,7 +264,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0)
     await expect
       .poll(() =>
-        page.locator(".landing-window--mia .landing-rise").first().evaluate((element) => {
+        page.locator(".landing-window--blake .landing-rise").first().evaluate((element) => {
           const name = getComputedStyle(element).animationName
           return name === "landing-rise" || element.getAttribute("data-shown") === "true"
         }),
@@ -291,13 +298,15 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   if (testInfo.project.name !== "firefox") {
-    for (const theme of themes) {
-      await applyTheme(page, theme.theme, theme.scheme)
-      const results = await new AxeBuilder({ page }).include("#main-content").analyze()
-      expect(results.violations, `${theme.theme || "default"} ${theme.scheme}`).toEqual([])
-      if (theme.theme) {
-        const themed = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
-        expect(themed).not.toBe("rgb(245, 244, 239)")
+    for (const theme of papers) {
+      for (const scheme of ["light", "dark"] as const) {
+        await applyTheme(page, theme, scheme)
+        const results = await new AxeBuilder({ page }).include("#main-content").analyze()
+        expect(results.violations, `${theme || "default"} ${scheme}`).toEqual([])
+        if (theme && scheme === "light") {
+          const themed = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
+          expect(themed).not.toBe("rgb(245, 244, 239)")
+        }
       }
     }
   }
@@ -305,7 +314,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/", { waitUntil: "domcontentloaded" })
   await page.addStyleTag({ content: "html { font-size: 32px !important; }" })
-  await expect(page.getByRole("heading", { name: "The jaunt, in one place." })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Make the most of your next jaunt." })).toBeVisible()
   await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 
@@ -379,9 +388,83 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await expect(page.locator(".landing-board")).toContainText("Dinner on Grove")
   await expect
     .poll(() =>
-      page.locator(".landing-window--mia .landing-rise").first().evaluate((element) => getComputedStyle(element).animationName),
+      page.locator(".landing-window--blake .landing-rise").first().evaluate((element) => getComputedStyle(element).animationName),
     )
     .toBe("none")
+})
+
+test("landing sign-in buttons invert on hover and return when pressed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.addInitScript(() => {
+    window.addEventListener(
+      "click",
+      (event) => {
+        const target = event.target
+        if (!(target instanceof Element)) return
+        if (target.closest(".landing-bar__sign, .landing-primary")) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+      },
+      true,
+    )
+  })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  const sign = page.getByRole("button", { name: "Sign in", exact: true })
+  const hero = page.getByRole("button", { name: "Sign in with Google" }).first()
+  const bottom = page.getByRole("button", { name: "Sign in with Google" }).nth(1)
+  await expect(sign).toBeVisible()
+  await expect(bottom).toBeVisible()
+
+  async function paint(locator: typeof sign) {
+    return locator.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        bg: style.backgroundColor,
+        fg: style.color,
+        shadow: style.boxShadow,
+        transform: style.transform,
+        duration: style.transitionDuration,
+      }
+    })
+  }
+
+  async function pressCycle(locator: typeof sign, swapText: boolean) {
+    const rest = await paint(locator)
+    await locator.hover()
+    await expect.poll(async () => (await paint(locator)).bg).toBe(rest.fg)
+    const hover = await paint(locator)
+    expect(hover.bg).toBe(rest.fg)
+    expect(hover.fg).not.toBe(rest.fg)
+    if (swapText) expect(hover.fg).toBe(rest.bg)
+    expect(hover.shadow).toBe("none")
+    expect(hover.transform).toBe("none")
+    expect(hover.duration).toMatch(/0\.16s|160ms/)
+    await page.mouse.down()
+    await expect.poll(async () => (await paint(locator)).bg).toBe(rest.bg)
+    const pressed = await paint(locator)
+    expect(pressed.fg).toBe(rest.fg)
+    expect(pressed.shadow).toBe("none")
+    expect(pressed.transform).toBe("none")
+    await page.mouse.up()
+    const box = await locator.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+  }
+
+  await pressCycle(sign, false)
+  await pressCycle(hero, true)
+  await bottom.scrollIntoViewIfNeeded()
+  await pressCycle(bottom, true)
+
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/", { waitUntil: "domcontentloaded" })
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  const darkHero = page.getByRole("button", { name: "Sign in with Google" }).first()
+  await pressCycle(darkHero, true)
+  expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
 
 test("the phone list keeps one rhythm and the first plan near the top", async ({ page }) => {

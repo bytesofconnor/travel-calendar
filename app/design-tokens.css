@@ -2,7 +2,7 @@
 
 :root {
   --type-ui: var(--font-dm-sans), "DM Sans", "Segoe UI", sans-serif;
-  --type-display: var(--font-instrument-serif), "Libre Baskerville", Georgia, serif;
+  --type-display: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
 
   --space-1: 4px;
   --space-2: 8px;

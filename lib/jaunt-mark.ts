@@ -6,4 +6,4 @@ export const jauntMarkPath =
 
 export const jauntInk = "#0E0F12"
 export const jauntPaper = "#F7F5EF"
-export const jauntTile = "#DF7752"
+export const jauntTile = "#0E0F12"

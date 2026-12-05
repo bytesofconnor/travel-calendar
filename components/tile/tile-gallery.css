@@ -21,7 +21,9 @@
 .tile-gallery h2 {
   margin: 0;
   font-family: var(--type-display);
-  font-weight: 400;
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: 110%;
   letter-spacing: -0.03em;
 }
 

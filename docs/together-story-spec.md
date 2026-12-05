@@ -86,7 +86,7 @@ Trip workspace
 
 ## 3. Typography
 
-Modern geometric sans throughout the trip workspace (DM Sans). Hierarchy from **weight + size**, not mixed faces. Landing may still use Instrument Serif.
+Modern geometric sans throughout the trip workspace (DM Sans). Hierarchy from **weight + size**, not mixed faces. Landing headings use Archivo ExtraBold italic.
 
 | Role | Face | Size / treatment |
 |------|------|------------------|

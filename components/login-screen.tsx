@@ -72,9 +72,7 @@ export function LoginScreen({
         </header>
         <div className="landing-hero__copy">
           <div className="landing-hero__headline">
-            <h1 className="landing-hero__title">
-              <span className="landing-hero__line">The jaunt,</span> <span className="landing-hero__line">in one place.</span>
-            </h1>
+            <h1 className="landing-hero__title">Make the most of your next jaunt.</h1>
           </div>
           <p className="landing-hero__sub">Flights, stays and plans — and who is handling them.</p>
           <LandingGoogleButton onClick={onContinueWithGoogle} busy={isSigningInWithGoogle} />
