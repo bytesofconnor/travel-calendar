@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs"
+
 import { expect, test, type Page } from "@playwright/test"
 
 async function sheetBox(page: Page) {
@@ -99,7 +101,7 @@ test("edit travel and edit stay fit a phone", async ({ page }) => {
   expect(overnight.bodyScrollW).toBeLessThanOrEqual(overnight.bodyClientW)
 })
 
-test("the list scrolls under a glass edge", async ({ page, browserName }) => {
+test("the list scrolls under a glass edge", async ({ page, browserName }, testInfo) => {
   await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
 
@@ -189,18 +191,19 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
     expect(laid, `${width}`).not.toBeNull()
     expect(laid?.content, `${width}`).not.toBe("none")
     expect(laid?.events, `${width}`).toBe("none")
-    expect(laid?.height ?? 0, `${width}`).toBeGreaterThanOrEqual(72 + 56)
-    expect(laid?.height ?? 0, `${width}`).toBeLessThanOrEqual(72 + 56 + 16 + 80)
+    expect(laid?.height ?? 0, `${width}`).toBeGreaterThanOrEqual(56 - 0.5)
+    expect(laid?.height ?? 0, `${width}`).toBeLessThanOrEqual(56 + 0.5)
     const blur = Number(/blur\(([0-9.]+)px\)/.exec(laid?.filter ?? "")?.[1] ?? 0)
     expect(blur, `${width}`).toBeGreaterThanOrEqual(8)
-    expect(blur, `${width}`).toBeLessThanOrEqual(16)
-    expect(laid?.filter ?? "", `${width}`).toMatch(/saturate\((1\.4|140%)\)/)
+    expect(blur, `${width}`).toBeLessThanOrEqual(12)
+    expect(laid?.filter ?? "", `${width}`).toMatch(/blur\(10px\)/)
     expect(laid?.image ?? "", `${width}`).toContain("gradient")
-    expect(laid?.mask ?? "", `${width}`).not.toContain("gradient")
+    expect(laid?.mask ?? "", `${width}`).toContain("gradient")
+    // `to top, black 40%` serializes as black at 60% of a bottom-origin gradient.
+    expect(laid?.mask ?? "", `${width}`).toContain("rgb(0, 0, 0) 60%")
     expect(laid?.glassLeft, `${width}`).toBe("0px")
     expect(laid?.glassRight, `${width}`).toBe("0px")
     expect(laid?.glassBottomEdge ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
-    expect(laid?.glassTop ?? 9999, `${width}`).toBeLessThanOrEqual((laid?.buttonTop ?? 0) - 48)
     expect(laid?.scrollerBottom ?? 0, `${width}`).toBeGreaterThanOrEqual((laid?.columnBottom ?? 0) - 1)
     expect(laid?.cardInBand, `${width}`).toBe(true)
     expect(laid?.cardClear, `${width}`).toBe(true)
@@ -217,7 +220,7 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
   const dark = await read()
   expect(dark?.image).not.toBe(light?.image)
   expect(dark?.paper).not.toBe(light?.paper)
-  expect(dark?.filter ?? "").toMatch(/blur\(12px\)/)
+  expect(dark?.filter ?? "").toMatch(/blur\(10px\)/)
 
   const themes = ["golden-hour", "dusk-rose", "coastal-infra", "sage-coast"] as const
   const papers = new Set<string>([light?.paper ?? ""])
@@ -226,8 +229,9 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
       document.documentElement.dataset.theme = name
     }, theme)
     const themed = await read()
-    expect(themed?.filter ?? "", theme).toMatch(/blur\(12px\)/)
+    expect(themed?.filter ?? "", theme).toMatch(/blur\(10px\)/)
     expect(themed?.image ?? "", theme).toContain("gradient")
+    expect(themed?.mask ?? "", theme).toContain("rgb(0, 0, 0) 60%")
     papers.add(themed?.paper ?? "")
   }
   expect(papers.size).toBe(5)
@@ -235,6 +239,92 @@ test("the list scrolls under a glass edge", async ({ page, browserName }) => {
     delete document.documentElement.dataset.theme
     document.documentElement.classList.remove("dark")
   })
+
+  await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" })
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  await page.addStyleTag({ content: ":root { --safe-bottom: 34px !important; }" })
+  const homeInset = 34
+  const band = async (where: string) => {
+    const box = await page.evaluate(() => {
+      const column = document.querySelector(".page-frame__column--add")
+      if (!(column instanceof HTMLElement)) return null
+      const glass = getComputedStyle(column, "::after")
+      const safe = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")) || 0
+      return {
+        height: Number.parseFloat(glass.height),
+        safe,
+        bottom: glass.bottom,
+      }
+    })
+    expect(box, where).not.toBeNull()
+    const cap = Math.min(box!.safe, 80)
+    expect(box!.safe, where).toBeGreaterThanOrEqual(homeInset)
+    expect(box!.bottom, where).toBe("0px")
+    expect(box!.height, where).toBeLessThanOrEqual(56 + homeInset + 0.5)
+    expect(box!.height, where).toBeLessThanOrEqual(56 + cap + 0.5)
+    expect(box!.height, where).toBeGreaterThanOrEqual(56 + cap - 0.5)
+    return box
+  }
+  const scroller = page.locator("[data-trip-scroll]")
+  const saveEdge = testInfo.project.name === "mobile-webkit"
+  if (saveEdge) mkdirSync("/opt/cursor/artifacts", { recursive: true })
+  const shoot = async (name: string) => {
+    if (!saveEdge) return
+    await page.screenshot({ path: `/opt/cursor/artifacts/${name}.png` })
+  }
+  await scroller.evaluate((element) => {
+    ;(element as HTMLElement).scrollTop = 0
+  })
+  await band("34px inset at rest")
+  await shoot("glass-edge-rest-light")
+  await scroller.evaluate((element) => {
+    const node = element as HTMLElement
+    node.scrollTop = Math.min(node.scrollHeight * 0.45, node.scrollHeight - node.clientHeight)
+  })
+  await band("34px inset mid-scroll")
+  await shoot("glass-edge-scroll-light")
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" })
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await scroller.evaluate((element) => {
+    ;(element as HTMLElement).scrollTop = 0
+  })
+  await band("34px inset dark rest")
+  await shoot("glass-edge-rest-dark")
+  await scroller.evaluate((element) => {
+    const node = element as HTMLElement
+    node.scrollTop = Math.min(node.scrollHeight * 0.45, node.scrollHeight - node.clientHeight)
+  })
+  await band("34px inset dark mid-scroll")
+  await shoot("glass-edge-scroll-dark")
+  for (const theme of themes) {
+    await page.evaluate((name) => {
+      document.documentElement.dataset.theme = name
+    }, theme)
+    await scroller.evaluate((element) => {
+      ;(element as HTMLElement).scrollTop = 0
+    })
+    await band(`34px inset dark ${theme}`)
+    await shoot(`glass-edge-rest-dark-${theme}`)
+  }
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" })
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  for (const theme of themes) {
+    await page.evaluate((name) => {
+      document.documentElement.dataset.theme = name
+    }, theme)
+    await scroller.evaluate((element) => {
+      ;(element as HTMLElement).scrollTop = 0
+    })
+    await band(`34px inset light ${theme}`)
+    await shoot(`glass-edge-rest-light-${theme}`)
+  }
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.theme
+  })
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" })
 
   if (browserName === "chromium") {
     const client = await page.context().newCDPSession(page)
