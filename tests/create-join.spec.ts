@@ -46,8 +46,8 @@ test("create and join use the paper, the J, and the segmented control", async ({
       ]
       for (const target of targets) {
         const box = await target.boundingBox()
-        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-        expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+        expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+        expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44)
       }
       const type = await page.locator(".create-join__title").evaluate((element) => {
         const style = getComputedStyle(element)

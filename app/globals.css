@@ -727,12 +727,17 @@
       max(var(--layout-gutter), var(--safe-right));
   }
 
+  .create-join .jaunt-home {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .create-join__nav {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    min-height: 2.75rem;
-    min-width: 2.75rem;
+    min-height: 44px;
+    min-width: 44px;
     border: none;
     background: transparent;
     padding: 0 0.55rem;
@@ -826,8 +831,8 @@
   }
 
   .create-join .mara-segment__btn {
-    height: 2.75rem;
-    min-height: 2.75rem;
+    height: 44px;
+    min-height: 44px;
     border-radius: calc(0.625rem - 0.25rem - 1px);
   }
 
@@ -866,8 +871,8 @@
   }
 
   .create-join__field {
-    height: 2.75rem;
-    min-height: 2.75rem;
+    height: 44px;
+    min-height: 44px;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -882,8 +887,18 @@
     letter-spacing: -0.015em;
     line-height: 1.25rem;
     box-shadow: none;
-    -webkit-appearance: none;
-    appearance: none;
+  }
+
+  .create-join__field[type="date"] {
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .create-join__field[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
   }
 
   .create-join__field[type="date"]::-webkit-datetime-edit {
@@ -946,7 +961,7 @@
   .create-join__submit {
     display: inline-flex;
     width: 100%;
-    min-height: 2.75rem;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
