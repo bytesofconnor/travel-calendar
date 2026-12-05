@@ -1254,15 +1254,57 @@
     color: oklch(0.9 0.01 240 / 0.7);
   }
 
+  .trip-cover--compact .trip-cover {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
   .trip-cover--compact .trip-cover__content {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.35rem;
+    row-gap: 0.15rem;
     min-height: 0;
-    gap: 0.35rem;
-    padding-top: max(1.15rem, var(--safe-top));
-    padding-bottom: 1rem;
+    padding-top: max(0.85rem, var(--safe-top));
+    padding-bottom: 0.7rem;
+  }
+
+  .trip-cover--compact .trip-cover__brand {
+    grid-column: 1;
+    grid-row: 1;
+    width: max-content;
+  }
+
+  .trip-cover--compact .trip-cover__content > h1 {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .trip-cover--compact .trip-cover__meta {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    color: var(--muted-foreground);
+  }
+
+  .trip-cover--compact .trip-cover__title,
+  .trip-cover--compact .trip-cover__chevron {
+    color: var(--foreground);
+  }
+
+  .trip-cover--compact .trip-cover__switch {
+    min-width: 0;
+  }
+
+  .trip-cover--compact .trip-cover__switch:focus-visible {
+    outline-color: var(--foreground);
   }
 
   .trip-cover--compact .trip-cover__title {
+    min-width: 0;
     font-size: clamp(1.35rem, 5vw, 1.85rem);
+    overflow-wrap: anywhere;
   }
 
   .trip-cover--compact .trip-cover__meta {
@@ -1271,30 +1313,10 @@
 
   @media (max-width: 767px) {
     .trip-cover--compact .trip-cover__content {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
       column-gap: 0.15rem;
       row-gap: 0.1rem;
       padding-top: max(0.45rem, var(--safe-top));
       padding-bottom: 0.35rem;
-    }
-
-    .trip-cover--compact .trip-cover__brand {
-      grid-column: 1;
-      grid-row: 1;
-      width: max-content;
-    }
-
-    .trip-cover--compact .trip-cover__content > h1 {
-      grid-column: 2;
-      grid-row: 1;
-      min-width: 0;
-    }
-
-    .trip-cover--compact .trip-cover__meta {
-      grid-column: 1 / -1;
-      grid-row: 2;
     }
 
     .trip-cover__switch {
@@ -2047,6 +2069,28 @@
     white-space: nowrap;
   }
 
+  .trip-tool-link {
+    border-radius: 0.35rem;
+    box-shadow: none;
+    transform: none;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  @media (hover: hover) {
+    .trip-tool-link:hover {
+      background: var(--foreground);
+      color: var(--background);
+      transform: none;
+    }
+  }
+
+  .trip-tool-link:active,
+  .trip-tool-link:hover:active {
+    background: transparent;
+    color: var(--foreground);
+    transform: none;
+  }
+
   .trip-tool-link:focus-visible {
     outline: none;
     box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--together);
@@ -2148,6 +2192,26 @@
     height: 44px;
     min-height: 44px;
     min-width: 44px;
+    box-shadow: none;
+    transform: none;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  @media (hover: hover) {
+    .story-chrome__invite:hover {
+      background: var(--together-foreground);
+      color: var(--together);
+      filter: none;
+      transform: none;
+    }
+  }
+
+  .story-chrome__invite:active,
+  .story-chrome__invite:hover:active {
+    background: var(--together);
+    color: var(--together-foreground);
+    filter: none;
+    transform: none;
   }
 
   .audience-more {
@@ -2652,8 +2716,25 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .add-trip:hover {
-    background: color-mix(in oklab, var(--foreground) 88%, var(--background));
+  .add-trip {
+    box-shadow: none;
+    transform: none;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  @media (hover: hover) {
+    .add-trip:hover {
+      background: var(--background);
+      color: var(--foreground);
+      transform: none;
+    }
+  }
+
+  .add-trip:active,
+  .add-trip:hover:active {
+    background: var(--foreground);
+    color: var(--background);
+    transform: none;
   }
 
   .add-trip:focus-visible {
@@ -2915,12 +2996,40 @@
     color: var(--foreground);
     background: transparent;
     box-shadow: none;
+    transform: none;
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   .mara-segment__btn[aria-pressed="true"] {
     background: var(--foreground);
     color: var(--background);
     box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    .mara-segment__btn:hover {
+      background: var(--foreground);
+      color: var(--background);
+      transform: none;
+    }
+
+    .mara-segment__btn[aria-pressed="true"]:hover {
+      background: var(--background);
+      color: var(--foreground);
+    }
+  }
+
+  .mara-segment__btn:active,
+  .mara-segment__btn:hover:active {
+    background: transparent;
+    color: var(--foreground);
+    transform: none;
+  }
+
+  .mara-segment__btn[aria-pressed="true"]:active,
+  .mara-segment__btn[aria-pressed="true"]:hover:active {
+    background: var(--foreground);
+    color: var(--background);
   }
 
   .mara-segment__btn:focus-visible {
@@ -4912,5 +5021,61 @@ button.traveler-face--selected:has(.avatar),
   .traveler-face--selected:has(.avatar) {
     background: CanvasText;
     color: Canvas;
+  }
+}
+
+/* Hover swaps ink and paper. Press returns to the resting pair. Unlayered so button utilities lose. */
+.story-chrome__hit {
+  background: transparent;
+  color: var(--foreground);
+  box-shadow: none;
+  transform: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .story-chrome__hit:hover {
+    background: var(--foreground);
+    color: var(--background);
+    transform: none;
+  }
+}
+
+.story-chrome__hit[data-state="open"],
+.story-chrome__hit[data-state="open"]:hover,
+.story-chrome__hit:active,
+.story-chrome__hit:hover:active {
+  background: transparent;
+  color: var(--foreground);
+  transform: none;
+}
+
+.story-chrome__hit:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-chrome__invite,
+  .add-trip,
+  .mara-segment__btn,
+  .trip-tool-link,
+  .story-chrome__hit,
+  .trip-home button.tile.trip-home__row {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .mara-segment__btn[aria-pressed="true"]:hover,
+  .mara-segment__btn[aria-pressed="true"]:active,
+  .mara-segment__btn[aria-pressed="true"]:hover:active {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .story-chrome__hit:focus-visible,
+  .mara-segment__btn:focus-visible {
+    outline: 2px solid Highlight;
   }
 }
