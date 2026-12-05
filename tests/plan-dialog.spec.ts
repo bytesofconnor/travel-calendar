@@ -229,7 +229,7 @@ test("weather sits in the day list and the month panel, not the phone day cell",
       document.documentElement.style.fontSize = "32px"
     })
   }
-  const chip = page.locator(".weather-chip").first()
+  const chip = page.locator("[data-today-screen] .weather-chip")
   await expect(chip).toBeVisible()
   await expect(chip).toContainText("°F")
   await expect(chip).toHaveAccessibleName(/Alfama, Lisbon/)

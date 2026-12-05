@@ -7,7 +7,7 @@ const screens = [
   { path: "/terms", ready: "Terms of Service" },
   { path: "/review?screen=trips", ready: "Your trips" },
   { path: "/review?screen=trip", ready: "Lisbon '26" },
-  { path: "/review?screen=today", ready: "on for today" },
+  { path: "/review?screen=today", ready: "Full trip" },
   { path: "/review?screen=add", ready: "Add an activity" },
   { path: "/review?screen=edit", ready: "Edit activity" },
   { path: "/review?screen=edit-trip", ready: "Edit trip details" },
@@ -80,7 +80,7 @@ test("primary controls are at least 44px and stay on screen", async ({ page }) =
   expect(focusMark).not.toBe("none 0px none")
 
   await page.goto("/review?screen=trip")
-  const more = page.getByRole("button", { name: "More actions" })
+  const more = page.locator("[data-trip-toolbar]").getByRole("button", { name: "More actions" })
   const trip = page.getByRole("button", { name: "List", exact: true })
   await expect(more).toBeVisible()
   const moreBox = await more.boundingBox()
