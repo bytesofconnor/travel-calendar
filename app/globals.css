@@ -329,28 +329,25 @@
     --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
   }
 
-  /* Month and List end their scrollport above the add button. The month
-     grid is a flex child with min-height 0; its own padding clears the
-     day detail. */
+  /* Month ends its scrollport above the add button. The month grid is a
+     flex child with min-height 0; its own padding clears the day detail.
+     List overrides the margin and scrolls under the glass. */
   .page-frame__column--add .story-scroll {
     margin-bottom: calc(56px + 1rem + 4px + min(var(--safe-bottom), 5rem));
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll {
-    /* The scrollport ends a gap above the 56px add button, so a card
-       never sits under it. */
-    margin-bottom: calc(56px + 12px + 1rem + min(var(--safe-bottom), 5rem));
-    scroll-padding-bottom: 12px;
+    margin-bottom: 0;
+    scroll-padding-bottom: var(--list-edge-clear);
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .story-scroll :focus-visible {
     scroll-margin-bottom: var(--list-edge-clear);
   }
 
-  /* One glass layer from 72px above the add button to the viewport edge,
-     including the safe area. The button paints above it. The fill stays
-     light and the mask never goes fully opaque, so a card beside the
-     button still reads. Without backdrop-filter this is a plain fade. */
+  /* One glass layer from 72px above the add button through the safe area.
+     The paper gradient is the visible fade. Blur frosts whatever sits under
+     it. The add button paints above the band. */
   .page-frame__column--add:has([data-story-mode="list"])::after {
     content: "";
     position: absolute;
@@ -360,17 +357,16 @@
     left: 0;
     height: calc(72px + 56px + 1rem + min(var(--safe-bottom), 5rem));
     pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--background));
-  }
-
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .page-frame__column--add:has([data-story-mode="list"])::after {
-      background: color-mix(in oklab, var(--background) 28%, transparent);
-      -webkit-backdrop-filter: blur(10px) saturate(140%);
-      backdrop-filter: blur(10px) saturate(140%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.45) 36%, rgb(0 0 0 / 0.82) 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.45) 36%, rgb(0 0 0 / 0.82) 100%);
-    }
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      color-mix(in srgb, var(--background) 34%, transparent) 14%,
+      color-mix(in srgb, var(--background) 68%, transparent) 40%,
+      color-mix(in srgb, var(--background) 90%, transparent) 70%,
+      color-mix(in srgb, var(--background) 97%, transparent) 100%
+    );
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -392,7 +388,7 @@
   }
 
   .page-frame__column--add:has([data-story-mode="list"]) .trip-stage-inset {
-    padding-bottom: 12px;
+    padding-bottom: calc(72px + 56px + 1.5rem + min(var(--safe-bottom), 5rem));
   }
 
   .page-frame__column--add .month-view {
@@ -1113,8 +1109,7 @@
     }
   }
 
-  /* The phone toolbar is three rows. Leaving it in normal flow keeps a
-     scrolled card from sliding under Mine, Everyone, and the faces. */
+  /* The full phone header scrolls away. A compact bar pins in its place. */
   @media (max-width: 767px) {
     .story-chrome-sticky {
       position: static;
@@ -1123,6 +1118,204 @@
       background: var(--background);
       border-bottom: 1px solid var(--border);
     }
+  }
+
+  /* Phone compact bar. Two rows, 96px plus the top safe area, on the same
+     glass as the list edge. Opacity and translate only, so the list does
+     not shift. A solid paper fill is the fallback without backdrop-filter. */
+  .trip-compact {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 2px;
+    box-sizing: border-box;
+    height: calc(96px + var(--safe-top));
+    padding: var(--safe-top) max(var(--layout-gutter), var(--safe-right)) 2px
+      max(var(--layout-gutter), var(--safe-left));
+    /* Solid paper first. Where color-mix works, an 86% wash plus a second
+       paper layer keep the list illegible even when a snapshot skips the blur. */
+    background-color: var(--background);
+    border-bottom: 1px solid var(--border);
+    color: var(--foreground);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .trip-compact[data-visible="true"] {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .trip-compact::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: var(--background);
+    opacity: 0.96;
+    pointer-events: none;
+  }
+
+  .trip-compact__title,
+  .trip-compact__tools {
+    position: relative;
+    z-index: 1;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .trip-compact {
+      background-color: color-mix(in srgb, var(--background) 86%, transparent);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .trip-compact {
+      background: var(--background);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .trip-compact::before {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trip-compact {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .trip-compact {
+      background: Canvas;
+      color: CanvasText;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    .trip-compact::before {
+      opacity: 0;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .trip-compact {
+      display: none;
+    }
+  }
+
+  .trip-compact__title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 46px;
+    gap: 0;
+  }
+
+  .trip-compact__switch {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
+    min-height: 44px;
+    flex: 1;
+    margin: 0;
+    padding: 0 0.15rem;
+    border: 0;
+    border-radius: 0.35rem;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+  }
+
+  .trip-compact__switch:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+
+  .trip-compact__name {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .trip-compact__chevron {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex-shrink: 0;
+  }
+
+  .trip-compact__tools {
+    min-width: 0;
+    height: 46px;
+  }
+
+  .trip-compact .story-chrome {
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+    background: transparent;
+  }
+
+  .trip-compact .story-chrome__controls {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+  }
+
+  .trip-compact .story-chrome__segments {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .trip-compact .story-chrome__segments > .mara-segment,
+  .trip-compact .story-chrome__audience,
+  .trip-compact .story-chrome__audience > .mara-segment {
+    flex: 0 0 auto;
+    width: auto;
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .trip-compact .story-chrome__chips {
+    display: contents;
+  }
+
+  .trip-compact .story-chrome__cluster {
+    order: 0;
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .trip-compact .jaunt-home {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .story-scroll {
@@ -1146,6 +1339,16 @@
   .story-scroll :focus-visible {
     scroll-margin-top: calc(var(--layout-toolbar-min) + var(--safe-top) + 1.5rem);
     scroll-margin-bottom: 0.75rem;
+  }
+
+  @media (max-width: 767px) {
+    .story-scroll {
+      scroll-padding-top: calc(96px + var(--safe-top));
+    }
+
+    .story-scroll :focus-visible {
+      scroll-margin-top: calc(96px + var(--safe-top));
+    }
   }
 
   .story-scroll:has(.month-view) {
@@ -2052,25 +2255,28 @@
     min-width: 0;
   }
 
-  .trip-tool-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 0.55rem;
-    border: 0;
-    background: transparent;
-    color: var(--foreground);
-    font-size: 0.9375rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    white-space: nowrap;
+  .story-chrome__cluster {
+    gap: 8px;
   }
 
   .trip-tool-link {
-    border-radius: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: content-box;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 0.65rem;
+    border: 1px solid var(--foreground);
+    border-radius: 0.625rem;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
     box-shadow: none;
     transform: none;
     transition: background-color 150ms ease, color 150ms ease;
@@ -2092,15 +2298,48 @@
   }
 
   .trip-tool-link:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--together);
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+    box-shadow: none;
   }
 
   @media (max-width: 767px) {
-    .story-chrome__tools {
+    .story-chrome__controls {
+      display: flex;
       flex: 1 0 100%;
-      order: 2;
-      gap: 0.35rem;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .story-chrome__segments,
+    .story-chrome__chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .story-chrome__segments > .mara-segment,
+    .story-chrome__audience {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .story-chrome__audience > .mara-segment,
+    .story-chrome__segments > .mara-segment {
+      width: 100%;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .story-chrome__chips > .trip-tool-link {
+      flex: 1 1 auto;
+      min-width: min-content;
+      justify-content: center;
     }
 
     .mara-segment {
@@ -2108,15 +2347,16 @@
     }
 
     .mara-segment__btn {
-      padding-inline: 0.4rem;
+      padding-inline: 0.5rem;
     }
 
     .trip-tool-link {
-      padding-inline: 0.15rem;
+      padding-inline: 0.65rem;
     }
 
     .story-chrome__cluster {
-      order: 1;
+      margin-left: 0;
+      gap: 8px;
     }
 
     .story-chrome {
@@ -2153,19 +2393,27 @@
   }
 
   @media (min-width: 768px) {
+    .story-chrome__controls,
+    .story-chrome__segments,
+    .story-chrome__chips {
+      display: contents;
+    }
+
     .story-chrome__travelers {
       order: 3;
       flex: 0 0 auto;
       max-width: 100%;
     }
 
-    .story-chrome__tools {
+    .story-chrome__audience,
+    .story-chrome__chips > .trip-tool-link {
       order: 4;
       flex: 0 0 auto;
     }
 
     .story-chrome__cluster {
       order: 5;
+      margin-left: auto;
     }
   }
 
@@ -2174,6 +2422,10 @@
       width: 44px;
       min-width: 44px;
       padding-inline: 0;
+    }
+
+    .trip-tool-link {
+      padding-inline: 0.4rem;
     }
   }
 
@@ -2314,7 +2566,9 @@
     .month-chip[data-for="others"],
     .month-bar[data-for="others"],
     .month-agenda__event[data-for="others"],
-    .mara-segment {
+    .mara-segment,
+    .trip-tool-link,
+    .story-chrome__hit {
       border-color: CanvasText;
       color: CanvasText;
       background: Canvas;
@@ -2977,19 +3231,24 @@
     display: grid;
     width: auto;
     flex: 0 0 auto;
+    box-sizing: content-box;
+    height: 44px;
+    min-height: 44px;
     grid-template-columns: repeat(2, auto);
     gap: 0.125rem;
-    border-radius: 0.65rem;
+    border-radius: 0.625rem;
     padding: 0;
     background: var(--background);
     border: 1px solid var(--foreground);
   }
 
   .mara-segment__btn {
+    box-sizing: border-box;
+    height: 44px;
     min-height: 44px;
     min-width: 44px;
-    border-radius: 0.45rem;
-    padding: 0.15rem 0.45rem;
+    border-radius: calc(0.625rem - 1px);
+    padding: 0 0.5rem;
     font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: -0.02em;
@@ -5035,6 +5294,8 @@ button.traveler-face--selected:has(.avatar),
 
 /* Hover swaps ink and paper. Press returns to the resting pair. Unlayered so button utilities lose. */
 .story-chrome__hit {
+  border: 1px solid var(--foreground);
+  border-radius: 0.625rem;
   background: transparent;
   color: var(--foreground);
   box-shadow: none;

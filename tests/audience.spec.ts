@@ -98,7 +98,7 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
 
   const ideas = await page.getByRole("button", { name: /Ideas/ }).boundingBox()
   const group = await whose.boundingBox()
-  expect(ideas && group && Math.min(ideas.y + ideas.height, group.y + group.height) - Math.max(ideas.y, group.y)).toBeGreaterThanOrEqual(40)
+  expect(ideas && group && ideas.y).toBeGreaterThan((group?.y ?? 0) + 20)
   const mineBox = await mine.boundingBox()
   const everyoneBox = await everyone.boundingBox()
   expect(mineBox?.height ?? 0).toBeGreaterThanOrEqual(44)
@@ -123,7 +123,7 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
   const tile = page.getByRole("button", { name: /Activity: Tile museum/ })
   await expect(tile).toBeVisible()
   await expect(tile).toHaveAttribute("data-for", "others")
-  await expect(tile).toHaveAttribute("aria-label", /Alex/)
+  await expect(tile).toHaveAttribute("aria-label", /Marcus/)
   await expect(tile).toHaveAttribute("aria-label", /Not you/)
   await expect(tile.locator(".avatar")).not.toHaveCount(0)
   const title = await tile.locator(".plan-card__title").evaluate((element) => {
@@ -147,11 +147,7 @@ test("list and month default to my plans, and everyone is one tap", async ({ pag
   expect(await overflow(page)).toBeLessThanOrEqual(1)
   const narrowIdeas = await page.getByRole("button", { name: /Ideas/ }).boundingBox()
   const narrowGroup = await page.getByRole("group", { name: "Whose plans" }).boundingBox()
-  expect(
-    narrowIdeas &&
-      narrowGroup &&
-      Math.min(narrowIdeas.y + narrowIdeas.height, narrowGroup.y + narrowGroup.height) - Math.max(narrowIdeas.y, narrowGroup.y),
-  ).toBeGreaterThanOrEqual(40)
+  expect(narrowIdeas && narrowGroup && narrowIdeas.y).toBeGreaterThan((narrowGroup?.y ?? 0) + 20)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole("button", { name: "Month", exact: true }).click()

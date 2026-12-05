@@ -21,7 +21,7 @@ type Paint = {
 async function ready(page: Page) {
   await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
-  await expect(page.getByRole("heading", { name: "Lisbon with you" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Lisbon '26" })).toBeVisible()
   await expect(page.getByText("Vietnam '27")).toHaveCount(0)
 }
 

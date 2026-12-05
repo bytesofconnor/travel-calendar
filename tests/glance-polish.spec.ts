@@ -66,7 +66,7 @@ test("a plan detail links the booking url and the focus ring stays in the header
   await expect(dialog.getByText(/Nov 18/)).toBeVisible()
   await expect(dialog.getByText("Alfama, Lisbon")).toBeVisible()
   await expect(dialog.getByText("Everyone")).toBeVisible()
-  await expect(dialog.getByText("Connor")).toBeVisible()
+  await expect(dialog.getByText("Blake Noodleman")).toBeVisible()
   const booking = dialog.getByRole("link", { name: /booking\.com/ })
   await expect(booking).toBeVisible()
   await expect(booking).toHaveAttribute("target", "_blank")
@@ -156,8 +156,8 @@ test("the feed scope is mine, everyone, or one person", async ({ page }, testInf
 
   const mine = page.getByRole("button", { name: "Mine", exact: true })
   const everyone = page.getByRole("button", { name: "Everyone", exact: true })
-  const me = page.getByRole("button", { name: "Connor, you, showing their plans" })
-  const mom = page.getByRole("button", { name: "Mom, show their plans" })
+  const me = page.getByRole("button", { name: "Blake, you, showing their plans" })
+  const mom = page.getByRole("button", { name: "Gus, show their plans" })
   await expect(mine).toHaveAttribute("aria-pressed", "true")
   await expect(everyone).toHaveAttribute("aria-pressed", "false")
   await expect(me).toHaveAttribute("aria-pressed", "true")
@@ -168,7 +168,7 @@ test("the feed scope is mine, everyone, or one person", async ({ page }, testInf
       const node = [...document.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === name)
       return node ? getComputedStyle(node).backgroundColor : ""
     }
-    return { you: paint("Connor, you, showing their plans"), mom: paint("Mom, show their plans") }
+    return { you: paint("Blake, you, showing their plans"), mom: paint("Gus, show their plans") }
   })
   expect(minePaint.you).not.toBe(minePaint.mom)
   if (testInfo.project.name === "chromium") {
@@ -178,7 +178,7 @@ test("the feed scope is mine, everyone, or one person", async ({ page }, testInf
   await everyone.click()
   await expect(everyone).toHaveAttribute("aria-pressed", "true")
   await expect(mine).toHaveAttribute("aria-pressed", "false")
-  await expect(page.getByRole("button", { name: "Connor, you, show their plans" })).toHaveAttribute("aria-pressed", "false")
+  await expect(page.getByRole("button", { name: "Blake, you, show their plans" })).toHaveAttribute("aria-pressed", "false")
   await expect(page.locator(".traveler-face--selected")).toHaveCount(0)
   const youCue = await page.locator(".traveler-face--you").first().evaluate((element) => getComputedStyle(element, "::after").content)
   expect(youCue).toContain("you")
@@ -186,14 +186,14 @@ test("the feed scope is mine, everyone, or one person", async ({ page }, testInf
     await page.screenshot({ path: `${shots}/after-filter-everyone-390-light.png`, clip: { x: 0, y: 0, width: 390, height: 360 } })
   }
 
-  await page.getByRole("button", { name: "Mom, show their plans" }).click()
-  await expect(page.getByText("Mom's plans · 3 of 6")).toBeVisible()
+  await page.getByRole("button", { name: "Gus, show their plans" }).click()
+  await expect(page.getByText("Gus's plans · 3 of 6")).toBeVisible()
   await expect(page.getByRole("button", { name: "Show everyone" })).toBeVisible()
   await expect(mine).toHaveAttribute("aria-pressed", "false")
   await expect(everyone).toHaveAttribute("aria-pressed", "false")
-  await expect(page.getByRole("button", { name: "Mom, showing their plans" })).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByRole("button", { name: "Mom, showing their plans" })).toHaveAttribute("aria-current", "true")
-  await expect(page.getByRole("button", { name: "Connor, you, show their plans" })).toHaveAttribute("aria-pressed", "false")
+  await expect(page.getByRole("button", { name: "Gus, showing their plans" })).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByRole("button", { name: "Gus, showing their plans" })).toHaveAttribute("aria-current", "true")
+  await expect(page.getByRole("button", { name: "Blake, you, show their plans" })).toHaveAttribute("aria-pressed", "false")
   if (testInfo.project.name === "chromium") {
     await page.screenshot({ path: `${shots}/after-filter-person-390-light.png`, clip: { x: 0, y: 0, width: 390, height: 420 } })
   }
@@ -205,16 +205,16 @@ test("the feed scope is mine, everyone, or one person", async ({ page }, testInf
 
   await page.getByRole("button", { name: "Show everyone" }).click()
   await expect(everyone).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByText("Mom's plans")).toHaveCount(0)
+  await expect(page.getByText("Gus's plans")).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Connor, you, show their plans" }).click()
+  await page.getByRole("button", { name: "Blake, you, show their plans" }).click()
   await expect(mine).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByRole("button", { name: "Connor, you, showing their plans" })).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByRole("button", { name: "Blake, you, showing their plans" })).toHaveAttribute("aria-pressed", "true")
 
   await page.setViewportSize({ width: 1280, height: 800 })
   await scheme(page, "light")
-  await page.getByRole("button", { name: "Mom, show their plans" }).click()
-  await expect(page.getByText("Mom's plans · 3 of 6")).toBeVisible()
+  await page.getByRole("button", { name: "Gus, show their plans" }).click()
+  await expect(page.getByText("Gus's plans · 3 of 6")).toBeVisible()
   if (testInfo.project.name === "chromium") {
     await page.screenshot({ path: `${shots}/after-filter-person-desktop-light.png`, clip: { x: 0, y: 0, width: 1280, height: 280 } })
   }

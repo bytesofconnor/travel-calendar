@@ -73,8 +73,8 @@ test("a phone shows the day under a short shared header", async ({ page }, testI
   expect(monthBar).toEqual(listBar)
 
   await page.getByRole("button", { name: "List", exact: true }).click()
-  await page.getByRole("button", { name: "Mom, show their plans" }).click()
-  await expect(page.getByText("Mom's plans ·")).toBeVisible()
+  await page.getByRole("button", { name: "Gus, show their plans" }).click()
+  await expect(page.getByText("Gus's plans ·")).toBeVisible()
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
 
@@ -336,7 +336,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
   await page.evaluate(() => {
     document.documentElement.style.zoom = "4"
   })
-  await expect(page.getByRole("heading", { name: "Lisbon with you" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Lisbon '26" })).toBeVisible()
   const zoomed = await page.evaluate(() => {
     const day = document.querySelector(".story-chapter__date")
     if (!(day instanceof HTMLElement)) return null

@@ -1,17 +1,19 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { ChevronDown } from "lucide-react"
 
+import { JauntHomeMark } from "@/components/jaunt-mark"
 import { PageInset, PageShell } from "@/components/page-shell"
 import { SpectrumHairline, TripCover } from "@/components/trip-cover"
 
 /**
  * Trip chrome that List and Month share. The cover and toolbar are the same
- * in both views. On a tall screen the toolbar sticks and the cover scrolls
- * away. On a short screen the whole mast scrolls, so it cannot eat the page.
- * Switching views swaps the stage and returns the scroller to the top.
- * A day opened from Month sets preserveScroll so that reset does not
- * run after the list has already placed the day under the toolbar.
+ * in both views. On a tall desktop the toolbar sticks and the cover scrolls
+ * away. On a phone the whole header scrolls away, and a compact bar fades in
+ * on the same glass. Switching views swaps the stage and returns the scroller
+ * to the top. A day opened from Month sets preserveScroll so that reset does
+ * not run after the list has already placed the day under the toolbar.
  */
 export function TripWorkspace({
   mode,
@@ -35,7 +37,7 @@ export function TripWorkspace({
   coverImageUrl?: string
   onOpenTrips?: () => void
   tripsOpen?: boolean
-  toolbar: ReactNode
+  toolbar: (options?: { compact?: boolean }) => ReactNode
   banners?: ReactNode
   composer?: ReactNode
   aside?: ReactNode
@@ -44,6 +46,8 @@ export function TripWorkspace({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const modeRef = useRef(mode)
+  const compact = usePhoneCompact(scrollRef)
+  const { present, shown } = useCompactPresence(compact)
 
   useEffect(() => {
     if (modeRef.current === mode) return
@@ -56,8 +60,8 @@ export function TripWorkspace({
     <PageShell className="together-story page-frame">
       <div className="page-frame__row">
         <div className={composer ? "page-frame__column page-frame__column--add" : "page-frame__column"}>
-          <div ref={scrollRef} className="story-scroll" data-trip-scroll>
-            <header className="trip-mast" data-trip-mast>
+          <div ref={scrollRef} className="story-scroll" data-trip-scroll data-compact={shown ? "true" : "false"}>
+            <header className="trip-mast" data-trip-mast aria-hidden={shown ? true : undefined}>
               <TripCover
                 className="trip-cover--compact"
                 tripName={tripName}
@@ -68,10 +72,10 @@ export function TripWorkspace({
                 tripsOpen={tripsOpen}
               />
             </header>
-            <div className="story-chrome-sticky trip-toolbar" data-trip-toolbar>
+            <div className="story-chrome-sticky trip-toolbar" data-trip-toolbar aria-hidden={shown ? true : undefined}>
               <SpectrumHairline />
               <div className="border-b border-border/80 bg-background">
-                <PageInset>{toolbar}</PageInset>
+                <PageInset>{toolbar()}</PageInset>
               </div>
               {banners}
             </div>
@@ -83,6 +87,34 @@ export function TripWorkspace({
               </div>
             </PageInset>
           </div>
+          {present ? (
+            <div
+              className="trip-compact"
+              data-trip-compact
+              data-visible={shown ? "true" : "false"}
+              aria-hidden={shown ? undefined : true}
+            >
+              <div className="trip-compact__title">
+                <JauntHomeMark compact />
+                {onOpenTrips ? (
+                  <button
+                    type="button"
+                    className="trip-compact__switch"
+                    aria-haspopup="dialog"
+                    aria-expanded={tripsOpen}
+                    onClick={onOpenTrips}
+                  >
+                    <span className="trip-compact__name">{tripName}</span>
+                    <ChevronDown className="trip-compact__chevron" aria-hidden="true" />
+                    <span className="sr-only">Switch trip</span>
+                  </button>
+                ) : (
+                  <p className="trip-compact__name">{tripName}</p>
+                )}
+              </div>
+              <div className="trip-compact__tools">{toolbar({ compact: true })}</div>
+            </div>
+          ) : null}
           {composer}
         </div>
         {aside}
@@ -90,4 +122,72 @@ export function TripWorkspace({
       {extra}
     </PageShell>
   )
+}
+
+function usePhoneCompact(scrollRef: RefObject<HTMLDivElement | null>) {
+  const [compact, setCompact] = useState(false)
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const media = window.matchMedia("(max-width: 767px)")
+
+    const update = () => {
+      if (!media.matches) {
+        setCompact(false)
+        return
+      }
+      const mast = scroller.querySelector<HTMLElement>("[data-trip-mast]")
+      const toolbar = scroller.querySelector<HTMLElement>("[data-trip-toolbar]")
+      const height = (mast?.offsetHeight ?? 0) + (toolbar?.offsetHeight ?? 0)
+      setCompact(height > 0 && scroller.scrollTop > height - 1)
+    }
+
+    update()
+    scroller.addEventListener("scroll", update, { passive: true })
+    window.addEventListener("resize", update)
+    media.addEventListener("change", update)
+    return () => {
+      scroller.removeEventListener("scroll", update)
+      window.removeEventListener("resize", update)
+      media.removeEventListener("change", update)
+    }
+  }, [scrollRef])
+
+  return compact
+}
+
+function useCompactPresence(compact: boolean) {
+  const [present, setPresent] = useState(false)
+  const [shown, setShown] = useState(false)
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    let reveal = 0
+    const frame = requestAnimationFrame(() => {
+      if (!compact) {
+        setShown(false)
+        if (reduce) setPresent(false)
+        return
+      }
+      setPresent(true)
+      if (reduce) {
+        setShown(true)
+        return
+      }
+      reveal = requestAnimationFrame(() => setShown(true))
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      if (reveal) cancelAnimationFrame(reveal)
+    }
+  }, [compact])
+
+  useEffect(() => {
+    if (compact || shown) return
+    const timer = window.setTimeout(() => setPresent(false), 200)
+    return () => window.clearTimeout(timer)
+  }, [compact, shown])
+
+  return { present, shown }
 }

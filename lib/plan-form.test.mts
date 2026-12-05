@@ -351,6 +351,6 @@ test("headings and trip hints stay short", () => {
   assert.equal(headingFor("flight", true), "Edit flight")
   assert.equal(headingFor("place", false), "Add an activity")
   assert.equal(headingFor("place", true), "Edit activity")
-  assert.equal(tripPlaceHint("Vietnam '27"), "Vietnam")
-  assert.equal(tripPlaceHint("Lisbon with you"), "Lisbon")
+  assert.equal(tripPlaceHint("Lisbon '26"), "Lisbon")
+  assert.equal(tripPlaceHint("Porto with you"), "Porto")
 })

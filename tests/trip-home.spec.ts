@@ -5,7 +5,7 @@ const widths = [320, 375, 390, 1280] as const
 
 async function openTrip(page: Page, path = "/review?screen=trip") {
   await page.goto(path, { waitUntil: "domcontentloaded" })
-  await expect(page.getByRole("heading", { name: "Lisbon with you" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Lisbon '26" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "What's next" })).toBeVisible()
 }
 
