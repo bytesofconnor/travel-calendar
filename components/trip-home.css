@@ -111,6 +111,28 @@
   border-style: dashed;
 }
 
+.trip-home button.tile.trip-home__row {
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .trip-home button.tile.trip-home__row:hover {
+    border-color: color-mix(in oklab, var(--foreground) 46%, var(--line));
+    background-color: color-mix(in oklab, var(--foreground) 7%, var(--tile));
+    transform: none;
+  }
+}
+
+.trip-home button.tile.trip-home__row:active {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trip-home button.tile.trip-home__row {
+    transition: none;
+  }
+}
+
 .trip-home__claim-dot {
   width: var(--mark-dot);
   height: var(--mark-dot);

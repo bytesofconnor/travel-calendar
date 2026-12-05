@@ -1283,7 +1283,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                             type="button"
                             variant="ghost"
                             size="icon-lg"
-                            className="story-chrome__hit text-muted-foreground hover:text-foreground"
+                            className="story-chrome__hit"
                             aria-label="More actions"
                           >
                             <Ellipsis className="h-4 w-4" aria-hidden="true" />

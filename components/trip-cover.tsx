@@ -51,7 +51,7 @@ export function TripCover({
           ) : null}
           <div className="trip-cover__content">
             <div className="trip-cover__brand">
-              <JauntHomeMark tone="on-dark" compact />
+              <JauntHomeMark compact />
             </div>
             {onOpenTrips ? (
               <h1 className="m-0">
