@@ -75,7 +75,7 @@ export default function TermsPage() {
               <p className="mt-2">
                 Questions about these terms can be sent to{" "}
                 <a
-                  className="text-primary underline decoration-primary/40 underline-offset-4"
+                  className="inline-flex min-h-11 items-center text-primary underline decoration-primary/40 underline-offset-4"
                   href="mailto:connor.steven.barrett@gmail.com"
                 >
                   connor.steven.barrett@gmail.com

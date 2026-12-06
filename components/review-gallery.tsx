@@ -532,7 +532,7 @@ function TripFrame({
   const [calendarToken, setCalendarToken] = useState(REVIEW_CALENDAR_TOKEN)
 
   return (
-    <div data-review-ready="true" data-screen={screen} className="contents">
+    <div data-review-ready="true" data-screen={screen} className="min-w-0">
     <TripWorkspace
       mode={view}
       preserveScroll={preserveScroll}
