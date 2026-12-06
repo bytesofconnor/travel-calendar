@@ -113,6 +113,11 @@ test("a legacy host returns a path so sign-in lands on SITE_URL", async () => {
   }
 })
 
+test("a create link keeps /trips/new through Google", () => {
+  assert.equal(oauthRedirectTo("https://jauntcal.app/trips/new"), "/trips/new")
+  assert.equal(oauthRedirectTo("http://localhost:59316/trips/new?code=stale"), "/trips/new")
+})
+
 test("an unknown host stays a path so SITE_URL remains the fallback", () => {
   assert.equal(oauthRedirectTo("https://preview.example/?join=ab"), "/?join=ab")
 })

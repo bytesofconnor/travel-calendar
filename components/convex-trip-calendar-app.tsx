@@ -90,6 +90,7 @@ interface ConvexTripCalendarAppProps {
   tripId?: string
   planId?: string
   who?: string
+  start?: "create"
 }
 
 type ConvexTripDoc = {
@@ -162,7 +163,7 @@ function LoadingJourney({ label = "Loading your trip", detail }: { label?: strin
   return <TripLoader label={label} detail={detail} />
 }
 
-export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who }: ConvexTripCalendarAppProps) {
+export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who, start }: ConvexTripCalendarAppProps) {
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth()
   const { signIn, signOut } = useAuthActions()
   // Calendar store no longer drives primary workspace chrome (Together Story).
@@ -175,7 +176,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   )
 
   const [activeTripId, setActiveTripId] = useState<Id<"trips"> | null>(null)
-  const [showCreateJoin, setShowCreateJoin] = useState(false)
+  const [showCreateJoin, setShowCreateJoin] = useState(start === "create")
   const [createJoinMode, setCreateJoinMode] = useState<"create" | "join">("create")
   const [autoJoinAttempted, setAutoJoinAttempted] = useState(false)
 
@@ -1125,6 +1126,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         onVerifyEmailCode={() => void handleVerifyEmailCode()}
         onContinueWithGoogle={() => void handleContinueWithGoogle()}
         emailAuthEnabled={false}
+        notice={start === "create" ? "Sign in to start the trip." : undefined}
       />
     )
   }
