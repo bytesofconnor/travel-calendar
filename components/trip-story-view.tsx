@@ -112,8 +112,8 @@ export function PlanCard({
   const raw = [
     `${label}${word}`,
     compact || !item.authorName ? "" : `${item.authorName}${word}`,
-    compact || !item.confirmLine ? "" : `${item.confirmLine}${word}`,
     `${item.title}${word}`,
+    compact || !item.confirmLine ? "" : `${item.confirmLine}${word}`,
     described.parts.map((part) => `${part.text}${word}`).join(""),
     meta ? `${meta}${word}` : "",
     mustLine ? `${mustLine}${word}` : "",
