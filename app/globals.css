@@ -793,13 +793,19 @@
     background: var(--together);
   }
 
-  .create-join__title {
-    margin: 0;
-    max-width: 16ch;
-    font-family: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
+  .type-display,
+  .create-join__title,
+  .trip-cover__title {
+    font-family: var(--type-display);
     font-weight: 800;
     font-style: italic;
     font-stretch: 110%;
+    letter-spacing: -0.03em;
+  }
+
+  .create-join__title {
+    margin: 0;
+    max-width: 16ch;
     font-size: clamp(1.85rem, 6vw, 2.35rem);
     letter-spacing: -0.03em;
     line-height: 1.08;
@@ -1504,10 +1510,7 @@
   }
 
   .trip-cover__title {
-    font-family: var(--font-display);
     font-size: clamp(1.75rem, 6vw, 2rem);
-    font-weight: 700;
-    letter-spacing: -0.04em;
     line-height: 1.05;
     color: oklch(0.985 0.004 240);
     text-wrap: balance;

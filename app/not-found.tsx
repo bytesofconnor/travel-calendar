@@ -8,7 +8,7 @@ export default function NotFound() {
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground">
       <JauntHomeMark />
       <div className="space-y-2">
-        <h1 className="text-2xl font-medium tracking-tight">That page is not here.</h1>
+        <h1 className="type-display text-2xl">That page is not here.</h1>
         <p className="max-w-sm text-base leading-6 text-muted-foreground">
           The link does not match a page on {brand.name}.
         </p>
