@@ -791,23 +791,18 @@ svg.landing-hero__hills {
 .landing-window__chrome {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
   min-width: 0;
   min-height: 3.25rem;
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 1rem;
   border-bottom: 1px solid var(--line);
 }
 
-.landing-dots {
-  display: inline-flex;
-  gap: 0.35rem;
-}
-
-.landing-dots i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--ink) 32%, var(--tile));
+.landing-window__who {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
 }
 
 .landing-window__name {
@@ -819,6 +814,14 @@ svg.landing-hero__hills {
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.landing-window__line {
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.011em;
+  line-height: 1.3;
 }
 
 .landing-window__body {
