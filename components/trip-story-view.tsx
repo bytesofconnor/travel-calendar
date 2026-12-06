@@ -3,6 +3,7 @@
 import { Moon } from "lucide-react"
 
 import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
+import { LinkedNote } from "@/components/linked-note"
 import { goingLine } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
 import { PlanWhen } from "@/components/plan-when"
@@ -111,8 +112,8 @@ export function PlanCard({
   const raw = [
     `${label}${word}`,
     compact || !item.authorName ? "" : `${item.authorName}${word}`,
-    compact || !item.confirmLine ? "" : `${item.confirmLine}${word}`,
     `${item.title}${word}`,
+    compact || !item.confirmLine ? "" : `${item.confirmLine}${word}`,
     described.parts.map((part) => `${part.text}${word}`).join(""),
     meta ? `${meta}${word}` : "",
     mustLine ? `${mustLine}${word}` : "",
@@ -149,12 +150,10 @@ export function PlanCard({
             </span>
           ) : null}
         </span>
-        {!compact && item.confirmLine ? (
-          <span className="plan-card__by mt-0.5 block truncate text-right">
-            {item.confirmLine}{"\u200B"}
-          </span>
-        ) : null}
         <span className="plan-card__title">{item.title}{"\u200B"}</span>
+        {!compact && item.confirmLine ? (
+          <span className="plan-card__meta plan-card__status">{item.confirmLine}{"\u200B"}</span>
+        ) : null}
         <PlanWhen item={item} day={day} dayItems={dayItems} />
         {meta ? <span className="plan-card__meta">{meta}{"\u200B"}</span> : null}
         {bring ? <span className="plan-card__meta">Bring: {bring}{"\u200B"}</span> : null}
@@ -377,7 +376,7 @@ export function TripStoryView({
               {weather ? (
                 <DayWeather date={chapter.date} readings={weather.readings} units={weather.units} />
               ) : null}
-              {note ? <p className="story-chapter__note">{note}</p> : null}
+              {note ? <LinkedNote text={note} className="story-chapter__note" /> : null}
             </header>
             <div className="flex flex-col gap-2.5" role="list">
               {chapter.items.map((item) => {

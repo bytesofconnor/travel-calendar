@@ -184,8 +184,8 @@ function WindowCard({ plan, index }: { plan: TripItem; index: number }) {
   )
 }
 
-const blakePlans = plans.filter((plan) => plan.id === "flight-in" || plan.id === "dinner")
-const marcusPlans = plans.filter((plan) => plan.id === "stay" || plan.id === "dinner")
+const blakePlans = plans.filter((plan) => plan.authorName === "Blake Noodleman")
+const marcusPlans = plans.filter((plan) => plan.authorName === "Marcus Pringle")
 
 function TripWindow({
   person,
@@ -385,7 +385,7 @@ export function LandingBoard({
           </div>
           <div className="landing-caption landing-rise" style={riseStyle(0)}>
             <h2 className="landing-caption__lead">Blake has the flight. Marcus has the stay.</h2>
-            <p>Dinner on Grove is on both phones, and Tilly is on it.</p>
+            <p>Tilly has Dinner on Grove. Gus has the train.</p>
           </div>
           <div className="landing-card landing-month">
             <MonthDemo />
