@@ -75,7 +75,7 @@ export function CreateJoinScreen({
       </header>
 
       <div className="create-join__body">
-        <h1 className="create-join__title">Start a trip</h1>
+        <h1 className="create-join__title">{mode === "join" ? "Join a trip" : "Start a trip"}</h1>
         <SegmentedControl
           value={mode}
           onChange={onModeChange}

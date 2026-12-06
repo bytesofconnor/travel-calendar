@@ -33,6 +33,7 @@ interface LoginScreenProps {
   onContinueWithGoogle: () => void
   onStartDevBypass?: () => void
   emailAuthEnabled?: boolean
+  notice?: string
 }
 
 export function LoginScreen({
@@ -56,6 +57,7 @@ export function LoginScreen({
   onContinueWithGoogle,
   onStartDevBypass,
   emailAuthEnabled = true,
+  notice,
 }: LoginScreenProps) {
   const [showInviteCode, setShowInviteCode] = useState(Boolean(joinInput))
   const [emailOpened, setEmailOpened] = useState(false)
@@ -76,6 +78,11 @@ export function LoginScreen({
           </div>
           <p className="landing-hero__sub">Flights, stays and plans — and who is handling them.</p>
           <LandingGoogleButton onClick={onContinueWithGoogle} busy={isSigningInWithGoogle} />
+          {notice ? (
+            <p className="landing-note" role="status">
+              {notice}
+            </p>
+          ) : null}
           <div className="landing-auth">
             {joinInput && !emailAuthEnabled ? (
               <p className="landing-note" role="status">

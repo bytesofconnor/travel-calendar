@@ -28,7 +28,7 @@ test("create and join use the paper, the J, and the segmented control", async ({
     await page.setViewportSize({ width, height: 844 })
     for (const screen of ["create", "join"] as const) {
       await page.goto(`/review?screen=${screen}`, { waitUntil: "domcontentloaded" })
-      await expect(page.getByRole("heading", { name: "Start a trip" })).toBeVisible()
+      await expect(page.getByRole("heading", { name: screen === "join" ? "Join a trip" : "Start a trip" })).toBeVisible()
       await expect(page.getByText("Together")).toHaveCount(0)
       await expect(page.locator(".create-join__media, .spectrum-hairline, video")).toHaveCount(0)
       await expect(page.locator(".jaunt-home__mark")).toBeVisible()
@@ -75,4 +75,15 @@ test("create and join use the paper, the J, and the segmented control", async ({
       expect(results.violations, `${theme || "default"} ${scheme}`).toEqual([])
     }
   }
+})
+
+test("signed-out /trips/new shows sign-in, not the 404", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/trips/new", { waitUntil: "domcontentloaded" })
+  await expect(page.getByRole("heading", { name: "Make the most of your next jaunt." })).toBeVisible()
+  await expect(page.getByText("Sign in to start the trip.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Sign in with Google" }).first()).toBeVisible()
+  await expect(page.getByRole("heading", { name: "That page is not here." })).toHaveCount(0)
+  expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
