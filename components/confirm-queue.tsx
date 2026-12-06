@@ -48,7 +48,7 @@ export function ConfirmQueue({ rows, highlightedId, onConfirm, onReject }: Confi
                 <p className="text-sm text-foreground">{row.text}</p>
                 <a
                   href={row.glanceUrl}
-                  className="mt-1 block truncate text-[11px] text-muted-foreground underline-offset-4 hover:underline"
+                  className="mt-1 flex min-h-11 items-center truncate text-[11px] text-muted-foreground underline-offset-4 hover:underline"
                 >
                   {row.glanceUrl}
                 </a>

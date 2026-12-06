@@ -1,4 +1,26 @@
+"use client"
+
+import { useEffect } from "react"
+
 import { cn } from "@/lib/utils"
+
+function hideFocusInsideAriaHidden() {
+  const hidden = new Set(document.querySelectorAll<HTMLElement>("[aria-hidden='true']"))
+  for (const element of hidden) {
+    if (element === document.body || element === document.documentElement) continue
+    if (element.closest("[data-menu-inert]")) continue
+    if (!element.hasAttribute("data-menu-inert")) {
+      element.inert = true
+      element.setAttribute("data-menu-inert", "")
+    }
+  }
+  for (const element of document.querySelectorAll<HTMLElement>("[data-menu-inert]")) {
+    if (!hidden.has(element)) {
+      element.inert = false
+      element.removeAttribute("data-menu-inert")
+    }
+  }
+}
 
 export function SkipLink({
   href = "#main-content",
@@ -7,6 +29,24 @@ export function SkipLink({
   href?: string
   className?: string
 }) {
+  useEffect(() => {
+    hideFocusInsideAriaHidden()
+    const observer = new MutationObserver(hideFocusInsideAriaHidden)
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["aria-hidden"],
+    })
+    return () => {
+      observer.disconnect()
+      for (const element of document.querySelectorAll<HTMLElement>("[data-menu-inert]")) {
+        element.inert = false
+        element.removeAttribute("data-menu-inert")
+      }
+    }
+  }, [])
+
   return (
     <a
       href={href}
