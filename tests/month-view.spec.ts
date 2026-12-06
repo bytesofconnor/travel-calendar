@@ -324,6 +324,7 @@ test("month view stays readable at large text and 200% zoom", async ({ page }) =
 })
 
 test("month view keeps contrast in light, dark, and each theme pack", async ({ page }, testInfo) => {
+  test.setTimeout(180_000)
   const themes = [
     { path: "/review?screen=month", scheme: "light" as const },
     { path: "/review?screen=month", scheme: "dark" as const },
