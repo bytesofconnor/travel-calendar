@@ -4,7 +4,6 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 
 import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
 import { PlanCard } from "@/components/trip-story-view"
-import { Avatar } from "@/components/avatar"
 import { brand } from "@/lib/brand"
 import type { TripItem } from "@/lib/kanban-store"
 import { stayBarsForWeek, tripEdges, type MonthDayCell } from "@/lib/month-layout"
@@ -185,37 +184,35 @@ function WindowCard({ plan, index }: { plan: TripItem; index: number }) {
   )
 }
 
+const blakePlans = plans.filter((plan) => plan.id === "flight-in" || plan.id === "dinner")
+const marcusPlans = plans.filter((plan) => plan.id === "stay" || plan.id === "dinner")
+
 function TripWindow({
   person,
   side,
-  step,
+  line,
+  windowPlans,
 }: {
   person: AttendeeMember
   side: "blake" | "marcus"
-  step: number
+  line: string
+  windowPlans: TripItem[]
 }) {
   const given = person.displayName.split(" ")[0]
   return (
-    <div
-      className={`landing-window landing-window--${side}`}
-      aria-hidden={side === "blake" ? true : undefined}
-      inert={side === "blake" ? true : undefined}
-    >
+    <section className={`landing-window landing-window--${side}`} aria-label={`${given}. ${line}`}>
       <div className="landing-window__chrome">
-        <span className="landing-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <Avatar person={person} roster={members} size="header" />
-        <span className="landing-window__name">{given}</span>
+        <p className="landing-window__who">
+          <span className="landing-window__name">{given}</span>
+          <span className="landing-window__line">{line}</span>
+        </p>
       </div>
       <div className="landing-window__body">
-        {plans.map((plan, index) => (
-          <WindowCard key={plan.id} plan={plan} index={index + step} />
+        {windowPlans.map((plan, index) => (
+          <WindowCard key={plan.id} plan={plan} index={index} />
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -381,16 +378,14 @@ export function LandingBoard({
               <span className="landing-live">Live</span>
             </div>
             <div className="landing-pair">
-              <TripWindow person={blake} side="blake" step={0} />
-              <TripWindow person={marcus} side="marcus" step={0} />
+              <TripWindow person={blake} side="blake" line="Has the flight in" windowPlans={blakePlans} />
+              <TripWindow person={marcus} side="marcus" line="Has the stay" windowPlans={marcusPlans} />
             </div>
             <p className="landing-crew landing-rise" style={riseStyle(5)}>Blake, Marcus, Gus, and Tilly</p>
           </div>
           <div className="landing-caption landing-rise" style={riseStyle(0)}>
-            <h2 className="landing-caption__lead">Blake adds it. Marcus already sees it.</h2>
-            <p>
-              Dinner on Grove shows on both phones, with the person handling it. A shared Apple or Google calendar does not say who is on it.
-            </p>
+            <h2 className="landing-caption__lead">Blake has the flight. Marcus has the stay.</h2>
+            <p>Dinner on Grove is on both phones, and Tilly is on it.</p>
           </div>
           <div className="landing-card landing-month">
             <MonthDemo />
