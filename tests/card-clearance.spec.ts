@@ -36,21 +36,52 @@ test("plan text stays clear of the add button", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile-webkit", "Clearance runs on iPhone WebKit")
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
+  await page.goto("/review?screen=trip&today=2026-11-18", { waitUntil: "domcontentloaded" })
   await page.addStyleTag({ content: ":root { --safe-top: 47px !important; --safe-bottom: 34px !important; }" })
-  await expect(page.getByText("TAP to Lisbon").first()).toBeVisible()
+  await expect(page.getByText("Day 1").first()).toBeVisible()
   const status = page.locator(".plan-card__status").first()
   await expect(status).toBeVisible()
   const align = await status.evaluate((element) => getComputedStyle(element).textAlign)
   expect(align).toBe("left")
+  const ownerGap = await page.evaluate(() => {
+    const card = document.querySelector(".plan-card")
+    const owner = card?.querySelector(".plan-card__by")
+    if (!(card instanceof HTMLElement) || !(owner instanceof HTMLElement)) return null
+    const cardBox = card.getBoundingClientRect()
+    const ownerBox = owner.getBoundingClientRect()
+    return cardBox.right - ownerBox.right
+  })
+  expect(ownerGap).not.toBeNull()
+  expect(ownerGap!).toBeGreaterThan(8)
+  expect(ownerGap!).toBeLessThan(28)
   for (const theme of papers) {
     for (const scheme of ["light", "dark"] as const) {
       await applyTheme(page, theme, scheme)
+      await page.evaluate(() => {
+        const scroller = document.querySelector("[data-trip-scroll]")
+        if (scroller instanceof HTMLElement) scroller.scrollTop = scroller.scrollHeight
+      })
       expect(await coveredText(page), `${theme || "default"} ${scheme}`).toEqual([])
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow).toBeLessThanOrEqual(1)
     }
   }
+})
+
+test("a note url is a short link", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-webkit", "Note links run on iPhone WebKit")
+  await page.setViewportSize({ width: 360, height: 844 })
+  await page.goto("/review?screen=trip&today=2026-10-01", { waitUntil: "domcontentloaded" })
+  const note = page.locator(".story-chapter__note").first()
+  await expect(note).toBeVisible()
+  await expect(note).toContainText("Keys in the lockbox")
+  await expect(note).not.toContainText("https://")
+  const link = note.getByRole("link", { name: /airbnb\.com/ })
+  await expect(link).toBeVisible()
+  const box = await link.boundingBox()
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
 })
 
 test("a long trip title stays next to the chevron", async ({ page }, testInfo) => {
@@ -64,19 +95,24 @@ test("a long trip title stays next to the chevron", async ({ page }, testInfo) =
     const title = document.querySelector(".trip-cover__title")
     const chevron = document.querySelector(".trip-cover__chevron")
     if (!(title instanceof HTMLElement) || !(chevron instanceof Element)) return null
-    const titleBox = title.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(title)
+    const lines = [...range.getClientRects()]
+    const last = lines[lines.length - 1]
     const chevronBox = chevron.getBoundingClientRect()
+    if (!last) return null
     return {
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      titleRight: titleBox.right,
-      chevronRight: chevronBox.right,
-      sameBand: chevronBox.top < titleBox.bottom && chevronBox.bottom > titleBox.top,
+      gap: chevronBox.left - last.right,
+      sameLine: chevronBox.top < last.bottom && chevronBox.bottom > last.top,
       width: document.documentElement.clientWidth,
+      chevronRight: chevronBox.right,
     }
   })
   expect(box).not.toBeNull()
   expect(box!.overflow).toBeLessThanOrEqual(1)
-  expect(box!.titleRight).toBeLessThanOrEqual(box!.width + 1)
   expect(box!.chevronRight).toBeLessThanOrEqual(box!.width + 1)
-  expect(box!.sameBand).toBe(true)
+  expect(box!.sameLine).toBe(true)
+  expect(box!.gap).toBeGreaterThan(-2)
+  expect(box!.gap).toBeLessThan(20)
 })

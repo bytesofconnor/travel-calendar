@@ -3,7 +3,7 @@
 import { ExternalLink } from "lucide-react"
 
 import { getLocationById, type TripItem } from "@/lib/kanban-store"
-import { displayLink } from "@/lib/links"
+import { displayLink, linkify } from "@/lib/links"
 
 interface TripItemCardProps {
   item: TripItem
@@ -61,7 +61,9 @@ export function TripItemCard({ item, onEdit, compact = false }: TripItemCardProp
         </div>
         {item.notes && !compact && (
           <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-muted-foreground">
-            {item.notes}
+            {linkify(item.notes)
+              .map((part) => part.text)
+              .join("")}
           </p>
         )}
       </div>

@@ -3,6 +3,7 @@
 import { Moon } from "lucide-react"
 
 import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
+import { LinkedNote } from "@/components/linked-note"
 import { goingLine } from "@/lib/attendees"
 import { includesViewer } from "@/lib/audience"
 import { PlanWhen } from "@/components/plan-when"
@@ -375,7 +376,7 @@ export function TripStoryView({
               {weather ? (
                 <DayWeather date={chapter.date} readings={weather.readings} units={weather.units} />
               ) : null}
-              {note ? <p className="story-chapter__note">{note}</p> : null}
+              {note ? <LinkedNote text={note} className="story-chapter__note" /> : null}
             </header>
             <div className="flex flex-col gap-2.5" role="list">
               {chapter.items.map((item) => {

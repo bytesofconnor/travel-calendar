@@ -1564,10 +1564,11 @@
   }
 
   .trip-cover--compact .trip-cover__switch {
-    display: flex;
-    width: 100%;
+    display: inline-block;
+    max-width: 100%;
     min-width: 0;
-    align-items: flex-start;
+    vertical-align: top;
+    text-align: left;
   }
 
   .trip-cover--compact .trip-cover__switch:focus-visible {
@@ -1576,9 +1577,14 @@
 
   .trip-cover--compact .trip-cover__title {
     min-width: 0;
-    flex: 1 1 auto;
     font-size: clamp(1.35rem, 5vw, 1.85rem);
     overflow-wrap: anywhere;
+  }
+
+  .trip-cover--compact .trip-cover__chevron {
+    display: inline-block;
+    margin-inline-start: 0.35rem;
+    vertical-align: -0.15em;
   }
 
   .trip-cover--compact .trip-cover__meta {
@@ -3000,12 +3006,6 @@
     white-space: nowrap;
   }
 
-  @media (max-width: 767px) {
-    .page-frame__column--add .plan-card {
-      padding-inline-end: calc(56px + 1.75rem);
-    }
-  }
-
   .kind-chip {
     display: inline-flex;
     align-items: center;
@@ -3297,10 +3297,12 @@
   }
 
   .story-chapter__note {
+    min-width: 0;
     margin-top: 0.35rem;
     font-size: 0.8125rem;
     line-height: 1.4;
     color: var(--foreground);
+    overflow-wrap: anywhere;
   }
 
   .invite-banner {
