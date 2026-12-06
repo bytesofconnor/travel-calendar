@@ -149,12 +149,10 @@ export function PlanCard({
             </span>
           ) : null}
         </span>
-        {!compact && item.confirmLine ? (
-          <span className="plan-card__by mt-0.5 block truncate text-right">
-            {item.confirmLine}{"\u200B"}
-          </span>
-        ) : null}
         <span className="plan-card__title">{item.title}{"\u200B"}</span>
+        {!compact && item.confirmLine ? (
+          <span className="plan-card__meta plan-card__status">{item.confirmLine}{"\u200B"}</span>
+        ) : null}
         <PlanWhen item={item} day={day} dayItems={dayItems} />
         {meta ? <span className="plan-card__meta">{meta}{"\u200B"}</span> : null}
         {bring ? <span className="plan-card__meta">Bring: {bring}{"\u200B"}</span> : null}

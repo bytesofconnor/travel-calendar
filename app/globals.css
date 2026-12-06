@@ -1564,7 +1564,10 @@
   }
 
   .trip-cover--compact .trip-cover__switch {
+    display: flex;
+    width: 100%;
     min-width: 0;
+    align-items: flex-start;
   }
 
   .trip-cover--compact .trip-cover__switch:focus-visible {
@@ -1573,6 +1576,7 @@
 
   .trip-cover--compact .trip-cover__title {
     min-width: 0;
+    flex: 1 1 auto;
     font-size: clamp(1.35rem, 5vw, 1.85rem);
     overflow-wrap: anywhere;
   }
@@ -2984,6 +2988,22 @@
     font-size: 0.8125rem;
     font-weight: 600;
     line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .plan-card__status {
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-weight: 500;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 767px) {
+    .page-frame__column--add .plan-card {
+      padding-inline-end: calc(56px + 1.75rem);
+    }
   }
 
   .kind-chip {

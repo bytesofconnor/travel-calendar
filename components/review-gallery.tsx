@@ -650,6 +650,7 @@ export function ReviewGallery({
   party = null,
   who = null,
   today: todayProp = null,
+  name = null,
   actorSwitch = false,
   loaderDelay = null,
 }: {
@@ -658,6 +659,7 @@ export function ReviewGallery({
   party?: number | null
   who?: string | null
   today?: string | null
+  name?: string | null
   actorSwitch?: boolean
   loaderDelay?: number | null
 }) {
@@ -821,7 +823,7 @@ export function ReviewGallery({
     ? pickedTrip.name
     : timing
       ? "DC weekend"
-      : "Lisbon '26"
+      : (name ?? "Lisbon '26")
   const coverMeta = vietnam
     ? `Jun 11 – Jul 2 · 22 days · ${travelerLabel(roster, USER_ID)}`
     : timing
