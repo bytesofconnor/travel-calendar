@@ -17,7 +17,7 @@ export default function PrivacyPage() {
           <p className="text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
             {brand.name}
           </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground">
+          <h1 className="type-display mt-3 text-4xl text-foreground">
             Privacy Policy
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
