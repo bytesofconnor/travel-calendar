@@ -42,7 +42,7 @@ interface DaySheetProps {
   onOpenChange: (open: boolean) => void
   onSelectDate: (date: string) => void
   onOpenPlan: (item: TripItem) => void
-  onAdd: (date: string) => void
+  onAdd?: (date: string) => void
   viewerId?: string
   markOthers?: boolean
   othersOnDay?: number
@@ -237,11 +237,13 @@ export function DaySheet({
           )}
           {onShowEveryone ? <OthersCount count={othersOnDay} onShow={onShowEveryone} /> : null}
         </div>
-        <div className="day-sheet__footer">
-          <button type="button" className="day-sheet__add" onClick={() => onAdd(date)}>
-            + Add to this day
-          </button>
-        </div>
+        {onAdd ? (
+          <div className="day-sheet__footer">
+            <button type="button" className="day-sheet__add" onClick={() => onAdd(date)}>
+              + Add to this day
+            </button>
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   )
