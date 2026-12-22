@@ -1,7 +1,7 @@
-import { v } from "convex/values"
+import { ConvexError, v } from "convex/values"
 
 import type { Doc, Id } from "./_generated/dataModel"
-import { internalMutation, internalQuery } from "./_generated/server"
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import {
   agentAccessValidator,
@@ -14,6 +14,7 @@ import {
 } from "./lib/agentAccess"
 import { accessFromArgs, gateAgentTrip } from "./lib/agentGate"
 import { apiKeyPrefix, generateGrantKey, sha256Hex } from "./lib/apiKeys"
+import { getCurrentUserId, requireMembership, requireWriter } from "./lib/auth"
 
 type Ctx = QueryCtx | MutationCtx
 
@@ -37,6 +38,86 @@ function metaOf(grant: Doc<"agentGrants">) {
     createdAt: grant.createdAt,
     ...(grant.revokedAt !== undefined ? { revokedAt: grant.revokedAt } : {}),
   }
+}
+
+async function listGrantRows(ctx: Ctx, tripId: Id<"trips">) {
+  const grants = await ctx.db
+    .query("agentGrants")
+    .withIndex("by_trip", (q) => q.eq("tripId", tripId))
+    .collect()
+  return grants.map(metaOf).sort((left, right) => right.createdAt - left.createdAt)
+}
+
+async function insertGrantRow(
+  ctx: MutationCtx,
+  tripId: Id<"trips">,
+  userId: Id<"users">,
+  name: string,
+) {
+  const trimmed = name.trim()
+  if (!trimmed) {
+    return { ok: false as const, error: "name_required" as const }
+  }
+  const token = generateGrantKey()
+  const keyHash = await sha256Hex(token)
+  const createdAt = Date.now()
+  const grantId = await ctx.db.insert("agentGrants", {
+    tripId,
+    userId,
+    name: trimmed,
+    keyPrefix: apiKeyPrefix(token),
+    keyHash,
+    scopes: [...DEFAULT_GRANT_SCOPES],
+    createdAt,
+  })
+  return {
+    ok: true as const,
+    grantId,
+    token,
+    keyPrefix: apiKeyPrefix(token),
+    name: trimmed,
+    scopes: [...DEFAULT_GRANT_SCOPES],
+    confirmEnabled: false,
+    createdAt,
+  }
+}
+
+async function revokeGrantRow(ctx: MutationCtx, tripId: Id<"trips">, grantId: Id<"agentGrants">) {
+  const grant = await ctx.db.get(grantId)
+  if (!grant || grant.tripId !== tripId) {
+    return { ok: false as const, error: "grant_not_found" as const }
+  }
+  if (grant.revokedAt === undefined) {
+    await ctx.db.patch(grantId, { revokedAt: Date.now() })
+  }
+  const saved = await ctx.db.get(grantId)
+  if (!saved) {
+    return { ok: false as const, error: "grant_not_found" as const }
+  }
+  return { ok: true as const, grant: metaOf(saved) }
+}
+
+async function setGrantConfirmRow(
+  ctx: MutationCtx,
+  tripId: Id<"trips">,
+  grantId: Id<"agentGrants">,
+  confirm: boolean,
+) {
+  const grant = await ctx.db.get(grantId)
+  if (!grant || grant.tripId !== tripId || grant.revokedAt !== undefined) {
+    return { ok: false as const, error: "grant_not_found" as const }
+  }
+  const scopes = scopesWithConfirm(grant.scopes as AgentScope[], confirm)
+  const same =
+    scopes.length === grant.scopes.length && scopes.every((scope) => grant.scopes.includes(scope))
+  if (!same) {
+    await ctx.db.patch(grantId, { scopes })
+  }
+  const saved = await ctx.db.get(grantId)
+  if (!saved) {
+    return { ok: false as const, error: "grant_not_found" as const }
+  }
+  return { ok: true as const, grant: metaOf(saved) }
 }
 
 async function manageGate(
@@ -74,13 +155,9 @@ export async function listGrantsForAgent(
     }
     return { ok: false as const, error: "trip_not_found" as const }
   }
-  const grants = await ctx.db
-    .query("agentGrants")
-    .withIndex("by_trip", (q) => q.eq("tripId", tripId))
-    .collect()
   return {
     ok: true as const,
-    grants: grants.map(metaOf).sort((left, right) => right.createdAt - left.createdAt),
+    grants: await listGrantRows(ctx, tripId),
   }
 }
 
@@ -95,29 +172,18 @@ export async function createGrantForAgent(
   if (!gate.ok) {
     return gate
   }
-  const trimmed = name.trim()
-  if (!trimmed) {
-    return { ok: false as const, error: "name_required" as const }
+  const created = await insertGrantRow(ctx, tripId, userId, name)
+  if (!created.ok) {
+    return created
   }
-  const token = generateGrantKey()
-  const keyHash = await sha256Hex(token)
-  const grantId = await ctx.db.insert("agentGrants", {
-    tripId,
-    userId,
-    name: trimmed,
-    keyPrefix: apiKeyPrefix(token),
-    keyHash,
-    scopes: [...DEFAULT_GRANT_SCOPES],
-    createdAt: Date.now(),
-  })
   return {
     ok: true as const,
-    grantId,
-    token,
-    keyPrefix: apiKeyPrefix(token),
-    name: trimmed,
-    scopes: [...DEFAULT_GRANT_SCOPES],
-    confirmEnabled: false,
+    grantId: created.grantId,
+    token: created.token,
+    keyPrefix: created.keyPrefix,
+    name: created.name,
+    scopes: created.scopes,
+    confirmEnabled: created.confirmEnabled,
   }
 }
 
@@ -132,18 +198,7 @@ export async function revokeGrantForAgent(
   if (!gate.ok) {
     return gate
   }
-  const grant = await ctx.db.get(grantId)
-  if (!grant || grant.tripId !== tripId) {
-    return { ok: false as const, error: "grant_not_found" as const }
-  }
-  if (grant.revokedAt === undefined) {
-    await ctx.db.patch(grantId, { revokedAt: Date.now() })
-  }
-  const saved = await ctx.db.get(grantId)
-  if (!saved) {
-    return { ok: false as const, error: "grant_not_found" as const }
-  }
-  return { ok: true as const, grant: metaOf(saved) }
+  return await revokeGrantRow(ctx, tripId, grantId)
 }
 
 export async function setGrantConfirmForAgent(
@@ -158,21 +213,7 @@ export async function setGrantConfirmForAgent(
   if (!gate.ok) {
     return gate
   }
-  const grant = await ctx.db.get(grantId)
-  if (!grant || grant.tripId !== tripId || grant.revokedAt !== undefined) {
-    return { ok: false as const, error: "grant_not_found" as const }
-  }
-  const scopes = scopesWithConfirm(grant.scopes as AgentScope[], confirm)
-  const same =
-    scopes.length === grant.scopes.length && scopes.every((scope) => grant.scopes.includes(scope))
-  if (!same) {
-    await ctx.db.patch(grantId, { scopes })
-  }
-  const saved = await ctx.db.get(grantId)
-  if (!saved) {
-    return { ok: false as const, error: "grant_not_found" as const }
-  }
-  return { ok: true as const, grant: metaOf(saved) }
+  return await setGrantConfirmRow(ctx, tripId, grantId, confirm)
 }
 
 const grantError = v.union(
@@ -191,6 +232,84 @@ function tripIdOf(ctx: Ctx, raw: string) {
 function grantIdOf(ctx: Ctx, raw: string) {
   return ctx.db.normalizeId("agentGrants", raw)
 }
+
+export const list = query({
+  args: { tripId: v.id("trips") },
+  returns: v.array(grantMeta),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx)
+    await requireMembership(ctx, args.tripId, userId)
+    return await listGrantRows(ctx, args.tripId)
+  },
+})
+
+export const create = mutation({
+  args: {
+    tripId: v.id("trips"),
+    name: v.string(),
+  },
+  returns: v.object({
+    id: v.id("agentGrants"),
+    name: v.string(),
+    keyPrefix: v.string(),
+    scopes: v.array(agentScopeValidator),
+    confirmEnabled: v.boolean(),
+    createdAt: v.number(),
+    token: v.string(),
+  }),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx)
+    await requireWriter(ctx, args.tripId, userId)
+    const created = await insertGrantRow(ctx, args.tripId, userId, args.name)
+    if (!created.ok) {
+      throw new ConvexError("Name is required")
+    }
+    return {
+      id: created.grantId,
+      name: created.name,
+      keyPrefix: created.keyPrefix,
+      scopes: created.scopes,
+      confirmEnabled: created.confirmEnabled,
+      createdAt: created.createdAt,
+      token: created.token,
+    }
+  },
+})
+
+export const revoke = mutation({
+  args: {
+    tripId: v.id("trips"),
+    grantId: v.id("agentGrants"),
+  },
+  returns: grantMeta,
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx)
+    await requireWriter(ctx, args.tripId, userId)
+    const result = await revokeGrantRow(ctx, args.tripId, args.grantId)
+    if (!result.ok) {
+      throw new ConvexError("Grant not found")
+    }
+    return result.grant
+  },
+})
+
+export const setConfirm = mutation({
+  args: {
+    tripId: v.id("trips"),
+    grantId: v.id("agentGrants"),
+    confirm: v.boolean(),
+  },
+  returns: grantMeta,
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx)
+    await requireWriter(ctx, args.tripId, userId)
+    const result = await setGrantConfirmRow(ctx, args.tripId, args.grantId, args.confirm)
+    if (!result.ok) {
+      throw new ConvexError("Grant not found")
+    }
+    return result.grant
+  },
+})
 
 export const listForAgent = internalQuery({
   args: {

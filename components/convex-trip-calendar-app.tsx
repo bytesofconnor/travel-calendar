@@ -4,6 +4,7 @@ import { useAuthActions } from "@convex-dev/auth/react"
 import { useConvexAuth, useMutation, useQuery } from "convex/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
+  Bot,
   Calendar,
   Ellipsis,
   Image as ImageIcon,
@@ -61,6 +62,7 @@ import { StatusBanner } from "@/components/ds"
 import { ThemePackPickerMenuItems } from "@/components/theme-pack-menu"
 import { useTripThemePack } from "@/components/use-trip-theme-pack"
 import { AddToCalendarSheet } from "./add-to-calendar-sheet"
+import { AgentsSheet, type AgentGrantView, type MintedGrant } from "./agents-sheet"
 import { AddTripButton, type CaptureKind } from "./capture-dock"
 import { useDayWeather } from "./day-weather"
 import { PageShell } from "./page-shell"
@@ -181,6 +183,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [autoJoinAttempted, setAutoJoinAttempted] = useState(false)
 
   const bundle = useQuery(api.trips.getBundle, activeTripId ? { tripId: activeTripId } : "skip")
+  const grantsQuery = useQuery(
+    api.agentGrants.list,
+    isAuthenticated && activeTripId ? { tripId: activeTripId } : "skip",
+  )
   const pendingQuery = useQuery(
     api.proposals.pending,
     isAuthenticated && me ? (confirmId ? { confirmId } : {}) : "skip",
@@ -201,6 +207,9 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const placeIdea = useMutation(api.ideas.putOnDay)
   const ensureCalendar = useMutation(api.calendarFeeds.ensure)
   const resetCalendar = useMutation(api.calendarFeeds.reset)
+  const createGrant = useMutation(api.agentGrants.create)
+  const setGrantConfirm = useMutation(api.agentGrants.setConfirm)
+  const revokeGrant = useMutation(api.agentGrants.revoke)
   const addPacking = useMutation(api.packing.add)
   const togglePacking = useMutation(api.packing.toggle)
   const assignPacking = useMutation(api.packing.assign)
@@ -238,6 +247,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarToken, setCalendarToken] = useState<string | null>(null)
   const [calendarError, setCalendarError] = useState("")
+  const [agentsOpen, setAgentsOpen] = useState(false)
+  const [mintedGrant, setMintedGrant] = useState<MintedGrant | null>(null)
+  const [agentsError, setAgentsError] = useState("")
+  const [agentsBusy, setAgentsBusy] = useState(false)
   const [isRefreshingCover, setIsRefreshingCover] = useState(false)
   const [storyMode, setStoryMode] = useState<"list" | "month">("list")
   const [storyModeReady, setStoryModeReady] = useState(false)
@@ -1304,6 +1317,15 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                             <Calendar className="h-4 w-4" />
                             Add to calendar
                           </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setAgentsError("")
+                              setAgentsOpen(true)
+                            }}
+                          >
+                            <Bot className="h-4 w-4" />
+                            Agents
+                          </DropdownMenuItem>
                           <ThemePackPickerMenuItems
                             tripId={trip.id as Id<"trips">}
                             themePack={trip.themePack}
@@ -1551,6 +1573,77 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         onReset={async () => {
           const result = await resetCalendar({ tripId: trip.id as Id<"trips"> })
           setCalendarToken(result.token)
+        }}
+      />
+
+      <AgentsSheet
+        open={agentsOpen}
+        onOpenChange={(next) => {
+          setAgentsOpen(next)
+          if (!next) {
+            setMintedGrant(null)
+            setAgentsError("")
+          }
+        }}
+        tripId={trip.id}
+        tripName={trip.name}
+        grants={(grantsQuery ?? []).map(
+          (grant): AgentGrantView => ({
+            id: grant.id,
+            name: grant.name,
+            keyPrefix: grant.keyPrefix,
+            scopes: grant.scopes,
+            confirmEnabled: grant.confirmEnabled,
+            createdAt: grant.createdAt,
+            ...(grant.revokedAt !== undefined ? { revokedAt: grant.revokedAt } : {}),
+          }),
+        )}
+        minted={mintedGrant}
+        canManage={currentMember?.role === "owner" || currentMember?.role === "partner"}
+        busy={agentsBusy || grantsQuery === undefined}
+        error={agentsError}
+        onCreate={async (name) => {
+          setAgentsBusy(true)
+          setAgentsError("")
+          try {
+            const created = await createGrant({ tripId: trip.id as Id<"trips">, name })
+            setMintedGrant({
+              id: created.id,
+              name: created.name,
+              keyPrefix: created.keyPrefix,
+              scopes: created.scopes,
+              confirmEnabled: created.confirmEnabled,
+              createdAt: created.createdAt,
+              token: created.token,
+            })
+          } catch (error: unknown) {
+            setAgentsError(publicError(error, "Couldn't add that agent."))
+          } finally {
+            setAgentsBusy(false)
+          }
+        }}
+        onSetConfirm={async (grantId, confirm) => {
+          setAgentsError("")
+          try {
+            await setGrantConfirm({
+              tripId: trip.id as Id<"trips">,
+              grantId: grantId as Id<"agentGrants">,
+              confirm,
+            })
+          } catch (error: unknown) {
+            setAgentsError(publicError(error, "Couldn't update confirm."))
+          }
+        }}
+        onRevoke={async (grantId) => {
+          setAgentsError("")
+          try {
+            await revokeGrant({
+              tripId: trip.id as Id<"trips">,
+              grantId: grantId as Id<"agentGrants">,
+            })
+          } catch (error: unknown) {
+            setAgentsError(publicError(error, "Couldn't revoke that agent."))
+          }
         }}
       />
 
