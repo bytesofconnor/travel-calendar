@@ -37,6 +37,7 @@ const themes = [
 
 async function openAdd(page: Page) {
   await page.goto("/review?screen=trip", { waitUntil: "domcontentloaded" })
+  await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
   await page.getByRole("button", { name: "Add to the trip" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByRole("button", { name: "Paste confirmation" })).toBeVisible()
@@ -71,7 +72,7 @@ test("paste confirmation fills a flight and a stay at 390px", async ({ page }) =
   await dialog.getByLabel("Confirmation text").fill(flightPaste)
   await expect(dialog.getByText("Parsed preview")).toBeVisible()
   await expect(dialog.getByText("Travel", { exact: true })).toBeVisible()
-  await expect(dialog.getByText("TP 204")).toBeVisible()
+  await expect(dialog.getByText("TP 204", { exact: true })).toBeVisible()
   await dialog.getByRole("button", { name: "Fill plan" }).click()
   await expect(dialog.getByRole("heading", { name: "Add a flight" })).toBeVisible()
   await expect(dialog.getByLabel("From")).toHaveValue("MSP")
@@ -149,6 +150,7 @@ test("the paste pane keeps contrast in light and dark", async ({ page }, testInf
   for (const theme of themes) {
     await page.emulateMedia({ colorScheme: theme.scheme, reducedMotion: "reduce" })
     await page.goto(`/review?screen=trip${theme.query}`, { waitUntil: "domcontentloaded" })
+    await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
     if (theme.scheme === "dark") {
       await expect(page.locator("html")).toHaveClass(/dark/, { timeout: 5000 })
     }

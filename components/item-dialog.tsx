@@ -749,7 +749,6 @@ export function ItemDialog({
                 type="button"
                 size="lg"
                 className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal rounded-md px-4"
-                disabled={parsePastePlan(pasteText).confidence === "none"}
                 onClick={fillFromPaste}
               >
                 Fill plan
