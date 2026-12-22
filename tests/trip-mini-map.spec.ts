@@ -77,6 +77,20 @@ test("mini maps stay on screen at 390px in dark mode", async ({ page }) => {
   await noSideScroll(page)
 })
 
+test("phone month day shows the day route", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openTrip(page)
+  await page.getByRole("button", { name: "Month", exact: true }).click()
+  const agenda = page.locator("[data-phone-day='2026-11-18']")
+  await expect(agenda).toBeVisible()
+  const dayRoute = agenda.locator("[data-trip-mini-map=day]")
+  await expect(dayRoute).toBeVisible()
+  await expect(dayRoute.locator(".trip-mini-map__pin")).toHaveCount(2)
+  await noSideScroll(page)
+  await page.setViewportSize({ width: 360, height: 800 })
+  await noSideScroll(page)
+})
+
 test("share page shows the day route and stop map", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/s/${REVIEW_SHARE_TOKEN}`, { waitUntil: "domcontentloaded" })
