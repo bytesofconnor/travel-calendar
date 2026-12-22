@@ -5228,6 +5228,14 @@ button.traveler-face--selected:has(.avatar),
   }
 }
 
+[data-slot="sheet-title"].type-display {
+  font-family: var(--type-display);
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: 110%;
+  letter-spacing: -0.03em;
+}
+
 .proposal-queue {
   border-bottom: 1px solid var(--border);
   background: var(--card);

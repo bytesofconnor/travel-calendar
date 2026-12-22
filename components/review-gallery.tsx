@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Calendar, Ellipsis } from "lucide-react"
+import { Bot, Calendar, Ellipsis } from "lucide-react"
 
 import type { Id } from "@/convex/_generated/dataModel"
 import { AddTripButton } from "@/components/capture-dock"
@@ -25,6 +25,11 @@ import { TripListBody, type DayLand } from "@/components/trip-list-body"
 import { TripsSheet } from "@/components/trips-sheet"
 import { useTripThemePack } from "@/components/use-trip-theme-pack"
 import { AddToCalendarSheet } from "@/components/add-to-calendar-sheet"
+import {
+  AgentsSheet,
+  type AgentGrantView,
+  type MintedGrant,
+} from "@/components/agents-sheet"
 import { SaveErrorBanner } from "@/components/save-error-banner"
 import { Button } from "@/components/ui/button"
 import { OthersCount, useAudience } from "@/components/audience-toggle"
@@ -60,6 +65,25 @@ const USER_ID = "user_connor"
 const REVIEW_TRIP_ID = "trips_review" as Id<"trips">
 const REVIEW_CALENDAR_TOKEN = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 const REVIEW_CALENDAR_TOKEN_RESET = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+const REVIEW_AGENT_SITE = "https://bright-mouse-917.convex.site"
+const REVIEW_AGENT_CREATED = Date.parse("2026-11-01T12:00:00.000Z")
+
+const REVIEW_GRANTS: AgentGrantView[] = [
+  {
+    id: "grant_lisbon_helper",
+    name: "Lisbon helper",
+    keyPrefix: "tg_lisbon",
+    scopes: ["read", "propose"],
+    confirmEnabled: false,
+    createdAt: REVIEW_AGENT_CREATED,
+  },
+]
+
+function mintReviewToken() {
+  const bytes = new Uint8Array(24)
+  crypto.getRandomValues(bytes)
+  return `tg_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`
+}
 
 const members: TripMember[] = [
   { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Blake Noodleman", image: "/avatars/connor.svg" },
@@ -606,6 +630,7 @@ function TripFrame({
   tools,
   audience,
   onAudience,
+  canManageAgents,
   proposals,
   highlightedProposalId,
   onConfirmProposal,
@@ -632,6 +657,7 @@ function TripFrame({
   tools?: ReactNode
   audience: Audience | null
   onAudience: (audience: Audience) => void
+  canManageAgents: boolean
   proposals: ProposalCardModel[]
   highlightedProposalId: string | null
   onConfirmProposal: (proposalId: string) => void
@@ -641,8 +667,11 @@ function TripFrame({
 }) {
   const [menuOpen, setMenuOpen] = useState(screen === "theme")
   const [calendarOpen, setCalendarOpen] = useState(screen === "calendar")
+  const [agentsOpen, setAgentsOpen] = useState(screen === "agents")
   const [saveFailed, setSaveFailed] = useState(screen === "save-error")
   const [calendarToken, setCalendarToken] = useState(REVIEW_CALENDAR_TOKEN)
+  const [grants, setGrants] = useState<AgentGrantView[]>(REVIEW_GRANTS)
+  const [minted, setMinted] = useState<MintedGrant | null>(null)
 
   return (
     <div data-review-ready="true" data-screen={screen} className="min-w-0">
@@ -691,6 +720,10 @@ function TripFrame({
                             <Calendar className="h-4 w-4" />
                             Add to calendar
                           </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setAgentsOpen(true)}>
+                            <Bot className="h-4 w-4" />
+                            Agents
+                          </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <TemperatureMenuItems units={units} onChange={onUnits} />
                           <DropdownMenuSeparator />
@@ -735,6 +768,53 @@ function TripFrame({
           )
         }}
       />
+      <AgentsSheet
+        open={agentsOpen}
+        onOpenChange={(next) => {
+          setAgentsOpen(next)
+          if (!next) setMinted(null)
+        }}
+        tripId={TRIP_ID}
+        tripName="Lisbon '26"
+        grants={grants}
+        minted={minted}
+        canManage={canManageAgents}
+        siteUrl={REVIEW_AGENT_SITE}
+        onCreate={(name) => {
+          const token = mintReviewToken()
+          const created: MintedGrant = {
+            id: `grant_${Date.now()}`,
+            name,
+            keyPrefix: token.slice(0, 10),
+            scopes: ["read", "propose"],
+            confirmEnabled: false,
+            createdAt: Date.now(),
+            token,
+          }
+          setGrants((current) => [created, ...current])
+          setMinted(created)
+        }}
+        onSetConfirm={(grantId, confirm) => {
+          setGrants((current) =>
+            current.map((grant) => {
+              if (grant.id !== grantId || grant.revokedAt !== undefined) return grant
+              const scopes: AgentGrantView["scopes"] = confirm
+                ? ["read", "propose", "confirm"]
+                : ["read", "propose"]
+              return { ...grant, confirmEnabled: confirm, scopes }
+            }),
+          )
+        }}
+        onRevoke={(grantId) => {
+          setGrants((current) =>
+            current.map((grant) =>
+              grant.id === grantId && grant.revokedAt === undefined
+                ? { ...grant, revokedAt: Date.now() }
+                : grant,
+            ),
+          )
+        }}
+      />
     </div>
   )
 }
@@ -758,6 +838,7 @@ export function ReviewGallery({
   who = null,
   today: todayProp = null,
   name = null,
+  role = null,
   actorSwitch = false,
   loaderDelay = null,
   proposalId = null,
@@ -769,6 +850,7 @@ export function ReviewGallery({
   who?: string | null
   today?: string | null
   name?: string | null
+  role?: string | null
   actorSwitch?: boolean
   loaderDelay?: number | null
   proposalId?: string | null
@@ -1077,6 +1159,7 @@ export function ReviewGallery({
         selectedUserId={selectedUser(scope, USER_ID)}
         audience={scopeAudience(scope)}
         onAudience={(next) => commit({ kind: next })}
+        canManageAgents={role !== "viewer"}
         onSelectPerson={(userId) => commit(chooseFace(scope, userId, USER_ID))}
         proposals={showProposals ? pending : []}
         highlightedProposalId={proposalId}

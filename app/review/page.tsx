@@ -24,6 +24,7 @@ export default async function ReviewPage({
     today?: string | string[]
     delay?: string | string[]
     name?: string | string[]
+    role?: string | string[]
     proposal?: string | string[]
     confirm?: string | string[]
     viewer?: string | string[]
@@ -44,13 +45,14 @@ export default async function ReviewPage({
   const today = typeof params.today === "string" ? params.today : null
   const nameRaw = typeof params.name === "string" ? params.name.trim() : ""
   const name = nameRaw.length > 0 && nameRaw.length <= 80 && !/[\u0000-\u001f]/.test(nameRaw) ? nameRaw : null
+  const role = params.role === "viewer" ? "viewer" : null
   const proposalId =
     typeof params.proposal === "string" && params.proposal.trim()
       ? params.proposal.trim()
       : typeof params.confirm === "string" && params.confirm.trim()
         ? params.confirm.trim()
         : null
-  const viewer = params.viewer === "1"
+  const viewer = params.viewer === "1" || role === "viewer"
   if (screen === "pair") {
     const room = typeof params.room === "string" ? params.room : ""
     const member = params.member === "partner" ? "partner" : params.member === "owner" ? "owner" : ""
@@ -66,6 +68,7 @@ export default async function ReviewPage({
       who={who}
       today={today}
       name={name}
+      role={role}
       actorSwitch
       loaderDelay={loaderDelay}
       proposalId={proposalId}
