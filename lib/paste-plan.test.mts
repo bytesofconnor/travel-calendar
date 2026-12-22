@@ -63,7 +63,7 @@ Passenger: Gus Butterfield
 
 const restaurant = `
 Taberna da Rua das Flores
-Reservation confirmed
+Dinner reservation confirmed
 Friday, June 12, 2026 at 8:00 PM
 Party of 4 for Gus Butterfield
 Confirmation: TDF441
@@ -98,6 +98,21 @@ test("a date without a year stays empty", () => {
   assert.equal(parsed.endDate, "")
 })
 
+test("ISO dates and 24-hour times stay on the parsed plan", () => {
+  const parsed = parsePastePlan(
+    "Flight UA 881\nFrom: JFK\nTo: LHR\nDate: 2026-06-12\nDepart: 14:30\nArrive: 2026-06-13 02:10\nConfirmation: UA881ZX",
+  )
+  assert.equal(parsed.kind, "travel")
+  assert.equal(parsed.from, "JFK")
+  assert.equal(parsed.to, "LHR")
+  assert.equal(parsed.flightCode, "UA 881")
+  assert.equal(parsed.startDate, "2026-06-12")
+  assert.equal(parsed.endDate, "2026-06-13")
+  assert.equal(parsed.startTime, "14:30")
+  assert.equal(parsed.endTime, "02:10")
+  assert.equal(parsed.title.includes("UA881ZX"), false)
+})
+
 test("slash dates use US month/day unless the first number is past 12", () => {
   const us = parsePastePlan("Hotel AlmaLusa Baixa\nCheck-in: 6/12/26\nCheck-out: 6/16/26")
   assert.equal(us.startDate, "2026-06-12")
@@ -121,6 +136,7 @@ test("a domestic flight fills route, times, code, and confirmation notes", () =>
   assert.equal(parsed.confirmation, "NDL412")
   assert.equal(parsed.linkUrl, "https://www.delta.com/receipt/NDL412")
   assert.equal(parsed.notes, "Confirmation NDL412")
+  assert.equal(parsed.title, "Delta DL 412 MSP → JFK")
   assert.equal(parsed.title.includes("NDL412"), false)
   assert.equal(parsed.title.includes("https://"), false)
   assert.equal(parsed.confidence, "high")
@@ -138,6 +154,7 @@ test("an overnight international flight keeps both dates", () => {
   assert.equal(parsed.startTime, "18:40")
   assert.equal(parsed.endTime, "08:15")
   assert.equal(parsed.confirmation, "TP9K2L")
+  assert.equal(parsed.title, "TAP TP 204 MSP → LIS")
   assert.equal(parsed.title.includes("TP9K2L"), false)
 })
 
@@ -185,7 +202,7 @@ test("a train ticket is travel with train mode", () => {
 test("a restaurant reservation is an activity", () => {
   const parsed = parsePastePlan(restaurant)
   assert.equal(parsed.kind, "place")
-  assert.equal(parsed.title, "Taberna da Rua das Flores")
+  assert.equal(parsed.title, "Dinner at Taberna da Rua das Flores")
   assert.equal(parsed.startDate, "2026-06-12")
   assert.equal(parsed.startTime, "20:00")
   assert.equal(parsed.confirmation, "TDF441")
@@ -212,6 +229,7 @@ test("draftFromPaste maps travel to flight and fills airport zones", () => {
   assert.equal(next.from, "MSP")
   assert.equal(next.to, "LIS")
   assert.equal(next.flightCode, "TP 204")
+  assert.equal(next.customTitle, "TAP TP 204 MSP → LIS")
   assert.equal(next.startDate, "2026-06-12")
   assert.equal(next.endDate, "2026-06-13")
   assert.equal(next.startTime, "18:40")
@@ -249,7 +267,7 @@ test("draftFromPaste fills an activity name from the parsed title", () => {
   const parsed = parsePastePlan(restaurant)
   const next = draftFromPaste(parsed, currentDraft())
   assert.equal(next.type, "place")
-  assert.equal(next.name, "Taberna da Rua das Flores")
+  assert.equal(next.name, "Dinner at Taberna da Rua das Flores")
   assert.equal(next.startDate, "2026-06-12")
   assert.equal(next.startTime, "20:00")
   assert.equal(next.notes, "Confirmation TDF441")

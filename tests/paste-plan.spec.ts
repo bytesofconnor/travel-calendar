@@ -72,7 +72,7 @@ test("paste confirmation fills a flight and a stay at 390px", async ({ page }) =
   await dialog.getByLabel("Confirmation text").fill(flightPaste)
   await expect(dialog.getByText("Parsed preview")).toBeVisible()
   await expect(dialog.getByText("Travel", { exact: true })).toBeVisible()
-  await expect(dialog.getByText("TP 204", { exact: true })).toBeVisible()
+  await expect(dialog.getByText("TAP TP 204 MSP → LIS")).toBeVisible()
   await dialog.getByRole("button", { name: "Fill plan" }).click()
   await expect(dialog.getByRole("heading", { name: "Add a flight" })).toBeVisible()
   await expect(dialog.getByLabel("From")).toHaveValue("MSP")

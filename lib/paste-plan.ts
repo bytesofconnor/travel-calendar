@@ -455,12 +455,34 @@ function readTitle(
 ): string {
   let title = ""
   if (kind === "stay") title = fields.where
-  else if (kind === "travel") {
-    if (fields.flightCode) title = fields.flightCode
-    else if (fields.from && fields.to) title = `${fields.from} to ${fields.to}`
-    else title = firstContentLine(text)
-  } else if (kind === "place") title = firstContentLine(text)
+  else if (kind === "travel") title = travelTitleFrom(text, fields)
+  else if (kind === "place") title = placeTitle(text)
   return cleanTitle(title, fields.confirmation, fields.linkUrl)
+}
+
+function travelTitleFrom(
+  text: string,
+  fields: { from: string; to: string; flightCode: string },
+): string {
+  const carrier = carrierName(text)
+  const route = fields.from && fields.to ? `${fields.from} → ${fields.to}` : ""
+  const title = [carrier, fields.flightCode, route].filter(Boolean).join(" ")
+  return title || firstContentLine(text)
+}
+
+function carrierName(text: string): string {
+  const line = firstContentLine(text)
+  if (!line) return ""
+  if (/\b(hotel|airbnb|hostel|taberna|restaurant|museum)\b/i.test(line)) return ""
+  return line.replace(/\s+(Air Lines|Airlines|Airways|Air Portugal)$/i, "").trim()
+}
+
+function placeTitle(text: string): string {
+  const name = firstContentLine(text)
+  if (!name) return ""
+  if (/\bdinner\b/i.test(text) && !/^dinner\b/i.test(name)) return `Dinner at ${name}`
+  if (/\blunch\b/i.test(text) && !/^lunch\b/i.test(name)) return `Lunch at ${name}`
+  return name
 }
 
 function firstContentLine(text: string): string {
