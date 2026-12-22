@@ -248,7 +248,10 @@ test("weather sits in the day list and the month panel, not the phone day cell",
     }
     if (shown(".month-phone-day")) return "phone"
     if (shown(".month-agenda")) return "agenda"
-    if (shown(".month-day")) return "sheet"
+    const desktopCell = [...document.querySelectorAll('[role="gridcell"]')].some((cell) =>
+      (cell.getAttribute("aria-label") ?? cell.textContent ?? "").includes("November 18"),
+    )
+    if (shown(".month-day") && desktopCell) return "sheet"
     return null
   })
   await expect(page.locator(".month-day .weather-chip")).toHaveCount(0)
