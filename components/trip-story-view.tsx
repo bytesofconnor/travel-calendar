@@ -21,6 +21,7 @@ import {
   type PlanKind,
 } from "@/lib/trip-kind"
 import { TravelMark } from "@/components/travel-mark"
+import { TravelRouteArc } from "@/components/travel-route-arc"
 import { LiveWhisper } from "@/components/live-whisper"
 import { bringLineForPlan, mustHaveCount, type PackRecord } from "@/lib/packing"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
@@ -157,6 +158,7 @@ export function PlanCard({
           ) : null}
         </span>
         <span className="plan-card__title">{item.title}{"\u200B"}</span>
+        {compact ? null : <TravelRouteArc item={item} />}
         {!compact && item.confirmLine ? (
           <span className="plan-card__meta plan-card__status">{item.confirmLine}{"\u200B"}</span>
         ) : null}

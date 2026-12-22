@@ -43,6 +43,7 @@ import { draftFromPaste, parsePastePlan, type ParsedPastePlan } from "@/lib/past
 import type { GeoPlace, PlanType, TravelMode } from "@/lib/plan-types"
 import { modeKeepsArriveDay, TRAVEL_MODES } from "@/lib/travel-mode"
 import { TravelMark, travelIcon } from "@/components/travel-mark"
+import { TravelRouteArc } from "@/components/travel-route-arc"
 import type { TripItem, TripItemInput } from "@/lib/kanban-store"
 import type { WeatherUnits } from "@/lib/weather"
 
@@ -1011,6 +1012,7 @@ function PlanDetail({
         <KindMark item={item} />
         <p className="plan-detail__when">{formatPlanSpan(item.startDate, item.endDate)}</p>
         {clock ? <p className="plan-detail__clock">{clock}</p> : singleDay ? <p className="plan-detail__clock">All day</p> : null}
+        <TravelRouteArc item={item} size="detail" />
         {place ? <p className="plan-detail__place">{place}</p> : null}
         {people.length > 0 ? (
           <div>
