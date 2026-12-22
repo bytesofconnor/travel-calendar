@@ -67,7 +67,7 @@ import { PageShell } from "./page-shell"
 import { TemperatureMenuItems } from "./weather-chip"
 import { TripWorkspace } from "./trip-workspace"
 import { ConfirmQueue } from "./confirm-queue"
-import { useProposalLand, type ProposalCardModel } from "./proposal-card"
+import { revealProposalNotice, useProposalLand, type ProposalCardModel } from "./proposal-card"
 import { CreateJoinScreen } from "./create-join-screen"
 import { ItemDialog } from "./item-dialog"
 import { LoginScreen } from "./login-screen"
@@ -1057,6 +1057,7 @@ export function ConvexTripCalendarApp({ joinCode, proposalId, tripId, planId, wh
         }
       }
       setShareMessage("Confirmed.")
+      window.requestAnimationFrame(() => revealProposalNotice())
       window.setTimeout(() => setShareMessage(""), 2000)
     } catch (error) {
       clearSaveRetry(); setErrorMessage(publicError(error, "Unable to confirm."))
@@ -1071,6 +1072,7 @@ export function ConvexTripCalendarApp({ joinCode, proposalId, tripId, planId, wh
     try {
       await rejectProposal({ proposalId: proposalId as Id<"proposals"> })
       setShareMessage("Dismissed.")
+      window.requestAnimationFrame(() => revealProposalNotice())
       window.setTimeout(() => setShareMessage(""), 2000)
     } catch (error) {
       clearSaveRetry(); setErrorMessage(publicError(error, "Unable to dismiss."))

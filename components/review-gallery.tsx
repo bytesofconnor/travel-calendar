@@ -9,7 +9,7 @@ import { useDayWeather } from "@/components/day-weather"
 import { TripWorkspace } from "@/components/trip-workspace"
 import { TemperatureMenuItems } from "@/components/weather-chip"
 import { ConfirmQueue } from "@/components/confirm-queue"
-import { useProposalLand, type ProposalCardModel } from "@/components/proposal-card"
+import { revealProposalNotice, useProposalLand, type ProposalCardModel } from "@/components/proposal-card"
 import { proposalDiff, proposalListDate, type ProposalKind, type ProposalSnapshot } from "@/lib/proposal-diff"
 import { glanceUrl } from "@/shared/confirmCopy"
 import { CreateJoinScreen } from "@/components/create-join-screen"
@@ -706,7 +706,7 @@ function TripFrame({
         saveFailed ? (
           <SaveErrorBanner onRetry={() => setSaveFailed(false)} />
         ) : proposalNotice ? (
-          <p className="px-4 py-2 text-sm font-semibold" role="status">
+          <p className="proposal-notice px-4 py-2 text-sm font-semibold" role="status">
             {proposalNotice}
           </p>
         ) : null
@@ -1083,10 +1083,12 @@ export function ReviewGallery({
         onConfirmProposal={(id) => {
           setPending((current) => current.filter((row) => row.proposalId !== id))
           setProposalNotice("Confirmed.")
+          window.requestAnimationFrame(() => revealProposalNotice())
         }}
         onDismissProposal={(id) => {
           setPending((current) => current.filter((row) => row.proposalId !== id))
           setProposalNotice("Dismissed.")
+          window.requestAnimationFrame(() => revealProposalNotice())
         }}
         proposalNotice={proposalNotice}
         onAdd={openAdd}
@@ -1144,10 +1146,12 @@ export function ReviewGallery({
             onConfirmProposal={(id) => {
               setPending((current) => current.filter((row) => row.proposalId !== id))
               setProposalNotice("Confirmed.")
+              window.requestAnimationFrame(() => revealProposalNotice())
             }}
             onDismissProposal={(id) => {
               setPending((current) => current.filter((row) => row.proposalId !== id))
               setProposalNotice("Dismissed.")
+              window.requestAnimationFrame(() => revealProposalNotice())
             }}
             markOthers={scope.kind === "everyone"}
             home={

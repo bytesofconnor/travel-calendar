@@ -49,12 +49,30 @@ test("inline Confirm and Dismiss work on the Lisbon list", async ({ page }) => {
   const inline = page.locator("#proposal-prop_market")
   await expect(inline).toBeVisible()
   await inline.getByRole("button", { name: "Confirm" }).click()
-  await expect(page.getByRole("status").filter({ hasText: "Confirmed." })).toBeVisible()
+  const confirmed = page.getByRole("status").filter({ hasText: "Confirmed." })
+  await expect(confirmed).toBeVisible()
+  await expect
+    .poll(async () => {
+      const box = await confirmed.boundingBox()
+      const viewport = page.viewportSize()
+      if (!box || !viewport) return false
+      return box.y >= 0 && box.y + box.height <= viewport.height
+    })
+    .toBe(true)
   await expect(page.locator("[data-proposal-card='prop_market']")).toHaveCount(0)
 
   const update = page.locator("#proposal-prop_checkin")
   await update.getByRole("button", { name: "Dismiss" }).click()
-  await expect(page.getByRole("status").filter({ hasText: "Dismissed." })).toBeVisible()
+  const dismissed = page.getByRole("status").filter({ hasText: "Dismissed." })
+  await expect(dismissed).toBeVisible()
+  await expect
+    .poll(async () => {
+      const box = await dismissed.boundingBox()
+      const viewport = page.viewportSize()
+      if (!box || !viewport) return false
+      return box.y >= 0 && box.y + box.height <= viewport.height
+    })
+    .toBe(true)
   await expect(page.locator("[data-proposal-card='prop_checkin']")).toHaveCount(0)
 })
 
@@ -85,7 +103,14 @@ for (const viewport of [
       .poll(async () => {
         const box = await card.boundingBox()
         if (!box) return false
-        return box.y < viewport.height && box.y + box.height > 0
+        const header = await page.evaluate(() => {
+          const compact = document.querySelector("[data-trip-compact][data-visible='true']")
+          if (compact instanceof HTMLElement) return compact.getBoundingClientRect().bottom
+          const toolbar = document.querySelector("[data-trip-toolbar]")
+          if (toolbar instanceof HTMLElement) return toolbar.getBoundingClientRect().bottom
+          return 0
+        })
+        return box.y >= header - 1 && box.y < viewport.height && box.y + Math.min(box.height, 44) > header
       })
       .toBe(true)
   })

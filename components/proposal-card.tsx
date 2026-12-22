@@ -31,19 +31,63 @@ export function proposalAnchorId(
   return listDate ? `proposal-queue-${proposalId}` : `proposal-${proposalId}`
 }
 
-function landOnProposal(proposalId: string) {
+function phoneSafeTop() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue("--safe-top")
+  const value = Number.parseFloat(raw)
+  return Number.isFinite(value) ? value : 0
+}
+
+function headerBottom(node: HTMLElement) {
+  if (window.matchMedia("(max-width: 767px)").matches) {
+    const compact = document.querySelector("[data-trip-compact]")
+    if (compact instanceof HTMLElement) {
+      const bottom = compact.getBoundingClientRect().bottom
+      if (bottom > 8) return bottom
+    }
+    return 96 + phoneSafeTop()
+  }
+  const scroller = node.closest("[data-trip-scroll]")
+  if (scroller instanceof HTMLElement) {
+    const toolbar = scroller.querySelector("[data-trip-toolbar]")
+    if (toolbar instanceof HTMLElement) {
+      const position = getComputedStyle(toolbar).position
+      if (position === "sticky" || position === "fixed") {
+        return toolbar.getBoundingClientRect().bottom
+      }
+    }
+    return scroller.getBoundingClientRect().top
+  }
+  return 0
+}
+
+export function revealProposalNotice() {
+  const scroller = document.querySelector("[data-trip-scroll]")
+  if (scroller instanceof HTMLElement) {
+    scroller.scrollTo({ top: 0, behavior: "auto" })
+  }
+  const notice = document.querySelector(".proposal-notice, .trip-toolbar [role='status']")
+  if (notice instanceof HTMLElement) {
+    notice.scrollIntoView({ block: "nearest" })
+  }
+}
+
+function landOnProposal(proposalId: string, settle: boolean) {
   const node =
     document.getElementById(`proposal-${proposalId}`) ??
     document.getElementById(`proposal-queue-${proposalId}`)
   if (!(node instanceof HTMLElement)) return false
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   const scroller = node.closest("[data-trip-scroll]")
+  const gap = 12
+  const behavior = reduce || settle ? "auto" : "smooth"
   if (scroller instanceof HTMLElement) {
-    const top =
-      node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 24
-    scroller.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" })
+    const delta = node.getBoundingClientRect().top - headerBottom(node) - gap
+    scroller.scrollTo({
+      top: Math.max(0, scroller.scrollTop + delta),
+      behavior,
+    })
   } else {
-    node.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+    node.scrollIntoView({ block: "center", behavior })
   }
   node.focus({ preventScroll: true })
   return true
@@ -56,7 +100,12 @@ export function useProposalLand(proposalId: string | null | undefined, ready: bo
     let tries = 0
     const tick = () => {
       if (cancelled) return
-      if (landOnProposal(proposalId) || tries >= 20) return
+      if (landOnProposal(proposalId, tries > 0)) {
+        tries += 1
+        if (tries < 12) window.setTimeout(tick, 50)
+        return
+      }
+      if (tries >= 20) return
       tries += 1
       window.setTimeout(tick, 50)
     }

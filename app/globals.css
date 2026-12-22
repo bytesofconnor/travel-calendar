@@ -5256,7 +5256,23 @@ button.traveler-face--selected:has(.avatar),
 .proposal-card--landed,
 .proposal-card:focus {
   outline: 3px solid var(--foreground);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--background), 0 0 0 8px var(--foreground);
+}
+
+.trip-toolbar > [role="status"],
+.trip-toolbar > .proposal-notice {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  background: var(--background);
+}
+
+@media (max-width: 767px) {
+  .story-scroll[data-compact="true"] .trip-toolbar > [role="status"],
+  .story-scroll[data-compact="true"] .trip-toolbar > .proposal-notice {
+    top: calc(96px + var(--safe-top));
+  }
 }
 
 .proposal-card__pill {
