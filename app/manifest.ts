@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: brand.shortName,
     description:
       "One shared trip for two people — flights, stays, and the days between, always in sync.",
-    start_url: "/?source=pwa",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "browser"],
@@ -50,7 +50,7 @@ export default function manifest(): MetadataRoute.Manifest {
         name: "Open trip",
         short_name: "Trip",
         description: "Open your active trip",
-        url: "/?source=pwa",
+        url: "/",
         icons: [{ src: "/icon-192.png", sizes: "192x192" }],
       },
     ],
