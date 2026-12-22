@@ -6,6 +6,7 @@ import { DaySheet } from "@/components/day-sheet"
 import { PageInset } from "@/components/page-shell"
 import { StoryChrome } from "@/components/story-chrome"
 import { TripListBody } from "@/components/trip-list-body"
+import { TripMiniMap } from "@/components/trip-mini-map"
 import { TripMonthView } from "@/components/trip-month-view"
 import { TravelRouteArc } from "@/components/travel-route-arc"
 import { TripWorkspace } from "@/components/trip-workspace"
@@ -158,6 +159,7 @@ function PublicPlanDetail({ item, going }: { item: TripItem; going: string[] }) 
       {clock ? <p>{clock}</p> : null}
       <TravelRouteArc item={item} size="detail" />
       {place ? <p>{place}</p> : null}
+      {item.location.trim() || item.place ? <TripMiniMap item={item} /> : null}
       {item.address ? <p>{item.address}</p> : null}
       {going.length > 0 ? <p>Who&apos;s going: {going.join(", ")}</p> : null}
       {link ? (

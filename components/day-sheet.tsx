@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEv
 
 import { OthersCount } from "@/components/audience-toggle"
 import { PlanCard } from "@/components/trip-story-view"
+import { TripMiniMap } from "@/components/trip-mini-map"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 import type { AttendeeMember } from "@/components/attendee-faces"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -213,6 +214,7 @@ export function DaySheet({
           {weather ? <DayWeather date={date} readings={weather.readings} units={weather.units} /> : null}
         </DialogHeader>
         <div className="day-sheet__body">
+          <TripMiniMap className="mb-2.5" items={dayItems} date={date} />
           {dayItems.length > 0 ? (
             <div className="day-sheet__list" role="list">
               {dayItems.map((item) => (

@@ -16,6 +16,7 @@ import { inferPlanKind, shownLabel, shownMode, type PlanKind } from "@/lib/trip-
 import { TravelMark } from "@/components/travel-mark"
 import { cn } from "@/lib/utils"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
+import { TripMiniMap } from "@/components/trip-mini-map"
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const
 const MONTHS = [
@@ -727,6 +728,7 @@ function PhoneDayAgenda({
         {date === today ? <span className="month-phone-day__today">Today</span> : null}
       </h3>
       {weather ? <DayWeather date={date} readings={weather.readings} units={weather.units} /> : null}
+      <TripMiniMap className="mb-2.5" items={dayItems} date={date} />
       {dayItems.length > 0 ? (
         <ul className="month-phone-day__list">
           {dayItems.map((item) => {
