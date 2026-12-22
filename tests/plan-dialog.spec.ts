@@ -3,6 +3,8 @@ import { mkdirSync } from "node:fs"
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
+test.use({ serviceWorkers: "block" })
+
 mkdirSync("/opt/cursor/artifacts", { recursive: true })
 
 const themes = [

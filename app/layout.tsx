@@ -7,6 +7,7 @@ import { ConvexClientProvider } from '@/components/convex-client-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { SkipLink } from '@/components/ds'
 import { ThemeProvider } from '@/components/theme-provider'
+import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { brand } from '@/lib/brand'
 import './globals.css'
 import './theme-packs.css'
@@ -174,6 +175,7 @@ export default function RootLayout({
       <html lang="en" className={`${archivo.variable} ${dmSans.variable}`} suppressHydrationWarning>
         <head>
           <meta name="color-scheme" content="light dark" />
+          <meta name="apple-mobile-web-app-capable" content="yes" />
           <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#0E0F12" />
           <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
           <script
@@ -185,6 +187,7 @@ export default function RootLayout({
           <SkipLink href="#main-content" />
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <ConvexClientProvider>
+              <ServiceWorkerRegister />
               {children}
             </ConvexClientProvider>
             <Toaster position="top-center" />

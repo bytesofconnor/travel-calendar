@@ -61,6 +61,11 @@ import { parseThemePack } from "@/lib/theme-packs"
 import { StatusBanner } from "@/components/ds"
 import { ThemePackPickerMenuItems } from "@/components/theme-pack-menu"
 import { useTripThemePack } from "@/components/use-trip-theme-pack"
+import { OfflineBanner } from "@/components/offline-banner"
+import { useCachedTripSnapshot } from "@/components/use-offline-trip"
+import { useBrowserOffline } from "@/components/use-offline-status"
+import { shouldUseCachedTrip } from "@/lib/offline-status"
+import { clearTripSnapshots, saveTripSnapshot } from "@/lib/offline-trip-cache"
 import { AddToCalendarSheet } from "./add-to-calendar-sheet"
 import { AgentsSheet, type AgentGrantView, type MintedGrant } from "./agents-sheet"
 import { AddTripButton, type CaptureKind } from "./capture-dock"
@@ -187,6 +192,8 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     api.agentGrants.list,
     isAuthenticated && activeTripId ? { tripId: activeTripId } : "skip",
   )
+  const browserOffline = useBrowserOffline()
+  const { snapshot: cachedSnapshot, ready: cacheReady, setSnapshot: setCachedSnapshot } = useCachedTripSnapshot()
   const pendingQuery = useQuery(
     api.proposals.pending,
     isAuthenticated && me ? (confirmId ? { confirmId } : {}) : "skip",
@@ -276,17 +283,29 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [personId, setPersonId] = useState<string | null>(who ?? null)
   const { audience, choose: chooseAudience } = useAudience(activeTripId)
 
-  const allTrips = useMemo(() => (tripsQuery ?? []).map(mapTrip), [tripsQuery])
+  const liveTrips = useMemo(() => (tripsQuery ?? []).map(mapTrip), [tripsQuery])
   const paywalled = Boolean(access && access.required && !access.granted)
+
+  const liveTrip = useMemo(() => (bundle?.trip ? mapTrip(bundle.trip) : null), [bundle?.trip])
+  const liveReady = Boolean(isAuthenticated && bundle && liveTrip)
+  const useCachedTrip = shouldUseCachedTrip({
+    liveReady,
+    browserOffline,
+    hasSnapshot: Boolean(cachedSnapshot),
+  })
+  const writesLocked = browserOffline || useCachedTrip
+  const trip = liveTrip ?? (useCachedTrip && cachedSnapshot ? cachedSnapshot.trip : null)
+  const allTrips = useMemo(
+    () => (liveTrips.length > 0 ? liveTrips : useCachedTrip && cachedSnapshot ? cachedSnapshot.trips : []),
+    [cachedSnapshot, liveTrips, useCachedTrip],
+  )
   const workspacePack =
-    isAuthenticated && !paywalled && !showCreateJoin && activeTripId
-      ? (allTrips.find((candidate) => candidate.id === activeTripId)?.themePack ?? null)
+    (isAuthenticated || useCachedTrip) && !paywalled && !showCreateJoin && (activeTripId || trip)
+      ? (allTrips.find((candidate) => candidate.id === (activeTripId ?? trip?.id))?.themePack ?? trip?.themePack ?? null)
       : null
   useTripThemePack(workspacePack)
 
-  const trip = useMemo(() => (bundle?.trip ? mapTrip(bundle.trip) : null), [bundle?.trip])
-
-  const members: TripMember[] = useMemo(() => {
+  const liveMembers: TripMember[] = useMemo(() => {
     if (!bundle) return []
     return bundle.members.map((member) => ({
       tripId: member.tripId,
@@ -298,8 +317,12 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       joinedAt: member.joinedAt,
     }))
   }, [bundle, me])
+  const members = useMemo(
+    () => (liveMembers.length > 0 ? liveMembers : useCachedTrip && cachedSnapshot ? cachedSnapshot.members : []),
+    [cachedSnapshot, liveMembers, useCachedTrip],
+  )
 
-  const items: TripItem[] = useMemo(() => {
+  const liveItems: TripItem[] = useMemo(() => {
     if (!bundle) return []
     return withAuthorNames(
       bundle.items.map((item) => {
@@ -341,8 +364,12 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       members,
     )
   }, [bundle, members])
+  const items = useMemo(
+    () => (liveItems.length > 0 ? liveItems : useCachedTrip && cachedSnapshot ? cachedSnapshot.items : []),
+    [cachedSnapshot, liveItems, useCachedTrip],
+  )
 
-  const storedIdeas: IdeaRecord[] = useMemo(() => {
+  const liveIdeas: IdeaRecord[] = useMemo(() => {
     if (!bundle) return []
     return bundle.ideas.map((idea) => ({
       id: idea._id,
@@ -355,6 +382,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       ...(idea.sourceItemId ? { sourceItemId: idea.sourceItemId } : {}),
     }))
   }, [bundle])
+  const storedIdeas = useMemo(
+    () => (liveIdeas.length > 0 ? liveIdeas : useCachedTrip && cachedSnapshot ? cachedSnapshot.ideas : []),
+    [cachedSnapshot, liveIdeas, useCachedTrip],
+  )
 
   const ideaList = useMemo(
     () =>
@@ -376,7 +407,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   const datedItems = useMemo(() => plansWithoutNotes(items), [items])
 
-  const packingItems: TripPackingItem[] = useMemo(() => {
+  const livePackingItems: TripPackingItem[] = useMemo(() => {
     if (!bundle) return []
     return withPackingAuthorNames(
       bundle.packingItems.map((item) => ({
@@ -395,9 +426,18 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       members,
     )
   }, [bundle, members])
+  const packingItems = useMemo(
+    () =>
+      livePackingItems.length > 0
+        ? livePackingItems
+        : useCachedTrip && cachedSnapshot
+          ? cachedSnapshot.packingItems
+          : [],
+    [cachedSnapshot, livePackingItems, useCachedTrip],
+  )
 
-  const currentMember = members.find((member) => member.userId === me?._id)
-  const userId = me?._id
+  const userId = me?._id ?? (useCachedTrip ? cachedSnapshot?.viewerId : undefined)
+  const currentMember = members.find((member) => member.userId === userId)
 
   useEffect(() => {
     if (!trip || storyModeReady) return
@@ -436,7 +476,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   })
   const homeClaims = useMemo(() => {
     const byGap = new Map<string, { gapId: string; userId: string; displayName: string }>()
-    for (const claim of bundle?.gapClaims ?? []) {
+    for (const claim of bundle?.gapClaims ?? (useCachedTrip && cachedSnapshot ? cachedSnapshot.gapClaims : [])) {
       byGap.set(claim.gapId, {
         gapId: claim.gapId,
         userId: claim.userId,
@@ -456,7 +496,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       })
     }
     return [...byGap.values()]
-  }, [bundle?.gapClaims, claimDraft, members])
+  }, [bundle?.gapClaims, cachedSnapshot, claimDraft, members, useCachedTrip])
 
   useEffect(() => {
     if (me && !displayName.trim()) {
@@ -536,6 +576,31 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       window.localStorage.setItem(LAST_TRIP_KEY, trip.id)
     }
   }, [trip])
+
+  useEffect(() => {
+    if (!liveReady || !trip || !userId || !bundle) return
+    void saveTripSnapshot({
+      tripId: trip.id,
+      viewerId: userId,
+      trip,
+      trips: allTrips,
+      members,
+      items,
+      ideas: storedIdeas,
+      packingItems,
+      gapClaims: (bundle.gapClaims ?? []).map((claim) => ({
+        gapId: claim.gapId,
+        userId: claim.userId,
+        displayName: claim.displayName,
+      })),
+    }).then(setCachedSnapshot)
+  }, [allTrips, bundle, items, liveReady, members, packingItems, setCachedSnapshot, storedIdeas, trip, userId])
+
+  useEffect(() => {
+    if (!useCachedTrip || !cachedSnapshot) return
+    setActiveTripId(cachedSnapshot.tripId as Id<"trips">)
+    setShowCreateJoin(false)
+  }, [cachedSnapshot, useCachedTrip])
 
   useEffect(() => {
     if (currentMember?.displayName) {
@@ -680,6 +745,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     mustHaves?: { id?: string; label: string }[],
   ) {
     if (!trip || !userId) return false
+    if (writesLocked) {
+      setErrorMessage("Add and edit wait until you are back online.")
+      return false
+    }
 
     setIsMutating(true)
     setErrorMessage("")
@@ -816,6 +885,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   async function handleClaim(gapId: string, claimed: boolean) {
     if (!trip || !userId) return
+    if (writesLocked) return
     setClaimDraft((current) => ({ ...current, [gapId]: claimed ? userId : null }))
     try {
       await setGapClaim({ tripId: trip.id as Id<"trips">, gapId, claimed })
@@ -836,6 +906,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }
 
   function openCapture(kind?: CaptureKind, date?: string, text?: string) {
+    if (writesLocked) {
+      setErrorMessage("Add and edit wait until you are back online.")
+      return
+    }
     const explicit = date?.trim()
     const baseDate = explicit
       ? explicit
@@ -871,6 +945,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   async function handleDeleteItem(itemId: string) {
     if (!trip) return
+    if (writesLocked) return
 
     setIsMutating(true)
     setErrorMessage("")
@@ -885,6 +960,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   async function handleAddPackingItem(label: string, planId?: string) {
     if (!trip) return
+    if (writesLocked) return
 
     setIsMutating(true)
     setErrorMessage("")
@@ -902,6 +978,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }
 
   async function handleAssignPacking(itemId: string, assigneeUserId: string | null) {
+    if (writesLocked) return
     setIsMutating(true)
     setErrorMessage("")
     try {
@@ -918,6 +995,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   async function handleAddIdea(text: string, linkUrl?: string) {
     if (!trip) return
+    if (writesLocked) return
     setErrorMessage("")
     try {
       await addIdea({ tripId: trip.id as Id<"trips">, text, ...(linkUrl ? { linkUrl } : {}) })
@@ -929,6 +1007,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   async function handleToggleIdea(idea: IdeaRecord) {
     if (!trip) return
+    if (writesLocked) return
     setErrorMessage("")
     try {
       const ideaId =
@@ -978,6 +1057,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }
 
   async function handleTogglePackingItem(item: { id: string }, nextChecked: boolean) {
+    if (writesLocked) return
     setIsMutating(true)
     setErrorMessage("")
     try {
@@ -1086,6 +1166,8 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   }
 
   async function handleSignOut() {
+    await clearTripSnapshots()
+    setCachedSnapshot(null)
     await signOut()
     setActiveTripId(null)
     setShowCreateJoin(false)
@@ -1114,11 +1196,15 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     />
   )
 
-  if (authLoading) {
+  if (!cacheReady && browserOffline) {
     return <LoadingJourney label="Checking sign-in" />
   }
 
-  if (!isAuthenticated) {
+  if (authLoading && !useCachedTrip) {
+    return <LoadingJourney label="Checking sign-in" />
+  }
+
+  if (!isAuthenticated && !useCachedTrip) {
     return (
       <LoginScreen
         email={email}
@@ -1144,11 +1230,11 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     )
   }
 
-  if (me === undefined || access === undefined) {
+  if ((me === undefined || access === undefined) && !useCachedTrip) {
     return <LoadingJourney label="Loading your trips" detail="Opening your calendar" />
   }
 
-  if (access.required && !access.granted && me) {
+  if (!useCachedTrip && access?.required && !access.granted && me) {
     return (
       <PaywallScreen
         userId={me._id}
@@ -1158,16 +1244,27 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     )
   }
 
-  if (tripsQuery === undefined) {
+  if (tripsQuery === undefined && !useCachedTrip) {
     return <LoadingJourney />
+  }
+
+  if (browserOffline && cacheReady && !cachedSnapshot && !liveReady) {
+    return (
+      <PageShell className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6">
+        <p className="max-w-md text-center text-base font-medium text-foreground">You are offline.</p>
+        <p className="max-w-md text-center text-sm leading-6 text-muted-foreground">
+          Open this trip once while online to save it for the plane.
+        </p>
+      </PageShell>
+    )
   }
 
   // Wait for trip selection effect before showing create/join flash
-  if (tripsQuery.length > 0 && !activeTripId && !showCreateJoin) {
+  if (!useCachedTrip && tripsQuery && tripsQuery.length > 0 && !activeTripId && !showCreateJoin) {
     return <LoadingJourney />
   }
 
-  if (showCreateJoin || !activeTripId) {
+  if (!useCachedTrip && (showCreateJoin || !activeTripId)) {
     return (
       <CreateJoinScreen
         mode={createJoinMode}
@@ -1201,11 +1298,15 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     )
   }
 
-  if (bundle === undefined || !trip) {
+  if ((bundle === undefined || !trip) && !useCachedTrip) {
     return <LoadingJourney />
   }
 
-  if (bundle === null) {
+  if (!trip) {
+    return <LoadingJourney />
+  }
+
+  if (bundle === null && !useCachedTrip) {
     return (
       <PageShell className="flex min-h-dvh flex-col items-center justify-center gap-4">
         <p className="text-sm text-muted-foreground">You don’t have access to this trip.</p>
@@ -1360,6 +1461,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         )}
         banners={
           <>
+            {writesLocked && cachedSnapshot ? <OfflineBanner savedAt={cachedSnapshot.savedAt} /> : null}
             {shareMessage ? <StatusBanner tone="success">{shareMessage}</StatusBanner> : null}
             {errorMessage && canRetrySave ? (
               <SaveErrorBanner onRetry={() => void retrySave()} pending={isMutating} />
@@ -1368,7 +1470,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
             ) : null}
           </>
         }
-        composer={<AddTripButton onAdd={() => openCapture()} />}
+        composer={<AddTripButton onAdd={() => openCapture()} disabled={writesLocked} />}
       >
         {confirmQueue}
         <OthersCount count={scope.kind === "mine" ? hiddenCount : 0} onShow={showEveryone} />
@@ -1426,6 +1528,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
                   claims={homeClaims}
                   currentUserId={userId}
                   onClaim={(gapId, claimed) => {
+                    if (writesLocked) return
                     void handleClaim(gapId, claimed)
                   }}
                   onAction={openGap}
@@ -1546,6 +1649,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         members={members}
         isSaving={isMutating}
         isDeleting={isMutating}
+        readOnly={writesLocked}
         mustHaves={
           editItem
             ? packingItems
@@ -1603,6 +1707,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         busy={agentsBusy || grantsQuery === undefined}
         error={agentsError}
         onCreate={async (name) => {
+          if (writesLocked) {
+            setAgentsError("Add waits until you are back online.")
+            return
+          }
           setAgentsBusy(true)
           setAgentsError("")
           try {
@@ -1623,6 +1731,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
           }
         }}
         onSetConfirm={async (grantId, confirm) => {
+          if (writesLocked) {
+            setAgentsError("Add waits until you are back online.")
+            return
+          }
           setAgentsError("")
           try {
             await setGrantConfirm({
@@ -1635,6 +1747,10 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
           }
         }}
         onRevoke={async (grantId) => {
+          if (writesLocked) {
+            setAgentsError("Add waits until you are back online.")
+            return
+          }
           setAgentsError("")
           try {
             await revokeGrant({

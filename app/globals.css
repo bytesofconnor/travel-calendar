@@ -3074,6 +3074,34 @@
     box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
   }
 
+  .add-trip:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .offline-banner {
+    border-bottom: 2px solid var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+    padding: 0.75rem max(var(--layout-gutter), var(--safe-right)) 0.75rem
+      max(var(--layout-gutter), var(--safe-left));
+  }
+
+  .offline-banner__title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .offline-banner__detail {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
   .weather-row {
     display: flex;
     flex-wrap: wrap;

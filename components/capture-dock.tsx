@@ -33,9 +33,23 @@ export function KindChip({
   )
 }
 
-export function AddTripButton({ onAdd, className }: { onAdd: () => void; className?: string }) {
+export function AddTripButton({
+  onAdd,
+  className,
+  disabled = false,
+}: {
+  onAdd: () => void
+  className?: string
+  disabled?: boolean
+}) {
   return (
-    <button type="button" className={cn("add-trip", className)} aria-label="Add to the trip" onClick={onAdd}>
+    <button
+      type="button"
+      className={cn("add-trip", className)}
+      aria-label={disabled ? "Add waits until you are back online" : "Add to the trip"}
+      onClick={onAdd}
+      disabled={disabled}
+    >
       <span aria-hidden="true">+</span>
     </button>
   )
