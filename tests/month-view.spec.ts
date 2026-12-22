@@ -564,7 +564,7 @@ async function scrollTop(page: Page) {
 }
 
 function monthToggle(page: Page) {
-  return page.locator('[aria-label="Calendar view"] button').filter({ hasText: /^Month$/ })
+  return page.locator('[aria-label="Calendar view"] button').filter({ hasText: /^Month$/ }).first()
 }
 
 async function expectMonthOpen(page: Page, name: string) {
