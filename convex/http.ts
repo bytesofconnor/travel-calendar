@@ -17,6 +17,7 @@ import { parseGapClaimBody } from "./lib/gapClaimBody"
 import { buildTripHome } from "../lib/trip-home/detect.ts"
 import { parseHost } from "./lib/proposalTransition"
 import { parseSearchQuery } from "./lib/tripSearch"
+import { parseMemoryExportQuery, parseMemorySearchQuery } from "./lib/tripMemory"
 import { verifyStripeSignature } from "./lib/stripeWebhook"
 
 const http = httpRouter()
@@ -128,6 +129,10 @@ function agentError(error: string, userId: Id<"users">) {
       return jsonResponse({ error: "Grant not found" }, 404)
     case "invalid_role":
       return jsonResponse({ error: "Invalid role." }, 400)
+    case "invalid_search":
+      return jsonResponse({ error: "Invalid search." }, 400)
+    case "invalid_export":
+      return jsonResponse({ error: "Invalid export." }, 400)
     case "name_required":
       return jsonResponse({ error: "Name is required." }, 400)
     case "payment_required":
@@ -305,6 +310,8 @@ options("/agent/v1/items")
 options("/agent/v1/gaps")
 options("/agent/v1/gaps/claim")
 options("/agent/v1/search/trips")
+options("/agent/v1/memory/search")
+options("/agent/v1/memory/export")
 options("/agent/v1/members")
 options("/agent/v1/members/invite")
 options("/agent/v1/members/remove")
@@ -510,6 +517,87 @@ http.route({
       return agentError(searched.error, opened.principal.userId)
     }
     return scopedJson({ trips: searched.trips }, "read")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/memory/search",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openPaidAgent(ctx, request)
+    if (!opened.ok) {
+      return opened.response
+    }
+    const url = new URL(request.url)
+    const parsed = parseMemorySearchQuery({
+      tripId: url.searchParams.get("tripId"),
+      q: url.searchParams.get("q"),
+      startDate: url.searchParams.get("startDate"),
+      endDate: url.searchParams.get("endDate"),
+      kind: url.searchParams.get("kind"),
+      status: url.searchParams.get("status"),
+      person: url.searchParams.get("person"),
+    })
+    if (!parsed.ok) {
+      return jsonResponse({ error: parsed.error }, 400)
+    }
+    const searched = await ctx.runQuery(
+      internal.memory.searchForAgent,
+      definedArgs({
+        ...agentCall(opened.principal),
+        tripId: parsed.query.tripId,
+        q: parsed.query.q,
+        startDate: parsed.query.startDate,
+        endDate: parsed.query.endDate,
+        kind: parsed.query.kind,
+        status: parsed.query.status,
+        person: parsed.query.person,
+      }),
+    )
+    if (!searched.ok) {
+      return agentError(searched.error, opened.principal.userId)
+    }
+    return scopedJson({ tripId: searched.tripId, matches: searched.matches }, "read")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/memory/export",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openPaidAgent(ctx, request)
+    if (!opened.ok) {
+      return opened.response
+    }
+    const url = new URL(request.url)
+    const parsed = parseMemoryExportQuery({
+      tripId: url.searchParams.get("tripId"),
+      format: url.searchParams.get("format"),
+    })
+    if (!parsed.ok) {
+      return jsonResponse({ error: parsed.error }, 400)
+    }
+    const exported = await ctx.runQuery(
+      internal.memory.exportForAgent,
+      definedArgs({
+        ...agentCall(opened.principal),
+        tripId: parsed.query.tripId,
+        format: parsed.query.format,
+      }),
+    )
+    if (!exported.ok) {
+      return agentError(exported.error, opened.principal.userId)
+    }
+    return scopedJson(
+      {
+        tripId: exported.tripId,
+        format: exported.format,
+        memory: exported.memory,
+        text: exported.text,
+        ical: exported.ical,
+      },
+      "read",
+    )
   }),
 })
 
