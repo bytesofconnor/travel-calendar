@@ -24,8 +24,11 @@ export const REVIEW_PUBLIC_TRIP: PublicTripShare = {
       location: "SFO",
       locationTo: "LIS",
       planType: "flight",
+      travelMode: "flight",
       startTime: "16:40",
       endTime: "10:55",
+      startTimeZone: "America/Los_Angeles",
+      endTimeZone: "Europe/Lisbon",
       going: ["Blake Noodleman", "Marcus Pringle", "Gus Butterfield", "Tilly Fizz"],
     },
     {

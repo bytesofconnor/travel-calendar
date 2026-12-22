@@ -8,6 +8,7 @@ import { StoryChrome } from "@/components/story-chrome"
 import { TripListBody } from "@/components/trip-list-body"
 import { TripMiniMap } from "@/components/trip-mini-map"
 import { TripMonthView } from "@/components/trip-month-view"
+import { TravelRouteArc } from "@/components/travel-route-arc"
 import { TripWorkspace } from "@/components/trip-workspace"
 import { Button } from "@/components/ui/button"
 import {
@@ -156,6 +157,7 @@ function PublicPlanDetail({ item, going }: { item: TripItem; going: string[] }) 
   return (
     <div className="space-y-2 text-sm leading-6 text-foreground">
       {clock ? <p>{clock}</p> : null}
+      <TravelRouteArc item={item} size="detail" />
       {place ? <p>{place}</p> : null}
       {item.location.trim() || item.place ? <TripMiniMap item={item} /> : null}
       {item.address ? <p>{item.address}</p> : null}
