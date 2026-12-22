@@ -22,6 +22,7 @@ import {
 } from "@/lib/trip-kind"
 import { TravelMark } from "@/components/travel-mark"
 import { TravelRouteArc } from "@/components/travel-route-arc"
+import { travelRouteArc } from "@/lib/travel-route-arc"
 import { LiveWhisper } from "@/components/live-whisper"
 import { bringLineForPlan, mustHaveCount, type PackRecord } from "@/lib/packing"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
@@ -100,7 +101,10 @@ export function PlanCard({
   markOthers?: boolean
   onClick: () => void
 }) {
-  const meta = compact ? "" : itemMetaLine(item, kind)
+  const route = compact ? null : travelRouteArc(item)
+  const rawMeta = compact ? "" : itemMetaLine(item, kind)
+  const hop = route ? `${item.location.trim()} → ${item.locationTo?.trim() ?? ""}` : ""
+  const meta = route && hop !== " → " ? rawMeta.replace(hop, "").replace(/^\s*·\s*|\s*·\s*$/g, "").trim() : rawMeta
   const label = shownLabel(item)
   const mode = shownMode(item)
   const described = describePlanWhen(item, day, dayItems)
@@ -116,16 +120,20 @@ export function PlanCard({
   const count = compact ? mustHaveCount(mustHaves, item.id) : 0
   const mustLine = count > 0 ? `Must-haves · ${count}` : null
   const word = "\u200B"
+  const routeMeta = route ? [route.duration, route.timezoneShift].filter(Boolean).join("  ·  ") : ""
+  const routeBits = route ? [route.origin, route.destination, routeMeta].filter(Boolean) : []
   const raw = [
     `${label}${word}`,
     compact || !item.authorName ? "" : `${item.authorName}${word}`,
     `${item.title}${word}`,
+    routeBits.map((part) => `${part}${word}`).join(""),
     compact || !item.confirmLine ? "" : `${item.confirmLine}${word}`,
     described.parts.map((part) => `${part.text}${word}`).join(""),
     meta ? `${meta}${word}` : "",
     mustLine ? `${mustLine}${word}` : "",
   ].join("")
-  const detail = `${label}: ${item.title}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${others ? ". Not you" : ""}${bring ? `. Bring: ${bring}` : ""}${mustLine ? `. ${mustLine}` : ""}${compact || !item.confirmLine ? "" : `. ${item.confirmLine}`}`
+  const routeDetail = routeBits.length > 0 ? `. ${routeBits.join(" ")}` : ""
+  const detail = `${label}: ${item.title}${routeDetail}${meta ? `. ${meta}` : ""}. ${described.label}${who ? `. ${who}` : ""}${others ? ". Not you" : ""}${bring ? `. Bring: ${bring}` : ""}${mustLine ? `. ${mustLine}` : ""}${compact || !item.confirmLine ? "" : `. ${item.confirmLine}`}`
   return (
     <button
       type="button"

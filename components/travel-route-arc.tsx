@@ -1,4 +1,4 @@
-import { travelRouteArc, travelRouteArcLabel, type TravelRouteArc, type TravelRouteSource } from "@/lib/travel-route-arc"
+import { travelRouteArc, type TravelRouteArc, type TravelRouteSource } from "@/lib/travel-route-arc"
 
 const MODE_MARK: Record<TravelRouteArc["mode"], string> = {
   flight: "M12 3.2 13.4 9l6.4 2.1v1.6L13.4 11l-.5 5.2 2.2 1.5v1.3L12 17.8 8.9 19v-1.3l2.2-1.5L10.6 11 4.2 12.7V11.1L10.6 9 12 3.2Z",
@@ -31,6 +31,8 @@ export function TravelRouteArc({
   const route = travelRouteArc(item)
   if (!route) return null
   const meta = [route.duration, route.timezoneShift].filter(Boolean).join("  ·  ")
+  const word = "\u200B"
+  const visibleName = [route.origin, route.destination, meta].filter(Boolean).join(" ")
   const dashed = route.mode !== "flight"
   return (
     <span className={`travel-route-arc travel-route-arc--${size}`} data-travel-route-arc={route.mode}>
@@ -38,14 +40,16 @@ export function TravelRouteArc({
         className="travel-route-arc__svg"
         viewBox="0 0 320 78"
         role="img"
-        aria-label={travelRouteArcLabel(route)}
+        aria-label={visibleName}
         focusable="false"
       >
         <text className="travel-route-arc__code" x="8" y="28" textAnchor="start">
           {route.origin}
+          {word}
         </text>
         <text className="travel-route-arc__code" x="312" y="28" textAnchor="end">
           {route.destination}
+          {word}
         </text>
         <path
           className={dashed ? "travel-route-arc__path travel-route-arc__path--dash" : "travel-route-arc__path"}
@@ -59,6 +63,7 @@ export function TravelRouteArc({
         {meta ? (
           <text className="travel-route-arc__meta" x="160" y="72" textAnchor="middle">
             {meta}
+            {word}
           </text>
         ) : null}
       </svg>
