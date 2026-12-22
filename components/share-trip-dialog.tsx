@@ -12,7 +12,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import type { TripMember } from "@/lib/kanban-store"
+import { shareUrl } from "@/lib/share-link/token"
 import { inviteCopy } from "@/lib/travelers"
 
 interface ShareTripDialogProps {
@@ -23,6 +25,12 @@ interface ShareTripDialogProps {
   inviteUrl: string
   members: TripMember[]
   currentUserId?: string
+  canManageReadOnly?: boolean
+  readOnlyToken?: string | null
+  readOnlyBusy?: boolean
+  onEnableReadOnly?: () => Promise<void> | void
+  onRevokeReadOnly?: () => Promise<void> | void
+  onRotateReadOnly?: () => Promise<void> | void
 }
 
 export function ShareTripDialog({
@@ -33,11 +41,19 @@ export function ShareTripDialog({
   inviteUrl,
   members,
   currentUserId,
+  canManageReadOnly = false,
+  readOnlyToken = null,
+  readOnlyBusy = false,
+  onEnableReadOnly,
+  onRevokeReadOnly,
+  onRotateReadOnly,
 }: ShareTripDialogProps) {
-  const [copied, setCopied] = useState<"link" | "code" | null>(null)
+  const [copied, setCopied] = useState<"link" | "code" | "read" | null>(null)
   const copyText = inviteCopy(tripName, members, currentUserId)
+  const readOnlyHref =
+    readOnlyToken && typeof window !== "undefined" ? shareUrl(readOnlyToken, window.location.origin) : null
 
-  async function copy(value: string, kind: "link" | "code") {
+  async function copy(value: string, kind: "link" | "code" | "read") {
     await navigator.clipboard.writeText(value)
     setCopied(kind)
     window.setTimeout(() => setCopied(null), 1800)
@@ -98,6 +114,61 @@ export function ShareTripDialog({
                 </Button>
               </div>
             </div>
+
+            {canManageReadOnly ? (
+              <div className="space-y-3" data-read-only-share="">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <Label htmlFor="read-only-link">Read-only link</Label>
+                    <p className="mt-1 text-sm leading-6 text-foreground">
+                      Anyone with the link can view confirmed plans without signing in.
+                    </p>
+                  </div>
+                  <Switch
+                    id="read-only-link"
+                    checked={Boolean(readOnlyToken)}
+                    disabled={readOnlyBusy}
+                    onCheckedChange={(checked) => {
+                      if (checked) void onEnableReadOnly?.()
+                      else void onRevokeReadOnly?.()
+                    }}
+                    aria-label="Read-only link"
+                  />
+                </div>
+                {readOnlyHref ? (
+                  <div className="space-y-2">
+                    <p
+                      id="read-only-url"
+                      className="min-w-0 break-all rounded-xl bg-secondary px-3 py-3 text-sm leading-5 text-foreground"
+                    >
+                      {readOnlyHref}
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Button
+                        type="button"
+                        size="lg"
+                        className="btn-together h-11 shrink-0 rounded-xl px-3.5 shadow-none"
+                        onClick={() => void copy(readOnlyHref, "read")}
+                        aria-label={copied === "read" ? "Read-only link copied" : "Copy link"}
+                      >
+                        {copied === "read" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                        <span className="ml-1.5">{copied === "read" ? "Copied" : "Copy link"}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="h-11 rounded-xl px-3.5 shadow-none"
+                        disabled={readOnlyBusy}
+                        onClick={() => void onRotateReadOnly?.()}
+                      >
+                        Rotate link
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-medium text-foreground">

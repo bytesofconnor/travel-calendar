@@ -38,10 +38,11 @@ export interface TripStoryViewProps {
   emphasizeItemId?: string | null
   mustHaves?: readonly PackRecord[]
   onEditItem: (item: TripItem) => void
-  onStartFlight: () => void
-  onStartStay: () => void
-  onStartPlace: () => void
-  onInvite: () => void
+  onStartFlight?: () => void
+  onStartStay?: () => void
+  onStartPlace?: () => void
+  onInvite?: () => void
+  readOnly?: boolean
   weather?: DayWeatherState
   filterName?: string
   markOthers?: boolean
@@ -184,6 +185,7 @@ export function TripStoryView({
   onStartStay,
   onStartPlace: _onStartPlace,
   onInvite,
+  readOnly = false,
   weather,
   filterName,
   markOthers = false,
@@ -258,6 +260,8 @@ export function TripStoryView({
             {todayItems.length === 0
               ? filterName
                 ? `No plans for ${filterName} today.`
+                : readOnly
+                ? "Nothing planned for today."
                 : "Nothing planned yet — add what’s happening."
               : "Here’s what’s on for today."}
           </p>
@@ -323,6 +327,16 @@ export function TripStoryView({
   }
 
   if (items.length === 0 && proposals.length === 0) {
+    if (readOnly) {
+      return (
+        <div className={cn("flex flex-col gap-3 py-6", className)}>
+          {onShowToday ? <TodaySwitch label="Today" onClick={onShowToday} /> : null}
+          <p className="story-lede" role="status">
+            No confirmed plans on this trip yet.
+          </p>
+        </div>
+      )
+    }
     return (
       <div className={cn("flex min-h-full flex-col pb-6 pt-5", className)}>
         {onShowToday ? <TodaySwitch label="Today" onClick={onShowToday} /> : null}
@@ -339,7 +353,7 @@ export function TripStoryView({
 
         <ul className="arrive-list mt-6" aria-label="Ways to start">
           <li>
-            <button type="button" onClick={onStartFlight} className="arrive-row arrive-row--flight">
+            <button type="button" onClick={onStartFlight} className="arrive-row arrive-row--flight" disabled={!onStartFlight}>
               <span className="arrive-row__kind">Flight</span>
               <span className="arrive-row__copy">
                 <span className="arrive-row__title">Add your flights</span>
@@ -351,7 +365,7 @@ export function TripStoryView({
             </button>
           </li>
           <li>
-            <button type="button" onClick={onStartStay} className="arrive-row arrive-row--stay">
+            <button type="button" onClick={onStartStay} className="arrive-row arrive-row--stay" disabled={!onStartStay}>
               <span className="arrive-row__kind">Stay</span>
               <span className="arrive-row__copy">
                 <span className="arrive-row__title">Add where you&apos;re staying</span>
@@ -365,7 +379,7 @@ export function TripStoryView({
         </ul>
 
         <div className="mt-auto space-y-4 pt-8">
-          <button type="button" onClick={onInvite} className="create-join__submit">
+          <button type="button" onClick={onInvite} className="create-join__submit" disabled={!onInvite}>
             <span>Invite people</span>
             <span className="create-join__submit-arrow" aria-hidden="true">
               →

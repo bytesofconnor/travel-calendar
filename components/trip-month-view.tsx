@@ -39,7 +39,7 @@ interface TripMonthViewProps {
   tripEnd: string
   today: string
   onEditItem: (item: TripItem) => void
-  onAddItem: (date: string) => void
+  onAddItem?: (date: string) => void
   selectedDate: string | null
   onSelectDate: (date: string, planId?: string) => void
   weather?: DayWeatherState
@@ -783,7 +783,7 @@ function MonthAgenda({
   today: string
   weather?: DayWeatherState
   onEditItem: (item: TripItem) => void
-  onAddItem: (date: string) => void
+  onAddItem?: (date: string) => void
   othersNames: (item: TripItem) => FaceMark[]
 }) {
   const weeks = Array.from({ length: 6 }, (_, week) => days.slice(week * 7, week * 7 + 7))
@@ -842,9 +842,11 @@ function MonthAgenda({
                   ) : (
                     <p className="month-agenda__empty">No events</p>
                   )}
-                  <button type="button" className="month-add" onClick={() => onAddItem(day.iso)}>
-                    Add something on {label}
-                  </button>
+                  {onAddItem ? (
+                    <button type="button" className="month-add" onClick={() => onAddItem(day.iso)}>
+                      Add something on {label}
+                    </button>
+                  ) : null}
                 </article>
               )
             })}

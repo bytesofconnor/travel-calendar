@@ -59,6 +59,7 @@ import type { PlanType } from "@/lib/plan-types"
 import { buildTripHome, type GapAction } from "@/lib/trip-home/detect"
 import type { WeatherReading, WeatherUnits } from "@/lib/weather"
 import { parseThemePack, type ThemePackId } from "@/lib/theme-packs"
+import { REVIEW_SHARE_TOKEN, REVIEW_SHARE_TOKEN_ROTATED } from "@/lib/share-link/review"
 
 const TRIP_ID = "trip_lisbon"
 const USER_ID = "user_connor"
@@ -926,6 +927,7 @@ export function ReviewGallery({
   const [monthDay, setMonthDay] = useState<string | null>(null)
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [shareOpen, setShareOpen] = useState(screen === "invite")
+  const [readOnlyToken, setReadOnlyToken] = useState<string | null>(null)
   const roster = partyMembers(vietnam ? 5 : timing ? 2 : party)
   const memberIds = roster.map((member) => member.userId)
   const knownPerson = personId && roster.some((member) => member.userId === personId) ? personId : null
@@ -1419,6 +1421,15 @@ export function ReviewGallery({
         inviteUrl="https://www.travelcalendar.space/?join=ab12cd34ef56"
         members={roster}
         currentUserId={USER_ID}
+        canManageReadOnly
+        readOnlyToken={readOnlyToken}
+        onEnableReadOnly={() => setReadOnlyToken(REVIEW_SHARE_TOKEN)}
+        onRevokeReadOnly={() => setReadOnlyToken(null)}
+        onRotateReadOnly={() =>
+          setReadOnlyToken((current) =>
+            current === REVIEW_SHARE_TOKEN_ROTATED ? REVIEW_SHARE_TOKEN : REVIEW_SHARE_TOKEN_ROTATED,
+          )
+        }
       />
       <EditTripDialog
         open={screen === "edit-trip"}
