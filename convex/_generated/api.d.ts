@@ -21,6 +21,7 @@ import type * as health from "../health.js";
 import type * as http from "../http.js";
 import type * as ideas from "../ideas.js";
 import type * as items from "../items.js";
+import type * as memory from "../memory.js";
 import type * as lib_agentAccess from "../lib/agentAccess.js";
 import type * as lib_agentGate from "../lib/agentGate.js";
 import type * as lib_apiKeys from "../lib/apiKeys.js";
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   ideas: typeof ideas;
   items: typeof items;
+  memory: typeof memory;
   "lib/agentAccess": typeof lib_agentAccess;
   "lib/agentGate": typeof lib_agentGate;
   "lib/apiKeys": typeof lib_apiKeys;
