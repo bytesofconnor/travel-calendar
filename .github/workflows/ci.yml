@@ -14,7 +14,7 @@ jobs:
   checks:
     name: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       # Public Convex client URL already shipped in the production bundle.
       # Required at build time so / renders the login screen in smoke tests.
