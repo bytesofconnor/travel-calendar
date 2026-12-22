@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { BedDouble, ExternalLink, Lightbulb, Link as LinkIcon, MapPin, Trash2 } from "lucide-react"
 
 import { Avatar } from "@/components/avatar"
@@ -39,6 +39,7 @@ import {
 } from "@/lib/plan-form"
 import type { MustDraft } from "@/lib/packing"
 import { suggestMustHaves } from "@/lib/packing"
+import { draftFromPaste, parsePastePlan, type ParsedPastePlan } from "@/lib/paste-plan"
 import type { GeoPlace, PlanType, TravelMode } from "@/lib/plan-types"
 import { modeKeepsArriveDay, TRAVEL_MODES } from "@/lib/travel-mode"
 import { TravelMark, travelIcon } from "@/components/travel-mark"
@@ -100,7 +101,10 @@ export function ItemDialog({
   const errorSummary = useId()
   const returnFocus = useRef<HTMLElement | null>(null)
   const captureRef = useRef<HTMLInputElement>(null)
+  const pasteRef = useRef<HTMLTextAreaElement>(null)
   const [capture, setCapture] = useState("")
+  const [pasteOpen, setPasteOpen] = useState(false)
+  const [pasteText, setPasteText] = useState("")
   const [typeLocked, setTypeLocked] = useState(false)
   const [haves, setHaves] = useState<MustDraft[]>([])
   const [haveText, setHaveText] = useState("")
@@ -144,6 +148,8 @@ export function ItemDialog({
       : fieldsFromNew(initialType ?? seedPlanType(initialInput), initialInput ?? null, fallbackDate)
     setDraft(next)
     setCapture(editItem ? "" : (initialInput?.title ?? ""))
+    setPasteOpen(false)
+    setPasteText("")
     setTypeLocked(Boolean(editItem) || initialType != null)
     setErrors({})
     setShowLink(Boolean(next.linkUrl))
@@ -195,6 +201,30 @@ export function ItemDialog({
     setDraft((current) => (capture.trim() ? applyCapture(capture, type, current) : { ...current, type }))
   }
 
+  function openPaste() {
+    setPasteOpen(true)
+    window.requestAnimationFrame(() => pasteRef.current?.focus())
+  }
+
+  function closePaste() {
+    setPasteOpen(false)
+    window.requestAnimationFrame(() => captureRef.current?.focus())
+  }
+
+  function fillFromPaste() {
+    const parsed = parsePastePlan(pasteText)
+    if (parsed.confidence === "none") return
+    const next = draftFromPaste(parsed, draft)
+    setDraft(next)
+    setTypeLocked(true)
+    setCapture("")
+    setShowLink(Boolean(next.linkUrl))
+    setShowDetails(Boolean(next.confirmation || next.notes || next.address || next.linkUrl))
+    setShowZones(false)
+    setPasteOpen(false)
+    setErrors({})
+  }
+
   function dismiss() {
     if (view === "delete") {
       setView("edit")
@@ -223,7 +253,7 @@ export function ItemDialog({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
-    if (isSaving || (editItem && !saveReady)) return
+    if (pasteOpen || isSaving || (editItem && !saveReady)) return
     const found = draftErrors(draft)
     setErrors(found)
     const first = Object.keys(found)[0]
@@ -282,13 +312,22 @@ export function ItemDialog({
         <form onSubmit={(event) => void onSubmit(event)} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <DialogHeader className="plan-sheet__head shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
             <DialogTitle className="text-base font-semibold leading-none tracking-tight text-foreground">
-              {headingFor(draft.type, editing, draft.mode)}
+              {pasteOpen ? "Paste confirmation" : headingFor(draft.type, editing, draft.mode)}
             </DialogTitle>
             {editing && editItem?.authorName ? (
               <p className="mt-1 text-sm leading-tight text-foreground">Added by {editItem.authorName}</p>
             ) : null}
           </DialogHeader>
           <div data-plan-body="" className="plan-sheet__body flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-2">
+            {pasteOpen ? (
+              <PastePane
+                pasteRef={pasteRef}
+                text={pasteText}
+                parsed={parsePastePlan(pasteText)}
+                onText={setPasteText}
+              />
+            ) : (
+            <>
             {editing ? null : (
               <input
                 ref={captureRef}
@@ -327,6 +366,15 @@ export function ItemDialog({
                 )
               })}
             </div>
+            )}
+            {editing ? null : (
+              <button
+                type="button"
+                onClick={openPaste}
+                className="inline-flex h-11 min-h-11 w-full min-w-0 items-center justify-center rounded-md border border-foreground bg-background px-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Paste confirmation
+              </button>
             )}
             <div
               id={errorSummary}
@@ -682,9 +730,32 @@ export function ItemDialog({
                 onHaves={setHaves}
               />
             ) : null}
+            </>
+            )}
           </div>
 
-          {editing && view !== "delete" ? (
+          {pasteOpen ? (
+            <div data-dialog-footer="" className="sticky bottom-0 z-10 flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
+              <Button
+                type="button"
+                size="lg"
+                variant="ghost"
+                className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal px-3"
+                onClick={closePaste}
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                className="h-auto min-h-11 min-w-0 max-w-full whitespace-normal rounded-md px-4"
+                disabled={parsePastePlan(pasteText).confidence === "none"}
+                onClick={fillFromPaste}
+              >
+                Fill plan
+              </Button>
+            </div>
+          ) : editing && view !== "delete" ? (
             <div data-dialog-footer="edit" className="sticky bottom-0 z-10 flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-start gap-2 border-t border-border bg-card px-3 py-2">
               <Button
                 type="button"
@@ -763,6 +834,84 @@ export function ItemDialog({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function PastePane({
+  pasteRef,
+  text,
+  parsed,
+  onText,
+}: {
+  pasteRef: RefObject<HTMLTextAreaElement | null>
+  text: string
+  parsed: ParsedPastePlan
+  onText: (value: string) => void
+}) {
+  const kindLabel = parsed.kind === "stay" ? "Stay" : parsed.kind === "travel" ? "Travel" : parsed.kind === "place" ? "Activity" : ""
+  const place = parsed.where || [parsed.from, parsed.to].filter(Boolean).join(" → ") || parsed.address
+  const when = [parsed.startDate, parsed.startTime, parsed.endDate && parsed.endDate !== parsed.startDate ? parsed.endDate : "", parsed.endTime]
+    .filter(Boolean)
+    .join(" · ")
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="space-y-1.5">
+        <Label htmlFor="plan-paste">Confirmation text</Label>
+        <Textarea
+          ref={pasteRef}
+          id="plan-paste"
+          value={text}
+          onChange={(event) => onText(event.target.value)}
+          placeholder="Paste the confirmation"
+          className="min-h-32 min-w-0 resize-none border-foreground bg-background text-base"
+        />
+      </div>
+      <div aria-live="polite" className="min-w-0 rounded-md border border-foreground px-3 py-2">
+        <p className="text-sm font-semibold text-foreground">Parsed preview</p>
+        {parsed.confidence === "none" ? (
+          <p className="mt-1 text-sm text-foreground">Paste a confirmation to see the plan.</p>
+        ) : (
+          <dl className="mt-1 space-y-1 text-sm text-foreground">
+            {kindLabel ? (
+              <div>
+                <dt className="font-semibold">Kind</dt>
+                <dd>{kindLabel}</dd>
+              </div>
+            ) : null}
+            {parsed.title ? (
+              <div>
+                <dt className="font-semibold">Title</dt>
+                <dd className="break-words">{parsed.title}</dd>
+              </div>
+            ) : null}
+            {when ? (
+              <div>
+                <dt className="font-semibold">When</dt>
+                <dd>{when}</dd>
+              </div>
+            ) : null}
+            {place ? (
+              <div>
+                <dt className="font-semibold">Place</dt>
+                <dd className="break-words">{place}</dd>
+              </div>
+            ) : null}
+            {parsed.confirmation ? (
+              <div>
+                <dt className="font-semibold">Confirmation</dt>
+                <dd>{parsed.confirmation}</dd>
+              </div>
+            ) : null}
+            {parsed.linkUrl ? (
+              <div>
+                <dt className="font-semibold">Link</dt>
+                <dd className="break-all">{parsed.linkUrl}</dd>
+              </div>
+            ) : null}
+          </dl>
+        )}
+      </div>
+    </div>
   )
 }
 
