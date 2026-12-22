@@ -24,6 +24,8 @@ MCP server for the Jaunt Calendar agent HTTP API. One tool list drives list and 
 - `confirm_pending`
 - `gaps_list`
 - `gaps_claim`
+- `memory.search`
+- `memory.export`
 - `get_trip_bundle`
 - `members.list`
 - `members.invite`
@@ -43,7 +45,7 @@ Public roles are `owner`, `partner`, and `viewer`. A stored `editor` reads as `p
 
 A personal key (`tc_…`) acts as that user on every trip they belong to. A trip grant (`tg_…`) is bound to one trip. Default grant scopes are `read` and `propose`. `agents.create_grant` returns the plaintext token once. `agents.list_grants` returns metadata without the token. `agents.set_confirm` turns confirm on or off. `agents.revoke` stops the grant. Every successful tool result includes `scope_used`: `read`, `propose`, or `confirm`.
 
-`create_trip`, `update_trip`, `trips_archive`, and `trips_propose` propose a trip change. They do not insert the trip. A second call inserts a second pending row. The trip changes after a different person confirms. `items_add`, `items_update`, `items_remove`, and `items_propose` do the same for items. `confirm_pending` returns each pending row with `row_text` and `glance_url`. `trips_search` filters by date, place, or status (`active` or `archived`). A key or grant without `confirm` cannot confirm. `update_trip` and `trips_set_theme_pack` do not check lifetime access. `trips_join` checks it only when the paywall is on. The other tools that read or write do the same.
+`create_trip`, `update_trip`, `trips_archive`, and `trips_propose` propose a trip change. They do not insert the trip. A second call inserts a second pending row. The trip changes after a different person confirms. `items_add`, `items_update`, `items_remove`, and `items_propose` do the same for items. `confirm_pending` returns each pending row with `row_text` and `glance_url`. `memory.search` filters shared trip memory by text, date range, kind, idea status, or person. `memory.export` returns that memory as JSON, readable text, and iCal text. It does not write to an external calendar. `trips_search` filters by date, place, or status (`active` or `archived`). A key or grant without `confirm` cannot confirm. `update_trip` and `trips_set_theme_pack` do not check lifetime access. `trips_join` checks it only when the paywall is on. The other tools that read or write do the same.
 
 ## 1. Create an API key
 

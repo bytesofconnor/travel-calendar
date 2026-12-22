@@ -36,6 +36,8 @@ const {
 const { parsePublicRole } = await import("../../convex/lib/memberRole.ts")
 const { buildTripHome } = await import("../../lib/trip-home/detect.ts")
 const { parseGapClaimBody } = await import("../../convex/lib/gapClaimBody.ts")
+const { exportMemoryForAgent, searchMemoryForAgent } = await import("../../convex/memory.ts")
+const { parseMemoryExportQuery, parseMemorySearchQuery } = await import("../../convex/lib/tripMemory.ts")
 
 process.env.TRAVEL_CALENDAR_SITE_URL = "https://example.convex.site"
 process.env.TRAVEL_CALENDAR_API_KEY = "tc_test"
@@ -48,6 +50,8 @@ const {
   gapsClaim,
   gapsList,
   getTripBundle,
+  memoryExport,
+  memorySearch,
   membersInvite,
   membersList,
   membersRemove,
@@ -83,6 +87,23 @@ type ItemSeed = {
   endDate: string
   location: string
   createdBy: string
+  locationTo?: string
+  notes?: string
+  planType?: "stay" | "flight" | "place" | "note"
+  startTime?: string
+  endTime?: string
+  proposedBy?: string
+  confirmedBy?: string
+  attendeeIds?: string[]
+  linkUrl?: string
+}
+
+type IdeaSeed = {
+  text: string
+  suggestedBy: string
+  goUserIds?: string[]
+  status?: "open" | "placed"
+  suggestedDate?: string
 }
 
 type TripSeed = {
@@ -94,6 +115,8 @@ type TripSeed = {
   themePack?: string
   members: MemberSeed[]
   items?: ItemSeed[]
+  ideas?: IdeaSeed[]
+  note?: string
 }
 
 type Stored = Record<string, unknown> & { _id: string; _creationTime: number }
@@ -367,7 +390,7 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
     }
     db.insert("tripNotes", {
       tripId,
-      content: "",
+      content: trip.note ?? "",
       updatedBy: trip.createdBy,
     })
     for (const item of trip.items ?? []) {
@@ -379,8 +402,28 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
           endDate: item.endDate,
           location: item.location,
           createdBy: item.createdBy,
+          ...(item.locationTo ? { locationTo: item.locationTo } : {}),
+          ...(item.notes ? { notes: item.notes } : {}),
+          ...(item.planType ? { planType: item.planType } : {}),
+          ...(item.startTime ? { startTime: item.startTime } : {}),
+          ...(item.endTime ? { endTime: item.endTime } : {}),
+          ...(item.proposedBy ? { proposedBy: item.proposedBy } : {}),
+          ...(item.confirmedBy ? { confirmedBy: item.confirmedBy } : {}),
+          ...(item.attendeeIds ? { attendeeIds: item.attendeeIds } : {}),
+          ...(item.linkUrl ? { linkUrl: item.linkUrl } : {}),
         }),
       )
+    }
+    for (const idea of trip.ideas ?? []) {
+      db.insert("tripIdeas", {
+        tripId,
+        text: idea.text,
+        suggestedBy: idea.suggestedBy,
+        goUserIds: idea.goUserIds ?? [],
+        status: idea.status ?? "open",
+        createdAt: 1,
+        ...(idea.suggestedDate ? { suggestedDate: idea.suggestedDate } : {}),
+      })
     }
   }
 
@@ -465,6 +508,10 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
           return jsonResponse({ error: "Grant not found" }, 404)
         case "invalid_role":
           return jsonResponse({ error: "Invalid role." }, 400)
+        case "invalid_search":
+          return jsonResponse({ error: "Invalid search." }, 400)
+        case "invalid_export":
+          return jsonResponse({ error: "Invalid export." }, 400)
         default:
           return jsonResponse({ error: "Trip not found" }, 404)
       }
@@ -731,6 +778,42 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         access,
       })
       return proposalResponse(result)
+    }
+
+    if (method === "GET" && path === "/agent/v1/memory/search") {
+      const parsed = parseMemorySearchQuery({
+        tripId: url.searchParams.get("tripId"),
+        q: url.searchParams.get("q"),
+        startDate: url.searchParams.get("startDate"),
+        endDate: url.searchParams.get("endDate"),
+        kind: url.searchParams.get("kind"),
+        status: url.searchParams.get("status"),
+        person: url.searchParams.get("person"),
+      })
+      if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400)
+      const result = await searchMemoryForAgent(ctx, userId as never, parsed.query, access)
+      if (!result.ok) return fail(result.error)
+      return scoped({ tripId: result.tripId, matches: result.matches }, "read")
+    }
+
+    if (method === "GET" && path === "/agent/v1/memory/export") {
+      const parsed = parseMemoryExportQuery({
+        tripId: url.searchParams.get("tripId"),
+        format: url.searchParams.get("format"),
+      })
+      if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400)
+      const result = await exportMemoryForAgent(ctx, userId as never, parsed.query, access)
+      if (!result.ok) return fail(result.error)
+      return scoped(
+        {
+          tripId: result.tripId,
+          format: result.format,
+          memory: result.memory,
+          text: result.text,
+          ical: result.ical,
+        },
+        "read",
+      )
     }
 
     if (method === "GET" && path === "/agent/v1/members") {
@@ -1344,11 +1427,55 @@ function lisbon26(members?: MemberSeed[]): TripSeed {
     startDate: "2026-05-01",
     endDate: "2026-05-08",
     createdBy: "users_blake",
+    note: "Meet at the apartment after landing.",
     members: members ?? [
       { userId: "users_blake", role: "owner", displayName: "Blake Noodleman" },
       { userId: "users_marcus", role: "editor", displayName: "Marcus Pringle" },
       { userId: "users_gus", role: "partner", displayName: "Gus Butterfield" },
       { userId: "users_tilly", role: "viewer", displayName: "Tilly Fizz" },
+    ],
+    items: [
+      {
+        title: "TAP to Lisbon",
+        startDate: "2026-05-01",
+        endDate: "2026-05-01",
+        location: "EWR",
+        locationTo: "LIS",
+        planType: "flight",
+        startTime: "21:30",
+        createdBy: "users_blake",
+        proposedBy: "users_blake",
+        confirmedBy: "users_marcus",
+      },
+      {
+        title: "Alfama apartment",
+        startDate: "2026-05-01",
+        endDate: "2026-05-05",
+        location: "Lisbon",
+        planType: "stay",
+        createdBy: "users_marcus",
+        proposedBy: "users_marcus",
+        confirmedBy: "users_blake",
+        linkUrl: "https://example.com/alfama",
+      },
+      {
+        title: "Tram 28",
+        startDate: "2026-05-03",
+        endDate: "2026-05-03",
+        location: "Lisbon",
+        planType: "place",
+        createdBy: "users_gus",
+        attendeeIds: ["users_gus", "users_tilly"],
+      },
+    ],
+    ideas: [
+      {
+        text: "Pastéis in Belém",
+        suggestedBy: "users_marcus",
+        goUserIds: ["users_blake"],
+        status: "open",
+        suggestedDate: "2026-05-04",
+      },
     ],
   }
 }
@@ -1664,5 +1791,124 @@ test("a viewer cannot create or revoke a grant", async () => {
     await assert.rejects(() => agentsListGrants({ host: "grok", tripId }), {
       message: "Member admin access required",
     })
+  })
+})
+
+test("memory.search returns matching plans from the shared trip and filters cleanly", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_blake")
+    const all = (await memorySearch({ host: "grok", tripId })) as {
+      tripId: string
+      matches: Array<{
+        title: string
+        kind: string
+        proposedBy?: { displayName: string }
+        confirmedBy?: { displayName: string }
+        glance_url: string
+        startTime?: string
+      }>
+      scope_used: string
+    }
+    assert.equal(all.scope_used, "read")
+    assert.equal(all.tripId, tripId)
+    assert.equal(all.matches.some((match) => match.title === "Alfama apartment"), true)
+    const flight = all.matches.find((match) => match.title === "TAP to Lisbon")
+    assert.equal(flight?.kind, "travel")
+    assert.equal(flight?.proposedBy?.displayName, "Blake Noodleman")
+    assert.equal(flight?.confirmedBy?.displayName, "Marcus Pringle")
+    assert.equal(flight?.startTime, "21:30")
+    assert.match(flight?.glance_url ?? "", /plan=/)
+
+    const stay = (await memorySearch({ host: "grok", tripId, kind: "stay" })) as {
+      matches: Array<{ title: string }>
+      scope_used: string
+    }
+    assert.equal(stay.scope_used, "read")
+    assert.deepEqual(
+      stay.matches.map((match) => match.title),
+      ["Alfama apartment"],
+    )
+
+    const dated = (await memorySearch({
+      host: "grok",
+      tripId,
+      startDate: "2026-05-03",
+      endDate: "2026-05-03",
+      kind: "activity",
+    })) as { matches: Array<{ title: string }> }
+    assert.deepEqual(
+      dated.matches.map((match) => match.title),
+      ["Tram 28"],
+    )
+
+    const person = (await memorySearch({ host: "grok", tripId, person: "Tilly Fizz", kind: "activity" })) as {
+      matches: Array<{ title: string }>
+    }
+    assert.deepEqual(
+      person.matches.map((match) => match.title),
+      ["Tram 28"],
+    )
+
+    useKey("tc_tilly")
+    const viewer = (await memorySearch({ host: "grok", tripId, q: "alfama" })) as {
+      matches: Array<{ title: string }>
+      scope_used: string
+    }
+    assert.equal(viewer.scope_used, "read")
+    assert.deepEqual(
+      viewer.matches.map((match) => match.title),
+      ["Alfama apartment"],
+    )
+  })
+})
+
+test("memory.export returns the shared trip memory without an external calendar write", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_marcus")
+    const exported = (await memoryExport({ host: "grok", tripId, format: "ical" })) as {
+      format: string
+      memory: { trip: { name: string }; plans: Array<{ title: string }> }
+      text: string
+      ical: string
+      scope_used: string
+    }
+    assert.equal(exported.scope_used, "read")
+    assert.equal(exported.format, "ical")
+    assert.equal(exported.memory.trip.name, "Lisbon '26")
+    assert.equal(exported.memory.plans.some((plan) => plan.title === "Alfama apartment"), true)
+    assert.match(exported.text, /Lisbon '26/)
+    assert.match(exported.ical, /BEGIN:VCALENDAR/)
+    assert.match(exported.ical, /Alfama apartment/)
+    const bundle = (await getTripBundle({ host: "grok", tripId })) as { items: Array<{ title: string }> }
+    assert.equal(bundle.items.some((item) => item.title === "Alfama apartment"), true)
+  })
+})
+
+test("a trip grant can search and export, and a revoked grant cannot", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_blake")
+    const created = (await agentsCreateGrant({ host: "grok", tripId, name: "Memory bot" })) as {
+      grantId: string
+      token: string
+    }
+    useKey(created.token)
+    const searched = (await memorySearch({ host: "grok", tripId, q: "TAP" })) as {
+      matches: Array<{ title: string }>
+      scope_used: string
+    }
+    assert.equal(searched.scope_used, "read")
+    assert.deepEqual(
+      searched.matches.map((match) => match.title),
+      ["TAP to Lisbon"],
+    )
+    const exported = (await memoryExport({ host: "grok", tripId })) as { scope_used: string; ical: string }
+    assert.equal(exported.scope_used, "read")
+    assert.match(exported.ical, /BEGIN:VCALENDAR/)
+
+    useKey("tc_blake")
+    await agentsRevoke({ host: "grok", tripId, grantId: created.grantId })
+    useKey(created.token)
+    await assert.rejects(() => memorySearch({ host: "grok", tripId }), { message: "Invalid API key" })
+    await assert.rejects(() => memoryExport({ host: "grok", tripId }), { message: "Invalid API key" })
   })
 })
