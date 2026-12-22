@@ -133,3 +133,35 @@ export const checkForUser = internalQuery({
     }
   },
 })
+
+export const checkForAgent = internalQuery({
+  args: {
+    userId: v.id("users"),
+    scopes: v.array(v.union(v.literal("read"), v.literal("propose"), v.literal("confirm"))),
+  },
+  returns: v.union(
+    v.object({
+      ok: v.literal(true),
+      required: v.boolean(),
+      granted: v.boolean(),
+      paymentUrl: v.union(v.string(), v.null()),
+    }),
+    v.object({ ok: v.literal(false), error: v.literal("read_scope") }),
+  ),
+  handler: async (ctx, args) => {
+    if (!args.scopes.includes("read")) {
+      return { ok: false as const, error: "read_scope" as const }
+    }
+    const required = isAccessRequired()
+    if (!required) {
+      return { ok: true as const, required: false, granted: true, paymentUrl: null }
+    }
+    const granted = await userHasAccess(ctx, args.userId)
+    return {
+      ok: true as const,
+      required: true,
+      granted,
+      paymentUrl: granted ? null : paymentUrlForUser(args.userId),
+    }
+  },
+})

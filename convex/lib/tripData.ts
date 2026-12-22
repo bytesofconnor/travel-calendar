@@ -3,7 +3,7 @@ import { v } from "convex/values"
 import type { Doc, Id } from "../_generated/dataModel"
 import type { QueryCtx } from "../_generated/server"
 import { parseThemePack } from "../../lib/theme-packs"
-import { publicRole, publicRoleValidator } from "./memberRole"
+import { publicRole } from "./memberRole"
 import { geoPlaceValidator, planTypeValidator, travelModeValidator } from "./place"
 import { themePackValidator } from "./themePack"
 

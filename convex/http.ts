@@ -72,11 +72,69 @@ async function resolveAgent(ctx: ActionCtx, request: Request) {
     return { ok: false as const, response: jsonResponse({ error: "Invalid API key" }, 401) }
   }
 
-  await ctx.runMutation(internal.agentKeys.touchLastUsed, {
-    keyId: resolved.keyId,
-  })
+  if (resolved.kind === "personal") {
+    await ctx.runMutation(internal.agentKeys.touchLastUsed, {
+      keyId: resolved.keyId,
+    })
+  } else {
+    await ctx.runMutation(internal.agentGrants.touchLastUsed, {
+      grantId: resolved.grantId,
+    })
+  }
 
   return { ok: true as const, principal: resolved }
+}
+
+function agentCall(principal: {
+  userId: Id<"users">
+  scopes: Array<"read" | "propose" | "confirm">
+  kind: "personal" | "grant"
+  tripId?: Id<"trips">
+}) {
+  return {
+    userId: principal.userId,
+    scopes: principal.scopes,
+    ...(principal.kind === "grant" && principal.tripId ? { grantTripId: principal.tripId } : {}),
+  }
+}
+
+function scopedJson(body: Record<string, unknown>, scopeUsed: "read" | "propose" | "confirm") {
+  return jsonResponse({ ...body, scope_used: scopeUsed })
+}
+
+function agentError(error: string, userId: Id<"users">) {
+  switch (error) {
+    case "read_scope":
+      return jsonResponse({ error: "read_scope" }, 403)
+    case "propose_scope":
+      return jsonResponse({ error: "propose_scope" }, 403)
+    case "not_writer":
+    case "viewer":
+      return jsonResponse({ error: "Writer access required" }, 403)
+    case "forbidden":
+      return jsonResponse({ error: "Member admin access required" }, 403)
+    case "not_owner":
+      return jsonResponse({ error: "Owner access required" }, 403)
+    case "last_owner":
+      return jsonResponse({ error: "last_owner" }, 409)
+    case "trip_not_found":
+    case "not_found":
+      return jsonResponse({ error: "Trip not found" }, 404)
+    case "item_not_found":
+      return jsonResponse({ error: "Item not found" }, 404)
+    case "member_not_found":
+      return jsonResponse({ error: "Member not found" }, 404)
+    case "grant_not_found":
+      return jsonResponse({ error: "Grant not found" }, 404)
+    case "invalid_role":
+      return jsonResponse({ error: "Invalid role." }, 400)
+    case "name_required":
+      return jsonResponse({ error: "Name is required." }, 400)
+    case "payment_required":
+      return paymentRequired(userId)
+    default:
+      return jsonResponse({ error }, 400)
+  }
 }
 
 function lastSegment(request: Request) {
@@ -155,7 +213,10 @@ function shellResponse(
   }
   switch (result.error) {
     case "propose_scope":
-      return jsonResponse({ error: "propose_scope" }, 403)
+    case "read_scope":
+      return jsonResponse({ error: result.error }, 403)
+    case "viewer":
+      return jsonResponse({ error: "Writer access required" }, 403)
     case "self_confirm":
     case "no_partner":
     case "not_pending_for":
@@ -244,6 +305,14 @@ options("/agent/v1/items")
 options("/agent/v1/gaps")
 options("/agent/v1/gaps/claim")
 options("/agent/v1/search/trips")
+options("/agent/v1/members")
+options("/agent/v1/members/invite")
+options("/agent/v1/members/remove")
+options("/agent/v1/members/role")
+options("/agent/v1/workspace")
+options("/agent/v1/agents/grants")
+options("/agent/v1/agents/revoke")
+options("/agent/v1/agents/confirm")
 optionsPrefix("/agent/v1/trips/")
 optionsPrefix("/agent/v1/trip/")
 optionsPrefix("/agent/v1/item/")
@@ -257,18 +326,30 @@ http.route({
       return opened.response
     }
 
-    const access = await ctx.runQuery(internal.access.checkForUser, {
+    const access = await ctx.runQuery(internal.access.checkForAgent, {
       userId: opened.principal.userId,
+      scopes: opened.principal.scopes,
     })
-
-    if (!access.required) {
-      return jsonResponse(access)
+    if (!access.ok) {
+      return agentError(access.error, opened.principal.userId)
     }
 
-    return jsonResponse({
-      ...access,
-      price: { amount: 9.99, currency: "usd", interval: "once" },
-    })
+    if (!access.required) {
+      return scopedJson(
+        { required: access.required, granted: access.granted, paymentUrl: access.paymentUrl },
+        "read",
+      )
+    }
+
+    return scopedJson(
+      {
+        required: access.required,
+        granted: access.granted,
+        paymentUrl: access.paymentUrl,
+        price: { amount: 9.99, currency: "usd", interval: "once" },
+      },
+      "read",
+    )
   }),
 })
 
@@ -280,10 +361,11 @@ http.route({
     if (!opened.ok) {
       return opened.response
     }
-    const trips = await ctx.runQuery(internal.agentReads.listTrips, {
-      userId: opened.principal.userId,
-    })
-    return jsonResponse({ trips })
+    const listed = await ctx.runQuery(internal.agentReads.listTrips, agentCall(opened.principal))
+    if (!listed.ok) {
+      return agentError(listed.error, opened.principal.userId)
+    }
+    return scopedJson({ trips: listed.trips }, "read")
   }),
 })
 
@@ -304,7 +386,7 @@ http.route({
       return jsonResponse({ error: parsed.error }, 400)
     }
     const result = await ctx.runMutation(internal.proposals.proposeFromAgent, {
-      userId: opened.principal.userId,
+      ...agentCall(opened.principal),
       host: opened.host,
       target: "trip",
       op: "add",
@@ -329,14 +411,14 @@ http.route({
     if (!tripId || tripId === "trips") {
       return jsonResponse({ error: "tripId required" }, 400)
     }
-    const bundle = await ctx.runQuery(internal.agentReads.getBundle, {
-      userId: opened.principal.userId,
+    const loaded = await ctx.runQuery(internal.agentReads.getBundle, {
+      ...agentCall(opened.principal),
       tripId: tripId as Id<"trips">,
     })
-    if (!bundle) {
-      return jsonResponse({ error: "Trip not found" }, 404)
+    if (!loaded.ok) {
+      return agentError(loaded.error, opened.principal.userId)
     }
-    return jsonResponse(bundle)
+    return scopedJson(loaded.bundle as unknown as Record<string, unknown>, "read")
   }),
 })
 
@@ -361,7 +443,7 @@ http.route({
       return jsonResponse({ error: parsed.error }, 400)
     }
     const result = await ctx.runMutation(internal.proposals.proposeFromAgent, {
-      userId: opened.principal.userId,
+      ...agentCall(opened.principal),
       host: opened.host,
       target: "trip",
       op: "update",
@@ -386,14 +468,14 @@ http.route({
     if (!tripId || tripId === "trip") {
       return jsonResponse({ error: "tripId required" }, 400)
     }
-    const trip = await ctx.runQuery(internal.trips.getForAgent, {
-      userId: opened.principal.userId,
+    const loaded = await ctx.runQuery(internal.trips.getForAgent, {
+      ...agentCall(opened.principal),
       tripId,
     })
-    if (!trip) {
-      return jsonResponse({ error: "Trip not found" }, 404)
+    if (!loaded.ok) {
+      return agentError(loaded.error, opened.principal.userId)
     }
-    return jsonResponse(trip)
+    return scopedJson(loaded.trip as unknown as Record<string, unknown>, "read")
   }),
 })
 
@@ -415,16 +497,19 @@ http.route({
       const error = parsed.error === "status_is_trip_status" ? "status_is_trip_status" : "Invalid search."
       return jsonResponse({ error }, 400)
     }
-    const trips = await ctx.runQuery(
+    const searched = await ctx.runQuery(
       internal.trips.searchForAgent,
       definedArgs({
-        userId: opened.principal.userId,
+        ...agentCall(opened.principal),
         date: parsed.query.date,
         place: parsed.query.place,
         status: parsed.query.status,
       }),
     )
-    return jsonResponse({ trips })
+    if (!searched.ok) {
+      return agentError(searched.error, opened.principal.userId)
+    }
+    return scopedJson({ trips: searched.trips }, "read")
   }),
 })
 
@@ -445,7 +530,7 @@ http.route({
       return jsonResponse({ error: parsed.error }, 400)
     }
     const result = await ctx.runMutation(internal.trips.joinForAgent, {
-      userId: opened.principal.userId,
+      ...agentCall(opened.principal),
       inviteCode: parsed.value.inviteCode,
       displayName: parsed.value.displayName,
     })
@@ -456,14 +541,20 @@ http.route({
       if (result.error === "invite_not_found") {
         return jsonResponse({ error: "Invite code not found." }, 404)
       }
+      if (result.error === "propose_scope") {
+        return jsonResponse({ error: "propose_scope" }, 403)
+      }
       return jsonResponse({ error: "Invite code and display name are required." }, 400)
     }
-    return jsonResponse({
-      tripId: result.tripId,
-      joined: result.joined,
-      role: result.role,
-      displayName: result.displayName,
-    })
+    return scopedJson(
+      {
+        tripId: result.tripId,
+        joined: result.joined,
+        role: result.role,
+        displayName: result.displayName,
+      },
+      "propose",
+    )
   }),
 })
 
@@ -484,7 +575,7 @@ http.route({
       return jsonResponse({ error: parsed.error }, 400)
     }
     const result = await ctx.runMutation(internal.trips.setThemePackForAgent, {
-      userId: opened.principal.userId,
+      ...agentCall(opened.principal),
       tripId: parsed.value.tripId,
       themePack: parsed.value.themePack,
     })
@@ -492,12 +583,18 @@ http.route({
       if (result.error === "not_found") {
         return jsonResponse({ error: "Trip not found" }, 404)
       }
+      if (result.error === "not_writer" || result.error === "propose_scope") {
+        return agentError(result.error, opened.principal.userId)
+      }
       return jsonResponse({ error: "Invalid theme fields." }, 400)
     }
-    return jsonResponse({
-      tripId: result.tripId,
-      themePack: result.themePack,
-    })
+    return scopedJson(
+      {
+        tripId: result.tripId,
+        themePack: result.themePack,
+      },
+      "propose",
+    )
   }),
 })
 
@@ -518,7 +615,7 @@ http.route({
       return jsonResponse({ error: parsed.error }, 400)
     }
     const result = await ctx.runMutation(internal.proposals.proposeFromAgent, {
-      userId: opened.principal.userId,
+      ...agentCall(opened.principal),
       host: opened.host,
       target: "trip",
       op: "archive",
@@ -547,7 +644,7 @@ http.route({
     const result = await ctx.runMutation(
       internal.proposals.confirmFromAgent,
       definedArgs({
-        userId: opened.principal.userId,
+        ...agentCall(opened.principal),
         proposalId: parsed.value.proposalId as Id<"proposals">,
         expected: parsed.value.target,
         displayName: parsed.value.displayName,
@@ -576,7 +673,7 @@ http.route({
       return jsonResponse({ error: parsed.error }, 400)
     }
     const result = await ctx.runMutation(internal.proposals.rejectFromAgent, {
-      userId: opened.principal.userId,
+      ...agentCall(opened.principal),
       proposalId: parsed.value.proposalId as Id<"proposals">,
       host: opened.host,
       confirmEnabled: opened.principal.confirmEnabled,
@@ -593,10 +690,11 @@ http.route({
     if (!opened.ok) {
       return opened.response
     }
-    const pending = await ctx.runQuery(internal.proposals.listPendingForAgent, {
-      userId: opened.principal.userId,
-    })
-    return jsonResponse(pending)
+    const pending = await ctx.runQuery(internal.proposals.listPendingForAgent, agentCall(opened.principal))
+    if (!pending.ok) {
+      return agentError(pending.error, opened.principal.userId)
+    }
+    return scopedJson({ proposals: pending.proposals }, "read")
   }),
 })
 
@@ -612,14 +710,14 @@ http.route({
     if (!tripId) {
       return jsonResponse({ error: "tripId required" }, 400)
     }
-    const items = await ctx.runQuery(internal.items.listForAgent, {
-      userId: opened.principal.userId,
+    const listed = await ctx.runQuery(internal.items.listForAgent, {
+      ...agentCall(opened.principal),
       tripId,
     })
-    if (!items) {
-      return jsonResponse({ error: "Trip not found" }, 404)
+    if (!listed.ok) {
+      return agentError(listed.error, opened.principal.userId)
     }
-    return jsonResponse({ items })
+    return scopedJson({ items: listed.items }, "read")
   }),
 })
 
@@ -643,7 +741,7 @@ http.route({
     const result = await ctx.runMutation(
       internal.proposals.proposeFromAgent,
       definedArgs({
-        userId: opened.principal.userId,
+        ...agentCall(opened.principal),
         host: opened.host,
         target: "item" as const,
         op: value.op,
@@ -675,14 +773,14 @@ http.route({
     if (!itemId || itemId === "item") {
       return jsonResponse({ error: "itemId required" }, 400)
     }
-    const item = await ctx.runQuery(internal.items.getForAgent, {
-      userId: opened.principal.userId,
+    const loaded = await ctx.runQuery(internal.items.getForAgent, {
+      ...agentCall(opened.principal),
       itemId,
     })
-    if (!item) {
-      return jsonResponse({ error: "Item not found" }, 404)
+    if (!loaded.ok) {
+      return agentError(loaded.error, opened.principal.userId)
     }
-    return jsonResponse(item)
+    return scopedJson(loaded.item as unknown as Record<string, unknown>, "read")
   }),
 })
 
@@ -695,11 +793,12 @@ http.route({
     const url = new URL(request.url)
     const tripId = url.searchParams.get("tripId")
     if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
-    const bundle = await ctx.runQuery(internal.agentReads.getBundle, {
-      userId: opened.principal.userId,
+    const loaded = await ctx.runQuery(internal.agentReads.getBundle, {
+      ...agentCall(opened.principal),
       tripId: tripId as Id<"trips">,
     })
-    if (!bundle) return jsonResponse({ error: "Trip not found" }, 404)
+    if (!loaded.ok) return agentError(loaded.error, opened.principal.userId)
+    const bundle = loaded.bundle
     const home = buildTripHome({
       trip: { startDate: bundle.trip.startDate, endDate: bundle.trip.endDate },
       plans: bundle.items.map((item) => ({
@@ -722,7 +821,7 @@ http.route({
         timeZone: url.searchParams.get("timeZone") ?? "UTC",
       },
     })
-    return jsonResponse({ ...home, gapClaims: bundle.gapClaims })
+    return scopedJson({ ...home, gapClaims: bundle.gapClaims }, "read")
   }),
 })
 
@@ -737,16 +836,236 @@ http.route({
     const parsed = parseGapClaimBody(body.body)
     if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400)
     const result = await ctx.runMutation(internal.gapClaims.setForAgent, {
-      userId: opened.principal.userId,
+      ...agentCall(opened.principal),
       tripId: parsed.value.tripId,
       gapId: parsed.value.gapId,
       claimed: parsed.value.claimed,
     })
     if (!result.ok) {
       if (result.error === "invalid_gap") return jsonResponse({ error: "Invalid gap fields." }, 400)
+      if (result.error === "not_writer" || result.error === "propose_scope") {
+        return agentError(result.error, opened.principal.userId)
+      }
       return jsonResponse({ error: "Trip not found" }, 404)
     }
-    return jsonResponse(result.response)
+    return scopedJson(result.response as unknown as Record<string, unknown>, "propose")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/members",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openPaidAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const tripId = new URL(request.url).searchParams.get("tripId")
+    if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
+    const result = await ctx.runQuery(internal.members.listForAgent, {
+      ...agentCall(opened.principal),
+      tripId,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson({ members: result.members }, "read")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/members/invite",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const body = await readJson(request)
+    if (!body.ok) return body.response
+    const tripId = typeof body.body === "object" && body.body && "tripId" in body.body ? body.body.tripId : null
+    if (typeof tripId !== "string" || !tripId) return jsonResponse({ error: "tripId required" }, 400)
+    const result = await ctx.runQuery(internal.members.inviteForAgent, {
+      ...agentCall(opened.principal),
+      tripId,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson(
+      {
+        inviteCode: result.inviteCode,
+        joinPath: result.joinPath,
+        ...(result.inviteUrl ? { inviteUrl: result.inviteUrl } : {}),
+      },
+      "propose",
+    )
+  }),
+})
+
+http.route({
+  path: "/agent/v1/members/remove",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const body = await readJson(request)
+    if (!body.ok) return body.response
+    const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+    if (!record || typeof record.tripId !== "string" || typeof record.userId !== "string") {
+      return jsonResponse({ error: "tripId and userId required" }, 400)
+    }
+    const result = await ctx.runMutation(internal.members.removeForAgent, {
+      ...agentCall(opened.principal),
+      tripId: record.tripId,
+      targetUserId: record.userId,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson({ userId: result.userId }, "propose")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/members/role",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const body = await readJson(request)
+    if (!body.ok) return body.response
+    const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+    if (!record || typeof record.tripId !== "string" || typeof record.userId !== "string" || typeof record.role !== "string") {
+      return jsonResponse({ error: "tripId, userId, and role required" }, 400)
+    }
+    const result = await ctx.runMutation(internal.members.roleForAgent, {
+      ...agentCall(opened.principal),
+      tripId: record.tripId,
+      targetUserId: record.userId,
+      role: record.role,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson({ userId: result.userId, role: result.role }, "propose")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/workspace",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openPaidAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const tripId = new URL(request.url).searchParams.get("tripId")
+    if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
+    const result = await ctx.runQuery(internal.members.workspaceForAgentQuery, {
+      ...agentCall(opened.principal),
+      tripId,
+      kind: opened.principal.kind,
+      confirmEnabled: opened.principal.confirmEnabled,
+      ...(opened.principal.kind === "grant" ? { grantId: opened.principal.grantId } : {}),
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson(
+      {
+        trip: result.trip,
+        role: result.role,
+        scopes: result.scopes,
+        confirmEnabled: result.confirmEnabled,
+        kind: result.kind,
+        ...(result.grantId ? { grantId: result.grantId } : {}),
+      },
+      "read",
+    )
+  }),
+})
+
+http.route({
+  path: "/agent/v1/agents/grants",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openPaidAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const tripId = new URL(request.url).searchParams.get("tripId")
+    if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
+    const result = await ctx.runQuery(internal.agentGrants.listForAgent, {
+      ...agentCall(opened.principal),
+      tripId,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson({ grants: result.grants }, "propose")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/agents/grants",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const body = await readJson(request)
+    if (!body.ok) return body.response
+    const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+    if (!record || typeof record.tripId !== "string" || typeof record.name !== "string") {
+      return jsonResponse({ error: "tripId and name required" }, 400)
+    }
+    const result = await ctx.runMutation(internal.agentGrants.createForAgent, {
+      ...agentCall(opened.principal),
+      tripId: record.tripId,
+      name: record.name,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson(
+      {
+        grantId: result.grantId,
+        token: result.token,
+        keyPrefix: result.keyPrefix,
+        name: result.name,
+        scopes: result.scopes,
+        confirmEnabled: result.confirmEnabled,
+      },
+      "propose",
+    )
+  }),
+})
+
+http.route({
+  path: "/agent/v1/agents/revoke",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const body = await readJson(request)
+    if (!body.ok) return body.response
+    const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+    if (!record || typeof record.tripId !== "string" || typeof record.grantId !== "string") {
+      return jsonResponse({ error: "tripId and grantId required" }, 400)
+    }
+    const result = await ctx.runMutation(internal.agentGrants.revokeForAgent, {
+      ...agentCall(opened.principal),
+      tripId: record.tripId,
+      grantId: record.grantId,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson({ grant: result.grant }, "propose")
+  }),
+})
+
+http.route({
+  path: "/agent/v1/agents/confirm",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const opened = await openAgent(ctx, request)
+    if (!opened.ok) return opened.response
+    const body = await readJson(request)
+    if (!body.ok) return body.response
+    const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+    if (
+      !record ||
+      typeof record.tripId !== "string" ||
+      typeof record.grantId !== "string" ||
+      typeof record.confirm !== "boolean"
+    ) {
+      return jsonResponse({ error: "tripId, grantId, and confirm required" }, 400)
+    }
+    const result = await ctx.runMutation(internal.agentGrants.setConfirmForAgent, {
+      ...agentCall(opened.principal),
+      tripId: record.tripId,
+      grantId: record.grantId,
+      confirm: record.confirm,
+    })
+    if (!result.ok) return agentError(result.error, opened.principal.userId)
+    return scopedJson({ grant: result.grant }, "propose")
   }),
 })
 

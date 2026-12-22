@@ -39,7 +39,7 @@ export function grantAllowsTrip(grantTripId: string | undefined, tripId: string)
 }
 
 export function scopesWithConfirm(scopes: readonly AgentScope[], confirm: boolean): AgentScope[] {
-  const next = scopes.filter((scope) => scope !== "confirm")
+  const next: AgentScope[] = scopes.filter((scope) => scope !== "confirm")
   if (!next.includes("read")) {
     next.unshift("read")
   }

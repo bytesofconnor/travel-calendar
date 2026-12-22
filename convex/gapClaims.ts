@@ -120,15 +120,28 @@ export const setForAgent = internalMutation({
     tripId: v.string(),
     gapId: v.string(),
     claimed: v.boolean(),
+    scopes: v.array(v.union(v.literal("read"), v.literal("propose"), v.literal("confirm"))),
+    grantTripId: v.optional(v.id("trips")),
   },
   returns: v.union(
     v.object({ ok: v.literal(true), response: claimReturn }),
     v.object({
       ok: v.literal(false),
-      error: v.union(v.literal("not_found"), v.literal("invalid_gap"), v.literal("not_writer")),
+      error: v.union(
+        v.literal("not_found"),
+        v.literal("invalid_gap"),
+        v.literal("not_writer"),
+        v.literal("propose_scope"),
+      ),
     }),
   ),
   handler: async (ctx, args) => {
+    if (!args.scopes.includes("propose")) {
+      return { ok: false as const, error: "propose_scope" as const }
+    }
+    if (args.grantTripId && args.grantTripId !== args.tripId) {
+      return { ok: false as const, error: "not_found" as const }
+    }
     return await setGapClaim(ctx, args.userId, args)
   },
 })

@@ -6,6 +6,8 @@ import type { MutationCtx } from "./_generated/server"
 import { requireAccess, userHasAccess } from "./access"
 import { revokeCalendarFeed } from "./calendarFeeds"
 import { checkOwner, getCurrentUserId, getMembership, requireOwner } from "./lib/auth"
+import { agentAccessValidator, grantAllowsTrip, hasScope } from "./lib/agentAccess"
+import { accessFromArgs } from "./lib/agentGate"
 import { isWriterRole, publicRole, publicRoleValidator, type PublicRole, type StoredRole } from "./lib/memberRole"
 import { parseThemePack, type ThemePackId } from "../lib/theme-packs"
 import { bundleIdeaValidator, bundleItemValidator, getTripBundleForUser, listTripsForUser, serializeTrip, tripValidator } from "./lib/tripData"
@@ -441,22 +443,30 @@ export const getForAgent = internalQuery({
   args: {
     userId: v.id("users"),
     tripId: v.string(),
+    ...agentAccessValidator,
   },
-  returns: v.union(tripValidator, v.null()),
+  returns: v.union(
+    v.object({ ok: v.literal(true), trip: tripValidator }),
+    v.object({ ok: v.literal(false), error: v.union(v.literal("read_scope"), v.literal("trip_not_found")) }),
+  ),
   handler: async (ctx, args) => {
+    const access = accessFromArgs(args)
+    if (!hasScope(access.scopes, "read")) {
+      return { ok: false as const, error: "read_scope" as const }
+    }
     const tripId = ctx.db.normalizeId("trips", args.tripId)
-    if (!tripId) {
-      return null
+    if (!tripId || !grantAllowsTrip(access.grantTripId, tripId)) {
+      return { ok: false as const, error: "trip_not_found" as const }
     }
     const membership = await getMembership(ctx, tripId, args.userId)
     if (!membership) {
-      return null
+      return { ok: false as const, error: "trip_not_found" as const }
     }
     const trip = await ctx.db.get(tripId)
     if (!trip) {
-      return null
+      return { ok: false as const, error: "trip_not_found" as const }
     }
-    return serializeTrip(trip)
+    return { ok: true as const, trip: serializeTrip(trip) }
   },
 })
 
@@ -466,16 +476,24 @@ export const searchForAgent = internalQuery({
     date: v.optional(v.string()),
     place: v.optional(v.string()),
     status: v.optional(v.union(v.literal("active"), v.literal("archived"))),
+    ...agentAccessValidator,
   },
-  returns: v.array(tripValidator),
+  returns: v.union(
+    v.object({ ok: v.literal(true), trips: v.array(tripValidator) }),
+    v.object({ ok: v.literal(false), error: v.literal("read_scope") }),
+  ),
   handler: async (ctx, args) => {
+    const access = accessFromArgs(args)
+    if (!hasScope(access.scopes, "read")) {
+      return { ok: false as const, error: "read_scope" as const }
+    }
     const parsed = parseSearchQuery({
       date: args.date,
       place: args.place,
       status: args.status,
     })
     if (!parsed.ok) {
-      return []
+      return { ok: true as const, trips: [] }
     }
     const memberships = await ctx.db
       .query("tripMembers")
@@ -484,6 +502,9 @@ export const searchForAgent = internalQuery({
     const trips = []
     const items = []
     for (const membership of memberships) {
+      if (!grantAllowsTrip(access.grantTripId, membership.tripId)) {
+        continue
+      }
       const trip = await ctx.db.get(membership.tripId)
       if (!trip) {
         continue
@@ -520,7 +541,7 @@ export const searchForAgent = internalQuery({
         docs.push(serializeTrip(doc))
       }
     }
-    return docs
+    return { ok: true as const, trips: docs }
   },
 })
 
@@ -568,6 +589,7 @@ export const joinForAgent = internalMutation({
     userId: v.id("users"),
     inviteCode: v.string(),
     displayName: v.string(),
+    ...agentAccessValidator,
   },
   returns: v.union(
     v.object({
@@ -579,10 +601,28 @@ export const joinForAgent = internalMutation({
     }),
     v.object({
       ok: v.literal(false),
-      error: v.union(v.literal("payment_required"), v.literal("name_required"), v.literal("invite_not_found")),
+      error: v.union(
+        v.literal("payment_required"),
+        v.literal("name_required"),
+        v.literal("invite_not_found"),
+        v.literal("propose_scope"),
+      ),
     }),
   ),
   handler: async (ctx, args) => {
+    if (!hasScope(args.scopes, "propose")) {
+      return { ok: false as const, error: "propose_scope" as const }
+    }
+    if (args.grantTripId) {
+      const code = args.inviteCode.trim().toLowerCase()
+      const trip = await ctx.db
+        .query("trips")
+        .withIndex("by_invite_code", (q) => q.eq("inviteCode", code))
+        .unique()
+      if (!trip || trip._id !== args.grantTripId) {
+        return { ok: false as const, error: "invite_not_found" as const }
+      }
+    }
     return await joinByInvite(ctx, args.userId, args.inviteCode, args.displayName)
   },
 })
@@ -592,6 +632,7 @@ export const setThemePackForAgent = internalMutation({
     userId: v.id("users"),
     tripId: v.string(),
     themePack: v.union(v.string(), v.null()),
+    ...agentAccessValidator,
   },
   returns: v.union(
     v.object({
@@ -601,12 +642,21 @@ export const setThemePackForAgent = internalMutation({
     }),
     v.object({
       ok: v.literal(false),
-      error: v.union(v.literal("not_found"), v.literal("invalid_pack"), v.literal("not_writer")),
+      error: v.union(
+        v.literal("not_found"),
+        v.literal("invalid_pack"),
+        v.literal("not_writer"),
+        v.literal("propose_scope"),
+      ),
     }),
   ),
   handler: async (ctx, args) => {
+    const access = accessFromArgs(args)
+    if (!hasScope(access.scopes, "propose")) {
+      return { ok: false as const, error: "propose_scope" as const }
+    }
     const tripId = ctx.db.normalizeId("trips", args.tripId)
-    if (!tripId) {
+    if (!tripId || !grantAllowsTrip(access.grantTripId, tripId)) {
       return { ok: false as const, error: "not_found" as const }
     }
     return await applyThemePack(ctx, args.userId, tripId, args.themePack)

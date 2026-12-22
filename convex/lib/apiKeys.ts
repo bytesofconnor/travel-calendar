@@ -6,10 +6,18 @@ export async function sha256Hex(input: string): Promise<string> {
   ).join("")
 }
 
-export function generateApiKey(): string {
+function randomToken(prefix: "tc" | "tg"): string {
   const bytes = new Uint8Array(24)
   crypto.getRandomValues(bytes)
-  return `tc_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`
+  return `${prefix}_${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`
+}
+
+export function generateApiKey(): string {
+  return randomToken("tc")
+}
+
+export function generateGrantKey(): string {
+  return randomToken("tg")
 }
 
 export function apiKeyPrefix(key: string): string {

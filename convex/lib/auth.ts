@@ -3,7 +3,7 @@ import { ConvexError } from "convex/values"
 
 import type { Doc, Id } from "../_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "../_generated/server"
-import { canManageMembers, isOwnerRole, isWriterRole } from "./memberRole"
+import { isOwnerRole, isWriterRole } from "./memberRole"
 
 type Ctx = QueryCtx | MutationCtx
 
@@ -91,18 +91,6 @@ export async function requireWriter(
   const membership = await requireMembership(ctx, tripId, userId)
   if (!isWriterRole(membership.role)) {
     throw new ConvexError("Writer access required")
-  }
-  return membership
-}
-
-export async function requireMemberAdmin(
-  ctx: Ctx,
-  tripId: Id<"trips">,
-  userId?: Id<"users">,
-): Promise<Doc<"tripMembers">> {
-  const membership = await requireMembership(ctx, tripId, userId)
-  if (!canManageMembers(membership.role)) {
-    throw new ConvexError("Member admin access required")
   }
   return membership
 }
