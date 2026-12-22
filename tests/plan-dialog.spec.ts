@@ -250,6 +250,9 @@ test("weather sits in the day list and the month panel, not the phone day cell",
     }
     if (shown(".month-phone-day")) return "phone"
     if (shown(".month-agenda")) return "agenda"
+    // Phone month paints the grid before the day panel. Wait for that panel
+    // instead of treating the still-desktop spoken date as a sheet surface.
+    if (window.innerWidth < 768) return null
     const desktopCell = [...document.querySelectorAll('[role="gridcell"]')].some((cell) =>
       (cell.getAttribute("aria-label") ?? cell.textContent ?? "").includes("November 18"),
     )

@@ -2971,6 +2971,111 @@
     white-space: nowrap;
   }
 
+  .travel-route-arc {
+    display: block;
+    width: min(100%, 22rem);
+    max-width: 100%;
+    margin-top: 0.45rem;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .travel-route-arc--detail {
+    width: min(100%, 24rem);
+    margin-top: 0.15rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .travel-route-arc__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 320 / 78;
+    overflow: visible;
+  }
+
+  .travel-route-arc__code {
+    fill: var(--foreground);
+    font-family: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    font-style: italic;
+    font-stretch: 110%;
+    letter-spacing: -0.03em;
+  }
+
+  .travel-route-arc__meta {
+    fill: var(--foreground);
+    font-family: var(--font-dm-sans), "DM Sans", "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .travel-route-arc__path {
+    stroke: var(--kind-flight);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  .travel-route-arc__path--dash {
+    stroke-dasharray: 4.5 4;
+  }
+
+  .travel-route-arc__dot {
+    fill: var(--foreground);
+  }
+
+  .travel-route-arc__arrow {
+    stroke: var(--foreground);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .travel-route-arc__mark circle {
+    fill: var(--card);
+    stroke: var(--kind-flight);
+    stroke-width: 1.4;
+  }
+
+  .travel-route-arc__mark path {
+    fill: var(--foreground);
+  }
+
+  .travel-route-arc[data-travel-route-arc="train"] .travel-route-arc__path,
+  .travel-route-arc[data-travel-route-arc="train"] .travel-route-arc__mark circle {
+    stroke: var(--kind-stay);
+  }
+
+  .travel-route-arc[data-travel-route-arc="transit"] .travel-route-arc__path,
+  .travel-route-arc[data-travel-route-arc="transit"] .travel-route-arc__mark circle,
+  .travel-route-arc[data-travel-route-arc="ferry"] .travel-route-arc__path,
+  .travel-route-arc[data-travel-route-arc="ferry"] .travel-route-arc__mark circle,
+  .travel-route-arc[data-travel-route-arc="drive"] .travel-route-arc__path,
+  .travel-route-arc[data-travel-route-arc="drive"] .travel-route-arc__mark circle {
+    stroke: var(--kind-place);
+  }
+
+  @media (forced-colors: active) {
+    .travel-route-arc__code,
+    .travel-route-arc__meta,
+    .travel-route-arc__dot,
+    .travel-route-arc__mark path {
+      fill: CanvasText;
+    }
+
+    .travel-route-arc__path,
+    .travel-route-arc__arrow,
+    .travel-route-arc__mark circle {
+      stroke: CanvasText;
+    }
+
+    .travel-route-arc__mark circle {
+      fill: Canvas;
+    }
+  }
+
   .kind-chip {
     display: inline-flex;
     align-items: center;
