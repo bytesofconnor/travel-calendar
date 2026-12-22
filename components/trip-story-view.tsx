@@ -24,6 +24,7 @@ import { TravelMark } from "@/components/travel-mark"
 import { LiveWhisper } from "@/components/live-whisper"
 import { bringLineForPlan, mustHaveCount, type PackRecord } from "@/lib/packing"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
+import { ProposalCard, proposalAnchorId, type ProposalCardModel } from "@/components/proposal-card"
 
 export interface TripStoryViewProps {
   mode: "trip" | "today"
@@ -51,6 +52,10 @@ export interface TripStoryViewProps {
   pinnedDate?: string | null
   landDate?: string | null
   landItemId?: string | null
+  proposals?: readonly ProposalCardModel[]
+  highlightedProposalId?: string | null
+  onConfirmProposal?: (proposalId: string) => void
+  onDismissProposal?: (proposalId: string) => void
 }
 
 function nextCopy(leg: NextLeg, today: string): string {
@@ -190,8 +195,22 @@ export function TripStoryView({
   pinnedDate,
   landDate,
   landItemId,
+  proposals = [],
+  highlightedProposalId = null,
+  onConfirmProposal,
+  onDismissProposal,
 }: TripStoryViewProps) {
   const chapters = groupItemsByDay(items)
+  const proposalsByDate = new Map<string, ProposalCardModel[]>()
+  for (const proposal of proposals) {
+    const date = proposal.listDate ?? null
+    if (!date) continue
+    const list = proposalsByDate.get(date) ?? []
+    list.push(proposal)
+    proposalsByDate.set(date, list)
+  }
+  const inlineConfirm = onConfirmProposal ?? (() => {})
+  const inlineDismiss = onDismissProposal ?? (() => {})
   const brief = todayBrief(items, today, tripStart, tripEnd)
   const todayItems = brief.plans
   const tomorrowHint = chapters.find((chapter) => chapter.date > today)
@@ -271,6 +290,20 @@ export function TripStoryView({
             )
           })}
         </div>
+        {(proposalsByDate.get(today) ?? []).length > 0 ? (
+          <div className="proposal-inline">
+            {(proposalsByDate.get(today) ?? []).map((proposal) => (
+              <ProposalCard
+                key={proposal.proposalId}
+                row={proposal}
+                highlighted={highlightedProposalId === proposal.proposalId}
+                anchorId={proposalAnchorId(proposal.proposalId, "inline", proposal.listDate)}
+                onConfirm={inlineConfirm}
+                onDismiss={inlineDismiss}
+              />
+            ))}
+          </div>
+        ) : null}
 
         {tomorrowHint && !brief.nextLeg ? (
           <p className="story-lede pb-4">
@@ -282,7 +315,7 @@ export function TripStoryView({
     )
   }
 
-  if (items.length === 0 && filterName) {
+  if (items.length === 0 && filterName && proposals.length === 0) {
     return (
       <div className={cn("flex flex-col gap-3 py-6", className)}>
         {onShowToday ? <TodaySwitch label="Today" onClick={onShowToday} /> : null}
@@ -293,7 +326,7 @@ export function TripStoryView({
     )
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && proposals.length === 0) {
     if (readOnly) {
       return (
         <div className={cn("flex flex-col gap-3 py-6", className)}>
@@ -362,6 +395,12 @@ export function TripStoryView({
     shown.push({ date: pinnedDate, items: [] })
     shown.sort((left, right) => left.date.localeCompare(right.date))
   }
+  for (const date of proposalsByDate.keys()) {
+    if (!shown.some((chapter) => chapter.date === date)) {
+      shown.push({ date, items: [] })
+    }
+  }
+  shown.sort((left, right) => left.date.localeCompare(right.date))
 
   return (
     <div className={cn("flex min-h-full flex-col", className)}>
@@ -414,6 +453,20 @@ export function TripStoryView({
                 )
               })}
             </div>
+            {(proposalsByDate.get(chapter.date) ?? []).length > 0 ? (
+              <div className="proposal-inline">
+                {(proposalsByDate.get(chapter.date) ?? []).map((proposal) => (
+                  <ProposalCard
+                    key={proposal.proposalId}
+                    row={proposal}
+                    highlighted={highlightedProposalId === proposal.proposalId}
+                    anchorId={proposalAnchorId(proposal.proposalId, "inline", proposal.listDate)}
+                    onConfirm={inlineConfirm}
+                    onDismiss={inlineDismiss}
+                  />
+                ))}
+              </div>
+            ) : null}
           </section>
         )
       })}

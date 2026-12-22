@@ -1,13 +1,20 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { confirmRowText, glanceUrl, proposalSummary } from "./confirmCopy.ts"
+import { confirmRowText, glanceUrl, proposalIdFromSearch, proposalSummary } from "./confirmCopy.ts"
 
 test("glanceUrl uses the production origin and the proposal id", () => {
   assert.equal(
     glanceUrl("jd7proposal"),
-    "https://www.travelcalendar.space/?confirm=jd7proposal",
+    "https://www.travelcalendar.space/?proposal=jd7proposal",
   )
+})
+
+test("proposalIdFromSearch prefers proposal and still reads confirm", () => {
+  assert.equal(proposalIdFromSearch({ proposal: "new", confirm: "old" }), "new")
+  assert.equal(proposalIdFromSearch({ confirm: "old" }), "old")
+  assert.equal(proposalIdFromSearch({ proposal: "  jd7proposal  " }), "jd7proposal")
+  assert.equal(proposalIdFromSearch({}), undefined)
 })
 
 test("confirmRowText names who proposed and who owes confirm", () => {

@@ -74,6 +74,7 @@ import { PageShell } from "./page-shell"
 import { TemperatureMenuItems } from "./weather-chip"
 import { TripWorkspace } from "./trip-workspace"
 import { ConfirmQueue } from "./confirm-queue"
+import { revealProposalNotice, useProposalLand, type ProposalCardModel } from "./proposal-card"
 import { CreateJoinScreen } from "./create-join-screen"
 import { ItemDialog } from "./item-dialog"
 import { LoginScreen } from "./login-screen"
@@ -93,7 +94,7 @@ const LAST_TRIP_KEY = "travel-calendar:last-trip-id"
 
 interface ConvexTripCalendarAppProps {
   joinCode?: string
-  confirmId?: string
+  proposalId?: string
   tripId?: string
   planId?: string
   who?: string
@@ -170,7 +171,7 @@ function LoadingJourney({ label = "Loading your trip", detail }: { label?: strin
   return <TripLoader label={label} detail={detail} />
 }
 
-export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who, start }: ConvexTripCalendarAppProps) {
+export function ConvexTripCalendarApp({ joinCode, proposalId, tripId, planId, who, start }: ConvexTripCalendarAppProps) {
   const { isLoading: authLoading, isAuthenticated } = useConvexAuth()
   const { signIn, signOut } = useAuthActions()
   // Calendar store no longer drives primary workspace chrome (Together Story).
@@ -196,7 +197,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const { snapshot: cachedSnapshot, ready: cacheReady, setSnapshot: setCachedSnapshot } = useCachedTripSnapshot()
   const pendingQuery = useQuery(
     api.proposals.pending,
-    isAuthenticated && me ? (confirmId ? { confirmId } : {}) : "skip",
+    isAuthenticated && me ? (proposalId ? { proposalId, confirmId: proposalId } : {}) : "skip",
   )
 
   const createTrip = useMutation(api.trips.create)
@@ -450,12 +451,12 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   useEffect(() => {
     if (!trip || storyModeReady) return
-    if (planId) {
+    if (planId || proposalId) {
       setStoryMode("list")
-      setEmphasizeItemId(planId)
+      if (planId) setEmphasizeItemId(planId)
     }
     setStoryModeReady(true)
-  }, [planId, storyModeReady, trip])
+  }, [planId, proposalId, storyModeReady, trip])
 
   const homeModel = useMemo(() => {
     if (!trip) return null
@@ -531,6 +532,12 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         const byInvite = tripsQuery.find((candidate) => candidate.inviteCode === preferredJoin)
         if (byInvite) return byInvite._id
       }
+      if (proposalId && pendingQuery) {
+        const linked = pendingQuery.find((row) => row.proposalId === proposalId)
+        if (linked?.tripId && tripsQuery.some((candidate) => candidate._id === linked.tripId)) {
+          return linked.tripId
+        }
+      }
       if (tripId && tripsQuery.some((candidate) => candidate._id === tripId)) {
         return tripId as Id<"trips">
       }
@@ -543,7 +550,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
       }
       return tripsQuery[0]._id
     })
-  }, [tripsQuery, joinCode, tripId])
+  }, [tripsQuery, joinCode, tripId, proposalId, pendingQuery])
 
   // Auto-join when authenticated with zero trips and a join code
   useEffect(() => {
@@ -1152,6 +1159,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         }
       }
       setShareMessage("Confirmed.")
+      window.requestAnimationFrame(() => revealProposalNotice())
       window.setTimeout(() => setShareMessage(""), 2000)
     } catch (error) {
       clearSaveRetry(); setErrorMessage(publicError(error, "Unable to confirm."))
@@ -1165,10 +1173,11 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     setErrorMessage("")
     try {
       await rejectProposal({ proposalId: proposalId as Id<"proposals"> })
-      setShareMessage("Rejected.")
+      setShareMessage("Dismissed.")
+      window.requestAnimationFrame(() => revealProposalNotice())
       window.setTimeout(() => setShareMessage(""), 2000)
     } catch (error) {
-      clearSaveRetry(); setErrorMessage(publicError(error, "Unable to reject."))
+      clearSaveRetry(); setErrorMessage(publicError(error, "Unable to dismiss."))
     } finally {
       setIsMutating(false)
     }
@@ -1192,16 +1201,33 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
     }
   }
 
+  const pendingRows: ProposalCardModel[] = (pendingQuery ?? []).map((row) => ({
+    proposalId: row.proposalId,
+    tripId: row.tripId,
+    itemId: row.itemId,
+    kind: row.kind,
+    summary: row.summary,
+    glanceUrl: row.glanceUrl,
+    proposedByName: row.proposedByName,
+    pendingForName: row.pendingForName,
+    canConfirm: row.canConfirm,
+    canDismiss: row.canDismiss,
+    viewer: row.viewer,
+    diffs: row.diffs,
+    host: row.host,
+    listDate: row.listDate,
+  }))
+  const tripProposals = pendingRows.filter((row) => row.tripId && row.tripId === activeTripId && row.listDate)
+  const inlineProposalIds = tripProposals.map((row) => row.proposalId)
+  useProposalLand(proposalId, Boolean(proposalId && pendingQuery && (trip || showCreateJoin || !activeTripId)))
+
   const confirmQueue = (
     <ConfirmQueue
-      rows={(pendingQuery ?? []).map((row) => ({
-        proposalId: row.proposalId,
-        text: row.text,
-        glanceUrl: row.glanceUrl,
-      }))}
-      highlightedId={confirmId}
-      onConfirm={(proposalId) => void handleConfirmProposal(proposalId)}
-      onReject={(proposalId) => void handleRejectProposal(proposalId)}
+      rows={pendingRows}
+      highlightedId={proposalId}
+      inlineIds={inlineProposalIds}
+      onConfirm={(id) => void handleConfirmProposal(id)}
+      onDismiss={(id) => void handleRejectProposal(id)}
     />
   )
 
@@ -1516,7 +1542,12 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
           <TripListBody
             className="trip-list__story"
             land={land}
+            forceAll={Boolean(proposalId)}
             nightItems={datedItems}
+            proposals={tripProposals}
+            highlightedProposalId={proposalId ?? null}
+            onConfirmProposal={(id) => void handleConfirmProposal(id)}
+            onDismissProposal={(id) => void handleRejectProposal(id)}
             markOthers={scope.kind === "everyone"}
             home={
               homeModel ? (

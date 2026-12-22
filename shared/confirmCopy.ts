@@ -13,7 +13,31 @@ export type ConfirmQueueRow = {
 }
 
 export function glanceUrl(proposalId: string): string {
-  return `${GLANCE_ORIGIN}/?confirm=${encodeURIComponent(proposalId)}`
+  return `${GLANCE_ORIGIN}/?proposal=${encodeURIComponent(proposalId)}`
+}
+
+function firstSearchValue(value: string | string[] | undefined): string | undefined {
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    return trimmed.length > 0 ? trimmed : undefined
+  }
+  if (Array.isArray(value)) {
+    return firstSearchValue(value[0])
+  }
+  return undefined
+}
+
+export function proposalIdFromSearch(
+  search:
+    | {
+        proposal?: string | string[]
+        confirm?: string | string[]
+      }
+    | null
+    | undefined,
+): string | undefined {
+  if (!search) return undefined
+  return firstSearchValue(search.proposal) ?? firstSearchValue(search.confirm)
 }
 
 export function proposalSummary(input: {

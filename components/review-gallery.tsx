@@ -9,6 +9,9 @@ import { useDayWeather } from "@/components/day-weather"
 import { TripWorkspace } from "@/components/trip-workspace"
 import { TemperatureMenuItems } from "@/components/weather-chip"
 import { ConfirmQueue } from "@/components/confirm-queue"
+import { revealProposalNotice, useProposalLand, type ProposalCardModel } from "@/components/proposal-card"
+import { proposalDiff, proposalListDate, type ProposalKind, type ProposalSnapshot } from "@/lib/proposal-diff"
+import { glanceUrl } from "@/shared/confirmCopy"
 import { CreateJoinScreen } from "@/components/create-join-screen"
 import { EditTripDialog } from "@/components/edit-trip-dialog"
 import { ItemDialog } from "@/components/item-dialog"
@@ -212,6 +215,106 @@ const items: TripItem[] = [
 ]
 
 const editItem = items[2]
+
+function reviewProposal(input: {
+  proposalId: string
+  kind: ProposalKind
+  summary: string
+  proposedByName: string
+  pendingForName: string | null
+  before: ProposalSnapshot | null
+  after: ProposalSnapshot | null
+  host?: string
+  viewer?: boolean
+  canConfirm?: boolean
+  canDismiss?: boolean
+}): ProposalCardModel {
+  const diffs = proposalDiff({ kind: input.kind, before: input.before, after: input.after })
+  return {
+    proposalId: input.proposalId,
+    tripId: TRIP_ID,
+    kind: input.kind,
+    summary: input.summary,
+    glanceUrl: glanceUrl(input.proposalId),
+    proposedByName: input.proposedByName,
+    pendingForName: input.pendingForName,
+    canConfirm: input.viewer ? false : (input.canConfirm ?? true),
+    canDismiss: input.viewer ? false : (input.canDismiss ?? true),
+    viewer: Boolean(input.viewer),
+    diffs,
+    host: input.host,
+    listDate: proposalListDate({ kind: input.kind, before: input.before, after: input.after }),
+  }
+}
+
+const stayBefore: ProposalSnapshot = {
+  title: "Alfama apartment",
+  startDate: "2026-11-18",
+  endDate: "2026-11-24",
+  location: "Alfama, Lisbon",
+  notes: "Keys in the lockbox. Door notes at https://www.airbnb.com/h/alfama-lockbox",
+  linkUrl: "https://www.booking.com/hotel/pt/alfama.html?aid=123",
+  linkLabel: "Booking",
+}
+
+function reviewProposals(viewer: boolean): ProposalCardModel[] {
+  return [
+    reviewProposal({
+      proposalId: "prop_market",
+      kind: "plan_add",
+      summary: "Add Time Out Market · Cais do Sodré",
+      proposedByName: "Marcus Pringle",
+      pendingForName: "Blake Noodleman",
+      before: null,
+      after: {
+        title: "Time Out Market",
+        startDate: "2026-11-19",
+        endDate: "2026-11-19",
+        location: "Cais do Sodré",
+      },
+      host: "grok",
+      viewer,
+    }),
+    reviewProposal({
+      proposalId: "prop_checkin",
+      kind: "plan_update",
+      summary: "Update Alfama apartment · Alfama, Lisbon",
+      proposedByName: "Gus Butterfield",
+      pendingForName: "Blake Noodleman",
+      before: stayBefore,
+      after: {
+        ...stayBefore,
+        startDate: "2026-11-18",
+        endDate: "2026-11-24",
+        notes: "Check in after 3 PM so the flight lands first.",
+      },
+      viewer,
+    }),
+    reviewProposal({
+      proposalId: "prop_tiles",
+      kind: "plan_update",
+      summary: "Update Tile museum · Azulejo",
+      proposedByName: "Tilly Fizz",
+      pendingForName: "Blake Noodleman",
+      before: {
+        title: "Tile museum",
+        startDate: "2026-11-20",
+        endDate: "2026-11-20",
+        location: "Azulejo",
+        attendees: ["Marcus Pringle"],
+      },
+      after: {
+        title: "Tile museum",
+        startDate: "2026-11-20",
+        endDate: "2026-11-20",
+        startTime: "15:00",
+        location: "Alfama, Lisbon",
+        attendees: ["Marcus Pringle"],
+      },
+      viewer,
+    }),
+  ]
+}
 
 const travelItems: TripItem[] = [
   {
@@ -533,6 +636,11 @@ function TripFrame({
   audience,
   onAudience,
   canManageAgents,
+  proposals,
+  highlightedProposalId,
+  onConfirmProposal,
+  onDismissProposal,
+  proposalNotice,
   offlineSavedAt,
   writesLocked = false,
   children,
@@ -557,6 +665,11 @@ function TripFrame({
   audience: Audience | null
   onAudience: (audience: Audience) => void
   canManageAgents: boolean
+  proposals: ProposalCardModel[]
+  highlightedProposalId: string | null
+  onConfirmProposal: (proposalId: string) => void
+  onDismissProposal: (proposalId: string) => void
+  proposalNotice: string
   offlineSavedAt?: number | null
   writesLocked?: boolean
   children: ReactNode
@@ -635,26 +748,21 @@ function TripFrame({
         <>
           {offlineSavedAt ? <OfflineBanner savedAt={offlineSavedAt} /> : null}
           {saveFailed ? <SaveErrorBanner onRetry={() => setSaveFailed(false)} /> : null}
+          {proposalNotice ? (
+            <p className="proposal-notice px-4 py-2 text-sm font-semibold" role="status">
+              {proposalNotice}
+            </p>
+          ) : null}
         </>
       }
     >
-            {screen === "confirm" ? (
+            {proposals.length > 0 ? (
               <ConfirmQueue
-                rows={[
-                  {
-                    proposalId: "prop_market",
-                    text: "Marcus proposed Time Out Market on Nov 19.",
-                    glanceUrl: "https://www.travelcalendar.space/?confirm=prop_market",
-                  },
-                  {
-                    proposalId: "prop_checkin",
-                    text: "Move the Alfama check-in to the afternoon so the flight lands first.",
-                    glanceUrl: "https://www.travelcalendar.space/?confirm=prop_checkin",
-                  },
-                ]}
-                highlightedId="prop_market"
-                onConfirm={() => {}}
-                onReject={() => {}}
+                rows={proposals}
+                highlightedId={highlightedProposalId}
+                inlineIds={proposals.filter((row) => row.listDate).map((row) => row.proposalId)}
+                onConfirm={onConfirmProposal}
+                onDismiss={onDismissProposal}
               />
             ) : null}
             {children}
@@ -747,6 +855,8 @@ export function ReviewGallery({
   role = null,
   actorSwitch = false,
   loaderDelay = null,
+  proposalId = null,
+  viewer = false,
 }: {
   screen: string
   theme: string | null
@@ -757,6 +867,8 @@ export function ReviewGallery({
   role?: string | null
   actorSwitch?: boolean
   loaderDelay?: number | null
+  proposalId?: string | null
+  viewer?: boolean
 }) {
   const themePack = parseThemePack(theme)
   useTripThemePack(themePack)
@@ -792,7 +904,8 @@ export function ReviewGallery({
   const skipIdeasFocus = useRef(false)
   const vietnam = screen === "vietnam"
   const timing = screen === "timing"
-  const showHome = screen === "trip" || screen === "covered" || screen === "travel" || vietnam || timing
+  const showHome = screen === "trip" || screen === "proposals" || screen === "covered" || screen === "travel" || vietnam || timing
+  const showProposals = screen === "confirm" || screen === "proposals" || Boolean(proposalId)
   const tripStartDate = vietnam || timing ? "2027-06-11" : "2026-11-18"
   const tripEndDate = vietnam ? "2027-07-02" : timing ? "2027-06-14" : screen === "covered" ? "2026-11-18" : "2026-11-24"
   const shownPlans =
@@ -852,7 +965,10 @@ export function ReviewGallery({
   const [personId, setPersonId] = useState<string | null>(who)
   const { audience, choose: chooseAudience } = useAudience(TRIP_ID)
   const weather = useDayWeather(homePlans, { start: tripStartDate, end: tripEndDate }, REVIEW_WEATHER)
-  const [view, setView] = useState<"list" | "month">(screen === "month" || vietnam ? "month" : "list")
+  const [view, setView] = useState<"list" | "month">(proposalId ? "list" : screen === "month" || vietnam ? "month" : "list")
+  const [pending, setPending] = useState(() => reviewProposals(viewer))
+  const [proposalNotice, setProposalNotice] = useState("")
+  useProposalLand(proposalId, Boolean(proposalId && showProposals))
   const [land, setLand] = useState<DayLand | null>(null)
   const [daySheet, setDaySheet] = useState<{ date: string; planId: string | null } | null>(null)
   const [monthDay, setMonthDay] = useState<string | null>(null)
@@ -1095,6 +1211,19 @@ export function ReviewGallery({
         onAudience={(next) => commit({ kind: next })}
         canManageAgents={role !== "viewer"}
         onSelectPerson={(userId) => commit(chooseFace(scope, userId, USER_ID))}
+        proposals={showProposals ? pending : []}
+        highlightedProposalId={proposalId}
+        onConfirmProposal={(id) => {
+          setPending((current) => current.filter((row) => row.proposalId !== id))
+          setProposalNotice("Confirmed.")
+          window.requestAnimationFrame(() => revealProposalNotice())
+        }}
+        onDismissProposal={(id) => {
+          setPending((current) => current.filter((row) => row.proposalId !== id))
+          setProposalNotice("Dismissed.")
+          window.requestAnimationFrame(() => revealProposalNotice())
+        }}
+        proposalNotice={proposalNotice}
         offlineSavedAt={writesLocked ? cachedSnapshot?.savedAt ?? null : null}
         writesLocked={writesLocked}
         onAdd={openAdd}
@@ -1145,7 +1274,20 @@ export function ReviewGallery({
           <TripListBody
             className="trip-list__story"
             land={land}
+            forceAll={Boolean(proposalId) || screen === "proposals"}
             nightItems={datedCatalog}
+            proposals={showProposals ? pending.filter((row) => row.listDate) : []}
+            highlightedProposalId={proposalId}
+            onConfirmProposal={(id) => {
+              setPending((current) => current.filter((row) => row.proposalId !== id))
+              setProposalNotice("Confirmed.")
+              window.requestAnimationFrame(() => revealProposalNotice())
+            }}
+            onDismissProposal={(id) => {
+              setPending((current) => current.filter((row) => row.proposalId !== id))
+              setProposalNotice("Dismissed.")
+              window.requestAnimationFrame(() => revealProposalNotice())
+            }}
             markOthers={scope.kind === "everyone"}
             home={
               showHome ? (

@@ -1,66 +1,38 @@
 "use client"
 
-import { useEffect } from "react"
+import { ProposalCard, proposalAnchorId, type ProposalCardModel } from "@/components/proposal-card"
 
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-
-export type ConfirmQueueRow = {
-  proposalId: string
-  text: string
-  glanceUrl: string
-}
+export type ConfirmQueueRow = ProposalCardModel
 
 interface ConfirmQueueProps {
   rows: ConfirmQueueRow[]
   highlightedId?: string | null
+  inlineIds?: readonly string[]
   onConfirm: (proposalId: string) => void
-  onReject: (proposalId: string) => void
+  onDismiss: (proposalId: string) => void
 }
 
-export function ConfirmQueue({ rows, highlightedId, onConfirm, onReject }: ConfirmQueueProps) {
-  useEffect(() => {
-    if (!highlightedId) {
-      return
-    }
-    document.getElementById(`proposal-${highlightedId}`)?.scrollIntoView({ block: "center" })
-  }, [highlightedId, rows])
-
+export function ConfirmQueue({ rows, highlightedId, inlineIds = [], onConfirm, onDismiss }: ConfirmQueueProps) {
   if (rows.length === 0) {
     return null
   }
 
+  const inline = new Set(inlineIds)
+
   return (
-    <section aria-label="Waiting for confirm" className="border-b border-border bg-card">
-      <ul className="divide-y divide-border">
+    <section aria-label="Waiting for confirm" className="proposal-queue">
+      <ul className="proposal-queue__list">
         {rows.map((row) => {
-          const highlighted = highlightedId === row.proposalId
+          const highlighted = highlightedId === row.proposalId && !inline.has(row.proposalId)
           return (
-            <li
-              key={row.proposalId}
-              id={`proposal-${row.proposalId}`}
-              className={cn(
-                "flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
-                highlighted && "bg-secondary",
-              )}
-            >
-              <div className="min-w-0">
-                <p className="text-sm text-foreground">{row.text}</p>
-                <a
-                  href={row.glanceUrl}
-                  className="mt-1 flex min-h-11 items-center truncate text-[11px] text-muted-foreground underline-offset-4 hover:underline"
-                >
-                  {row.glanceUrl}
-                </a>
-              </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
-                <Button type="button" size="lg" onClick={() => onConfirm(row.proposalId)}>
-                  Confirm
-                </Button>
-                <Button type="button" size="lg" variant="outline" onClick={() => onReject(row.proposalId)}>
-                  Reject
-                </Button>
-              </div>
+            <li key={row.proposalId}>
+              <ProposalCard
+                row={row}
+                highlighted={highlighted}
+                anchorId={proposalAnchorId(row.proposalId, "queue", row.listDate)}
+                onConfirm={onConfirm}
+                onDismiss={onDismiss}
+              />
             </li>
           )
         })}
