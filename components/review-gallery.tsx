@@ -59,6 +59,10 @@ import type { PlanType } from "@/lib/plan-types"
 import { buildTripHome, type GapAction } from "@/lib/trip-home/detect"
 import type { WeatherReading, WeatherUnits } from "@/lib/weather"
 import { parseThemePack, type ThemePackId } from "@/lib/theme-packs"
+import { OfflineBanner } from "@/components/offline-banner"
+import { useBrowserOffline } from "@/components/use-offline-status"
+import { useCachedTripSnapshot } from "@/components/use-offline-trip"
+import { saveTripSnapshot } from "@/lib/offline-trip-cache"
 import { REVIEW_SHARE_TOKEN, REVIEW_SHARE_TOKEN_ROTATED } from "@/lib/share-link/review"
 
 const TRIP_ID = "trip_lisbon"
@@ -637,6 +641,8 @@ function TripFrame({
   onConfirmProposal,
   onDismissProposal,
   proposalNotice,
+  offlineSavedAt,
+  writesLocked = false,
   children,
 }: {
   screen: string
@@ -664,6 +670,8 @@ function TripFrame({
   onConfirmProposal: (proposalId: string) => void
   onDismissProposal: (proposalId: string) => void
   proposalNotice: string
+  offlineSavedAt?: number | null
+  writesLocked?: boolean
   children: ReactNode
 }) {
   const [menuOpen, setMenuOpen] = useState(screen === "theme")
@@ -735,15 +743,17 @@ function TripFrame({
                     }
                   />
       )}
-      composer={<AddTripButton onAdd={onAdd} />}
+      composer={<AddTripButton onAdd={onAdd} disabled={writesLocked} />}
       banners={
-        saveFailed ? (
-          <SaveErrorBanner onRetry={() => setSaveFailed(false)} />
-        ) : proposalNotice ? (
-          <p className="proposal-notice px-4 py-2 text-sm font-semibold" role="status">
-            {proposalNotice}
-          </p>
-        ) : null
+        <>
+          {offlineSavedAt ? <OfflineBanner savedAt={offlineSavedAt} /> : null}
+          {saveFailed ? <SaveErrorBanner onRetry={() => setSaveFailed(false)} /> : null}
+          {proposalNotice ? (
+            <p className="proposal-notice px-4 py-2 text-sm font-semibold" role="status">
+              {proposalNotice}
+            </p>
+          ) : null}
+        </>
       }
     >
             {proposals.length > 0 ? (
@@ -782,6 +792,7 @@ function TripFrame({
         canManage={canManageAgents}
         siteUrl={REVIEW_AGENT_SITE}
         onCreate={(name) => {
+          if (writesLocked) return
           const token = mintReviewToken()
           const created: MintedGrant = {
             id: `grant_${Date.now()}`,
@@ -796,6 +807,7 @@ function TripFrame({
           setMinted(created)
         }}
         onSetConfirm={(grantId, confirm) => {
+          if (writesLocked) return
           setGrants((current) =>
             current.map((grant) => {
               if (grant.id !== grantId || grant.revokedAt !== undefined) return grant
@@ -807,6 +819,7 @@ function TripFrame({
           )
         }}
         onRevoke={(grantId) => {
+          if (writesLocked) return
           setGrants((current) =>
             current.map((grant) =>
               grant.id === grantId && grant.revokedAt === undefined
@@ -869,6 +882,8 @@ export function ReviewGallery({
   const [displayName, setDisplayName] = useState("Blake Noodleman")
   const [joinInput, setJoinInput] = useState("ab12cd34ef56")
   const [createName, setCreateName] = useState("")
+  const browserOffline = useBrowserOffline()
+  const { snapshot: cachedSnapshot, setSnapshot: setCachedSnapshot } = useCachedTripSnapshot()
   const [plans, setPlans] = useState(items)
   const [ideas, setIdeas] = useState<IdeaRecord[]>([])
   const [ideasOpen, setIdeasOpen] = useState(false)
@@ -893,8 +908,10 @@ export function ReviewGallery({
   const showProposals = screen === "confirm" || screen === "proposals" || Boolean(proposalId)
   const tripStartDate = vietnam || timing ? "2027-06-11" : "2026-11-18"
   const tripEndDate = vietnam ? "2027-07-02" : timing ? "2027-06-14" : screen === "covered" ? "2026-11-18" : "2026-11-24"
-  const catalog = vietnam ? vietnamItems : timing ? timingItems : screen === "month" ? monthItems : screen === "covered" ? coveredItems : screen === "travel" ? travelItems : plans
-  const homePlans = vietnam ? vietnamItems : timing ? timingItems : screen === "covered" ? coveredItems : screen === "travel" ? travelItems : plans
+  const shownPlans =
+    browserOffline && cachedSnapshot && (screen === "trip" || screen === "month") ? cachedSnapshot.items : plans
+  const catalog = vietnam ? vietnamItems : timing ? timingItems : screen === "month" ? monthItems : screen === "covered" ? coveredItems : screen === "travel" ? travelItems : shownPlans
+  const homePlans = vietnam ? vietnamItems : timing ? timingItems : screen === "covered" ? coveredItems : screen === "travel" ? travelItems : shownPlans
   const homeNow = vietnam || timing ? LATER_NOW : REVIEW_NOW
   const home = useMemo(
     () =>
@@ -906,6 +923,36 @@ export function ReviewGallery({
     [homePlans, homeNow, tripEndDate, tripStartDate],
   )
   const [claims, setClaims] = useState<Array<{ gapId: string; userId: string; displayName: string }>>([])
+  const writesLocked = browserOffline
+  useEffect(() => {
+    if (screen !== "trip" && screen !== "month") return
+    if (browserOffline) return
+    const trip = trips[0]
+    if (!trip) return
+    void saveTripSnapshot({
+      tripId: trip.id,
+      viewerId: USER_ID,
+      trip,
+      trips,
+      members,
+      items: plans,
+      ideas,
+      packingItems: packs.map((pack) => ({
+        id: pack.id,
+        tripId: trip.id,
+        label: pack.label,
+        isChecked: pack.isChecked,
+        sortOrder: pack.sortOrder,
+        planId: pack.planId ?? null,
+        assigneeUserId: pack.assigneeUserId ?? null,
+        createdBy: USER_ID,
+        updatedBy: USER_ID,
+        createdAt: "2026-11-02T12:00:00.000Z",
+        updatedAt: "2026-11-02T12:00:00.000Z",
+      })),
+      gapClaims: claims,
+    }).then(setCachedSnapshot)
+  }, [browserOffline, claims, ideas, packs, plans, screen, setCachedSnapshot])
   const [planOpen, setPlanOpen] = useState(screen === "add" || screen === "edit" || screen === "edit-flight" || screen === "edit-stay")
   const [planView, setPlanView] = useState<"detail" | "edit">("edit")
   const [planSeed, setPlanSeed] = useState<Partial<TripItemInput> | null>(null)
@@ -1078,6 +1125,7 @@ export function ReviewGallery({
   const today = todayProp && /^\d{4}-\d{2}-\d{2}$/.test(todayProp) ? todayProp : fixtureToday
 
   function openAdd(date?: string) {
+    if (writesLocked) return
     const explicit = typeof date === "string" ? date.trim() : ""
     const chosen =
       explicit ||
@@ -1176,6 +1224,8 @@ export function ReviewGallery({
           window.requestAnimationFrame(() => revealProposalNotice())
         }}
         proposalNotice={proposalNotice}
+        offlineSavedAt={writesLocked ? cachedSnapshot?.savedAt ?? null : null}
+        writesLocked={writesLocked}
         onAdd={openAdd}
         onOpenTrips={() => setTripsOpen(true)}
         tripsOpen={tripsOpen}
@@ -1258,6 +1308,7 @@ export function ReviewGallery({
                   claims={claims}
                   currentUserId={USER_ID}
                   onClaim={(gapId, claimed) => {
+                    if (writesLocked) return
                     setClaims((current) => {
                       const rest = current.filter((claim) => claim.gapId !== gapId)
                       if (!claimed) return rest
@@ -1343,6 +1394,7 @@ export function ReviewGallery({
         editItem={planEdit}
         initialInput={planSeed}
         initialType={initialType}
+        readOnly={writesLocked}
         initialView={planView}
         placeHint="Lisbon"
         units={weather.units}
@@ -1423,13 +1475,21 @@ export function ReviewGallery({
         currentUserId={USER_ID}
         canManageReadOnly
         readOnlyToken={readOnlyToken}
-        onEnableReadOnly={() => setReadOnlyToken(REVIEW_SHARE_TOKEN)}
-        onRevokeReadOnly={() => setReadOnlyToken(null)}
-        onRotateReadOnly={() =>
+        readOnlyBusy={writesLocked}
+        onEnableReadOnly={() => {
+          if (writesLocked) return
+          setReadOnlyToken(REVIEW_SHARE_TOKEN)
+        }}
+        onRevokeReadOnly={() => {
+          if (writesLocked) return
+          setReadOnlyToken(null)
+        }}
+        onRotateReadOnly={() => {
+          if (writesLocked) return
           setReadOnlyToken((current) =>
             current === REVIEW_SHARE_TOKEN_ROTATED ? REVIEW_SHARE_TOKEN : REVIEW_SHARE_TOKEN_ROTATED,
           )
-        }
+        }}
       />
       <EditTripDialog
         open={screen === "edit-trip"}
@@ -1468,7 +1528,7 @@ export function ReviewGallery({
         open={packOpen}
         onOpenChange={setPackOpen}
         items={packs}
-        plans={plans.map((plan) => ({ id: plan.id, title: plan.title, startDate: plan.startDate, endDate: plan.endDate }))}
+        plans={shownPlans.map((plan) => ({ id: plan.id, title: plan.title, startDate: plan.startDate, endDate: plan.endDate }))}
         members={roster}
         currentUserId={actorId}
         onAdd={(label) =>

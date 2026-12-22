@@ -69,6 +69,7 @@ interface ItemDialogProps {
   isDeleting?: boolean
   mustHaves?: readonly MustDraft[]
   initialView?: "detail" | "edit"
+  readOnly?: boolean
   onSave: (input: TripItemInput, existingItem?: TripItem, mustHaves?: MustDraft[]) => Promise<void> | void
   onDelete: (itemId: string) => Promise<void> | void
 }
@@ -88,6 +89,7 @@ export function ItemDialog({
   isDeleting = false,
   mustHaves = [],
   initialView = "edit",
+  readOnly = false,
   onSave,
   onDelete,
 }: ItemDialogProps) {
@@ -305,9 +307,9 @@ export function ItemDialog({
           captureRef.current?.focus()
         }}
       >
-        {view === "detail" && editItem ? (
-          <PlanDetail item={editItem} members={members} onEdit={() => setView("edit")} />
-        ) : (
+        {(view === "detail" || readOnly) && editItem ? (
+          <PlanDetail item={editItem} members={members} readOnly={readOnly} onEdit={() => setView("edit")} />
+        ) : readOnly ? null : (
         <PlacePopoverProvider>
         <form onSubmit={(event) => void onSubmit(event)} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <DialogHeader className="plan-sheet__head shrink-0 justify-center gap-0 border-b border-border px-3 py-2">
@@ -977,10 +979,12 @@ function PlanDetail({
   item,
   members,
   onEdit,
+  readOnly = false,
 }: {
   item: TripItem
   members: readonly AttendeeMember[]
   onEdit: () => void
+  readOnly?: boolean
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -1026,11 +1030,13 @@ function PlanDetail({
         {link ? <ExternalAnchor href={link.href} text={link.text} /> : null}
         {item.authorName ? <p className="plan-detail__by">Added by {item.authorName}</p> : null}
       </div>
-      <div className="flex shrink-0 justify-end border-t border-border px-3 py-2">
-        <Button type="button" size="lg" className="h-auto min-h-11 rounded-full px-4" onClick={onEdit}>
-          Edit
-        </Button>
-      </div>
+      {readOnly ? null : (
+        <div className="flex shrink-0 justify-end border-t border-border px-3 py-2">
+          <Button type="button" size="lg" className="h-auto min-h-11 rounded-full px-4" onClick={onEdit}>
+            Edit
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
