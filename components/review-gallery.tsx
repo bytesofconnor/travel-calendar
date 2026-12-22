@@ -60,6 +60,7 @@ import { OfflineBanner } from "@/components/offline-banner"
 import { useBrowserOffline } from "@/components/use-offline-status"
 import { useCachedTripSnapshot } from "@/components/use-offline-trip"
 import { saveTripSnapshot } from "@/lib/offline-trip-cache"
+import { REVIEW_SHARE_TOKEN, REVIEW_SHARE_TOKEN_ROTATED } from "@/lib/share-link/review"
 
 const TRIP_ID = "trip_lisbon"
 const USER_ID = "user_connor"
@@ -857,6 +858,7 @@ export function ReviewGallery({
   const [monthDay, setMonthDay] = useState<string | null>(null)
   const [preserveScroll, setPreserveScroll] = useState(false)
   const [shareOpen, setShareOpen] = useState(screen === "invite")
+  const [readOnlyToken, setReadOnlyToken] = useState<string | null>(null)
   const roster = partyMembers(vietnam ? 5 : timing ? 2 : party)
   const memberIds = roster.map((member) => member.userId)
   const knownPerson = personId && roster.some((member) => member.userId === personId) ? personId : null
@@ -1329,6 +1331,23 @@ export function ReviewGallery({
         inviteUrl="https://www.travelcalendar.space/?join=ab12cd34ef56"
         members={roster}
         currentUserId={USER_ID}
+        canManageReadOnly
+        readOnlyToken={readOnlyToken}
+        readOnlyBusy={writesLocked}
+        onEnableReadOnly={() => {
+          if (writesLocked) return
+          setReadOnlyToken(REVIEW_SHARE_TOKEN)
+        }}
+        onRevokeReadOnly={() => {
+          if (writesLocked) return
+          setReadOnlyToken(null)
+        }}
+        onRotateReadOnly={() => {
+          if (writesLocked) return
+          setReadOnlyToken((current) =>
+            current === REVIEW_SHARE_TOKEN_ROTATED ? REVIEW_SHARE_TOKEN : REVIEW_SHARE_TOKEN_ROTATED,
+          )
+        }}
       />
       <EditTripDialog
         open={screen === "edit-trip"}

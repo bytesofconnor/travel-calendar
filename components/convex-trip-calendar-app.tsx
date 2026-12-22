@@ -214,6 +214,9 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const placeIdea = useMutation(api.ideas.putOnDay)
   const ensureCalendar = useMutation(api.calendarFeeds.ensure)
   const resetCalendar = useMutation(api.calendarFeeds.reset)
+  const enableShareLink = useMutation(api.tripShareLinks.enable)
+  const rotateShareLink = useMutation(api.tripShareLinks.rotate)
+  const revokeShareLink = useMutation(api.tripShareLinks.revoke)
   const createGrant = useMutation(api.agentGrants.create)
   const setGrantConfirm = useMutation(api.agentGrants.setConfirm)
   const revokeGrant = useMutation(api.agentGrants.revoke)
@@ -254,6 +257,7 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarToken, setCalendarToken] = useState<string | null>(null)
   const [calendarError, setCalendarError] = useState("")
+  const [shareLinkBusy, setShareLinkBusy] = useState(false)
   const [agentsOpen, setAgentsOpen] = useState(false)
   const [mintedGrant, setMintedGrant] = useState<MintedGrant | null>(null)
   const [agentsError, setAgentsError] = useState("")
@@ -438,6 +442,11 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
 
   const userId = me?._id ?? (useCachedTrip ? cachedSnapshot?.viewerId : undefined)
   const currentMember = members.find((member) => member.userId === userId)
+  const canManageReadOnly = currentMember?.role === "owner" || currentMember?.role === "partner"
+  const shareLink = useQuery(
+    api.tripShareLinks.current,
+    shareOpen && trip && canManageReadOnly && !writesLocked ? { tripId: trip.id as Id<"trips"> } : "skip",
+  )
 
   useEffect(() => {
     if (!trip || storyModeReady) return
@@ -1771,6 +1780,36 @@ export function ConvexTripCalendarApp({ joinCode, confirmId, tripId, planId, who
         inviteUrl={typeof window !== "undefined" ? `${window.location.origin}/?join=${trip.inviteCode}` : `/?join=${trip.inviteCode}`}
         members={members}
         currentUserId={userId}
+        canManageReadOnly={canManageReadOnly}
+        readOnlyToken={shareLink?.token ?? null}
+        readOnlyBusy={shareLinkBusy || writesLocked}
+        onEnableReadOnly={async () => {
+          if (!trip || writesLocked) return
+          setShareLinkBusy(true)
+          try {
+            await enableShareLink({ tripId: trip.id as Id<"trips"> })
+          } finally {
+            setShareLinkBusy(false)
+          }
+        }}
+        onRevokeReadOnly={async () => {
+          if (!trip || writesLocked) return
+          setShareLinkBusy(true)
+          try {
+            await revokeShareLink({ tripId: trip.id as Id<"trips"> })
+          } finally {
+            setShareLinkBusy(false)
+          }
+        }}
+        onRotateReadOnly={async () => {
+          if (!trip || writesLocked) return
+          setShareLinkBusy(true)
+          try {
+            await rotateShareLink({ tripId: trip.id as Id<"trips"> })
+          } finally {
+            setShareLinkBusy(false)
+          }
+        }}
       />
 
       <EditTripDialog
