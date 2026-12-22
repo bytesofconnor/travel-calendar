@@ -9,7 +9,7 @@ export type SharedItem = {
 }
 
 export type SharedMember = {
-  role: "owner" | "editor"
+  role: "owner" | "partner" | "viewer"
   displayName: string
 }
 
@@ -25,7 +25,7 @@ export type SharedTrip = {
 }
 
 export type MemberView = {
-  viewerRole: "owner" | "editor"
+  viewerRole: "owner" | "partner" | "viewer"
   trip: SharedTrip
 }
 

@@ -255,6 +255,32 @@ test("confirm guards keep the row pending", () => {
   }
 })
 
+test("pending_for skips a viewer and names the earliest other writer", () => {
+  const pending = itemAdd()
+  const members = [
+    member(sam, "viewer", "Sam", 1),
+    member(jo, "partner", "Jo", 2),
+    member(ada, "owner", "Ada", 3),
+  ]
+  const response = toWriteResponse(pending, members, "propose")
+  assert.deepEqual(response.pending_for, { userId: jo, displayName: "Jo" })
+})
+
+test("a viewer cannot confirm or reject", () => {
+  const pending = itemAdd()
+  const members = [member(ada, "owner", "Ada", 1), member(sam, "viewer", "Sam", 2)]
+  const confirmed = decideConfirm(pending, confirmActor(sam), "item", members, true, true, null)
+  assert.equal(confirmed.kind, "deny")
+  if (confirmed.kind === "deny") {
+    assert.equal(confirmed.error, "viewer")
+  }
+  const rejected = decideReject(pending, { kind: "member", userId: sam }, members)
+  assert.equal(rejected.kind, "deny")
+  if (rejected.kind === "deny") {
+    assert.equal(rejected.error, "viewer")
+  }
+})
+
 test("the other owner is pending_for ahead of an earlier editor", () => {
   const pending = itemAdd()
   const members = [

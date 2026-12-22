@@ -60,7 +60,7 @@ async function bothReadSameTrip(db: Parameters<typeof readMember>[0], ownerId: s
   assert.ok(partner)
   assert.ok(partnerReload)
   assert.equal(owner.viewerRole, "owner")
-  assert.equal(partner.viewerRole, "editor")
+  assert.equal(partner.viewerRole, "partner")
   assert.deepEqual(owner.trip, partner.trip)
   assert.deepEqual(partnerReload.trip, partner.trip)
   const ownerList = await listTrips(db, ownerId)

@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import type { Id } from "./_generated/dataModel"
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server"
 import type { MutationCtx } from "./_generated/server"
+import { agentScopeValidator, confirmEnabledFromScopes, parseAgentScopes, personalScopes } from "./lib/agentAccess"
 import { apiKeyPrefix, generateApiKey, sha256Hex } from "./lib/apiKeys"
 import { getCurrentUserId } from "./lib/auth"
 
@@ -87,18 +88,46 @@ export const resolveBearer = internalQuery({
   args: { bearerToken: v.string() },
   returns: v.union(
     v.object({
+      kind: v.literal("personal"),
       userId: v.id("users"),
       keyId: v.id("agentApiKeys"),
+      scopes: v.array(agentScopeValidator),
+      confirmEnabled: v.boolean(),
+    }),
+    v.object({
+      kind: v.literal("grant"),
+      userId: v.id("users"),
+      grantId: v.id("agentGrants"),
+      tripId: v.id("trips"),
+      scopes: v.array(agentScopeValidator),
       confirmEnabled: v.boolean(),
     }),
     v.null(),
   ),
   handler: async (ctx, args) => {
     const token = args.bearerToken.trim()
+    const keyHash = await sha256Hex(token)
+    if (token.startsWith("tg_")) {
+      const grant = await ctx.db
+        .query("agentGrants")
+        .withIndex("by_key_hash", (q) => q.eq("keyHash", keyHash))
+        .unique()
+      if (!grant || grant.revokedAt !== undefined) {
+        return null
+      }
+      const scopes = parseAgentScopes(grant.scopes) ?? ["read", "propose"]
+      return {
+        kind: "grant" as const,
+        userId: grant.userId,
+        grantId: grant._id,
+        tripId: grant.tripId,
+        scopes,
+        confirmEnabled: confirmEnabledFromScopes(scopes),
+      }
+    }
     if (!token.startsWith("tc_")) {
       return null
     }
-    const keyHash = await sha256Hex(token)
     const key = await ctx.db
       .query("agentApiKeys")
       .withIndex("by_key_hash", (q) => q.eq("keyHash", keyHash))
@@ -106,10 +135,13 @@ export const resolveBearer = internalQuery({
     if (!key) {
       return null
     }
+    const confirmEnabled = key.confirmEnabled === true
     return {
+      kind: "personal" as const,
       userId: key.userId,
       keyId: key._id,
-      confirmEnabled: key.confirmEnabled === true,
+      scopes: personalScopes(confirmEnabled),
+      confirmEnabled,
     }
   },
 })

@@ -18,6 +18,22 @@ const { parseHost } = await import("../../convex/lib/proposalTransition.ts")
 const { confirmAgent, propose, rejectAgent } = await import("../../convex/proposals.ts")
 const { applyThemePack, joinByInvite } = await import("../../convex/trips.ts")
 const { setGapClaim } = await import("../../convex/gapClaims.ts")
+const { personalScopes, hasScope, grantAllowsTrip } = await import("../../convex/lib/agentAccess.ts")
+const { sha256Hex } = await import("../../convex/lib/apiKeys.ts")
+const {
+  inviteMemberForAgent,
+  listMembersForAgent,
+  removeMemberForAgent,
+  setMemberRoleForAgent,
+  workspaceForAgent,
+} = await import("../../convex/members.ts")
+const {
+  createGrantForAgent,
+  listGrantsForAgent,
+  revokeGrantForAgent,
+  setGrantConfirmForAgent,
+} = await import("../../convex/agentGrants.ts")
+const { parsePublicRole } = await import("../../convex/lib/memberRole.ts")
 const { buildTripHome } = await import("../../lib/trip-home/detect.ts")
 const { parseGapClaimBody } = await import("../../convex/lib/gapClaimBody.ts")
 
@@ -32,12 +48,21 @@ const {
   gapsClaim,
   gapsList,
   getTripBundle,
+  membersInvite,
+  membersList,
+  membersRemove,
+  membersRole,
   rejectTrip,
   removeItem,
   tripsJoin,
   tripsSetThemePack,
   updateItem,
   updateTrip,
+  workspaceGet,
+  agentsCreateGrant,
+  agentsListGrants,
+  agentsRevoke,
+  agentsSetConfirm,
 } = await import("./server.mjs")
 
 type Key = {
@@ -48,7 +73,7 @@ type Key = {
 
 type MemberSeed = {
   userId: string
-  role: "owner" | "editor"
+  role: "owner" | "editor" | "partner" | "viewer"
   displayName: string
 }
 
@@ -112,6 +137,15 @@ const indexFields: Record<string, Record<string, readonly string[]>> = {
   agentApiKeys: {
     by_user: ["userId"],
     by_key_hash: ["keyHash"],
+  },
+  agentGrants: {
+    by_trip: ["tripId"],
+    by_key_hash: ["keyHash"],
+    by_user: ["userId"],
+  },
+  calendarFeeds: {
+    by_token_hash: ["tokenHash"],
+    by_trip_and_user: ["tripId", "userId"],
   },
   users: {},
 }
@@ -352,6 +386,39 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
 
   const ctx = { db } as Parameters<typeof joinByInvite>[0]
 
+  async function resolvePrincipal(token: string | undefined) {
+    if (!token) {
+      return null
+    }
+    const key = options.keys.find((entry) => entry.token === token)
+    if (key) {
+      return {
+        kind: "personal" as const,
+        userId: key.userId,
+        scopes: personalScopes(key.confirmEnabled),
+        confirmEnabled: key.confirmEnabled,
+      }
+    }
+    if (!token.startsWith("tg_")) {
+      return null
+    }
+    const keyHash = await sha256Hex(token)
+    const grants = [...(await ctx.db.query("agentGrants").withIndex("by_key_hash", (q) => q.eq("keyHash", keyHash)).collect())]
+    const grant = grants[0]
+    if (!grant || grant.revokedAt !== undefined) {
+      return null
+    }
+    const scopes = Array.isArray(grant.scopes) ? (grant.scopes as Array<"read" | "propose" | "confirm">) : ["read", "propose"]
+    return {
+      kind: "grant" as const,
+      userId: String(grant.userId),
+      grantId: String(grant._id),
+      tripId: String(grant.tripId),
+      scopes,
+      confirmEnabled: scopes.includes("confirm"),
+    }
+  }
+
   async function fetch(input: RequestInfo | URL, init?: RequestInit) {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url)
     const path = url.pathname.replace(/\/+$/, "")
@@ -364,11 +431,44 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
     const authorization = header(init, "authorization")
     const match = authorization ? /^Bearer\s+(.+)$/i.exec(authorization.trim()) : null
     const token = match?.[1]?.trim()
-    const key = options.keys.find((entry) => entry.token === token)
-    if (!key) {
+    const principal = await resolvePrincipal(token)
+    if (!principal) {
       return jsonResponse({ error: "Invalid API key" }, 401)
     }
-    const userId = key.userId
+    const userId = principal.userId
+    const access = {
+      scopes: principal.scopes,
+      ...(principal.kind === "grant" ? { grantTripId: principal.tripId } : {}),
+    }
+
+    function scoped(body: Record<string, unknown>, scopeUsed: "read" | "propose" | "confirm") {
+      return jsonResponse({ ...body, scope_used: scopeUsed })
+    }
+
+    function fail(error: string) {
+      switch (error) {
+        case "read_scope":
+        case "propose_scope":
+          return jsonResponse({ error }, 403)
+        case "not_writer":
+        case "viewer":
+          return jsonResponse({ error: "Writer access required" }, 403)
+        case "forbidden":
+          return jsonResponse({ error: "Member admin access required" }, 403)
+        case "not_owner":
+          return jsonResponse({ error: "Owner access required" }, 403)
+        case "last_owner":
+          return jsonResponse({ error: "last_owner" }, 409)
+        case "member_not_found":
+          return jsonResponse({ error: "Member not found" }, 404)
+        case "grant_not_found":
+          return jsonResponse({ error: "Grant not found" }, 404)
+        case "invalid_role":
+          return jsonResponse({ error: "Invalid role." }, 400)
+        default:
+          return jsonResponse({ error: "Trip not found" }, 404)
+      }
+    }
 
     if (method === "POST" && path === "/agent/v1/join") {
       const body = await readJson(init)
@@ -378,6 +478,19 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
       const parsed = parseJoinBody(body.body)
       if (!parsed.ok) {
         return jsonResponse({ error: parsed.error }, 400)
+      }
+      if (!hasScope(access.scopes, "propose")) {
+        return fail("propose_scope")
+      }
+      if (access.grantTripId) {
+        const code = parsed.value.inviteCode.trim().toLowerCase()
+        const trip = await ctx.db
+          .query("trips")
+          .withIndex("by_invite_code", (q) => q.eq("inviteCode", code))
+          .unique()
+        if (!trip || trip._id !== access.grantTripId) {
+          return jsonResponse({ error: "Invite code not found." }, 404)
+        }
       }
       const result = await joinByInvite(ctx, userId as never, parsed.value.inviteCode, parsed.value.displayName)
       if (!result.ok) {
@@ -396,12 +509,15 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         }
         return jsonResponse({ error: "Invite code and display name are required." }, 400)
       }
-      return jsonResponse({
-        tripId: result.tripId,
-        joined: result.joined,
-        role: result.role,
-        displayName: result.displayName,
-      })
+      return scoped(
+        {
+          tripId: result.tripId,
+          joined: result.joined,
+          role: result.role,
+          displayName: result.displayName,
+        },
+        "propose",
+      )
     }
 
     if (method === "POST" && path === "/agent/v1/theme") {
@@ -413,8 +529,11 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
       if (!parsed.ok) {
         return jsonResponse({ error: parsed.error }, 400)
       }
+      if (!hasScope(access.scopes, "propose")) {
+        return fail("propose_scope")
+      }
       const tripId = ctx.db.normalizeId("trips", parsed.value.tripId)
-      if (!tripId) {
+      if (!tripId || !grantAllowsTrip(access.grantTripId, tripId)) {
         return jsonResponse({ error: "Trip not found" }, 404)
       }
       const result = await applyThemePack(ctx, userId as never, tripId, parsed.value.themePack)
@@ -422,14 +541,19 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         if (result.error === "not_found") {
           return jsonResponse({ error: "Trip not found" }, 404)
         }
+        if (result.error === "not_writer") {
+          return fail("not_writer")
+        }
         return jsonResponse({ error: "Invalid theme fields." }, 400)
       }
-      return jsonResponse({ tripId: result.tripId, themePack: result.themePack })
+      return scoped({ tripId: result.tripId, themePack: result.themePack }, "propose")
     }
 
     if (method === "GET" && path === "/agent/v1/gaps") {
+      if (!hasScope(access.scopes, "read")) return fail("read_scope")
       const tripId = url.searchParams.get("tripId")
       if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
+      if (!grantAllowsTrip(access.grantTripId, tripId)) return jsonResponse({ error: "Trip not found" }, 404)
       const bundle = await getTripBundleForUser(ctx, tripId as never, userId as never)
       if (!bundle) return jsonResponse({ error: "Trip not found" }, 404)
       const home = buildTripHome({
@@ -452,7 +576,7 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
           timeZone: url.searchParams.get("timeZone") ?? "UTC",
         },
       })
-      return jsonResponse({ ...home, gapClaims: bundle.gapClaims })
+      return scoped({ ...home, gapClaims: bundle.gapClaims }, "read")
     }
 
     if (method === "POST" && path === "/agent/v1/gaps/claim") {
@@ -460,24 +584,33 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
       if (!body.ok) return body.response
       const parsed = parseGapClaimBody(body.body)
       if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400)
+      if (!hasScope(access.scopes, "propose")) return fail("propose_scope")
+      if (!grantAllowsTrip(access.grantTripId, parsed.value.tripId)) {
+        return jsonResponse({ error: "Trip not found" }, 404)
+      }
       const result = await setGapClaim(ctx, userId as never, parsed.value)
       if (!result.ok) {
         if (result.error === "invalid_gap") return jsonResponse({ error: "Invalid gap fields." }, 400)
+        if (result.error === "not_writer") return fail("not_writer")
         return jsonResponse({ error: "Trip not found" }, 404)
       }
-      return jsonResponse(result.response)
+      return scoped(result.response as unknown as Record<string, unknown>, "propose")
     }
 
     if (method === "GET" && path.startsWith("/agent/v1/trips/")) {
+      if (!hasScope(access.scopes, "read")) return fail("read_scope")
       const tripId = path.split("/").pop()
       if (!tripId || tripId === "trips") {
         return jsonResponse({ error: "tripId required" }, 400)
+      }
+      if (!grantAllowsTrip(access.grantTripId, tripId)) {
+        return jsonResponse({ error: "Trip not found" }, 404)
       }
       const bundle = await getTripBundleForUser(ctx, tripId as never, userId as never)
       if (!bundle) {
         return jsonResponse({ error: "Trip not found" }, 404)
       }
-      return jsonResponse(bundle)
+      return scoped(bundle as unknown as Record<string, unknown>, "read")
     }
 
     if (method === "POST" && path === "/agent/v1/trips") {
@@ -498,6 +631,7 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         startDate: parsed.value.startDate,
         endDate: parsed.value.endDate,
         displayName: parsed.value.displayName,
+        access,
       })
       return proposalResponse(result)
     }
@@ -524,6 +658,7 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         name: parsed.value.name,
         startDate: parsed.value.startDate,
         endDate: parsed.value.endDate,
+        access,
       })
       return proposalResponse(result)
     }
@@ -553,6 +688,7 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         endDate: value.op === "remove" ? undefined : value.endDate,
         location: value.op === "remove" ? undefined : value.location,
         locationTo: value.op === "remove" ? undefined : value.locationTo,
+        access,
       })
       return proposalResponse(result)
     }
@@ -572,7 +708,8 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         expected: parsed.value.target,
         displayName: parsed.value.displayName,
         host,
-        confirmEnabled: key.confirmEnabled,
+        confirmEnabled: principal.confirmEnabled,
+        access,
       })
       return proposalResponse(result)
     }
@@ -590,9 +727,175 @@ export function createAgentBundleHarness(options: { keys: Key[]; trips?: TripSee
         userId: userId as never,
         proposalId: parsed.value.proposalId as never,
         host,
-        confirmEnabled: key.confirmEnabled,
+        confirmEnabled: principal.confirmEnabled,
+        access,
       })
       return proposalResponse(result)
+    }
+
+    if (method === "GET" && path === "/agent/v1/members") {
+      const tripId = url.searchParams.get("tripId")
+      if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
+      const result = await listMembersForAgent(ctx, userId as never, tripId as never, access)
+      if (!result.ok) return fail(result.error)
+      return scoped({ members: result.members }, "read")
+    }
+
+    if (method === "POST" && path === "/agent/v1/members/invite") {
+      const body = await readJson(init)
+      if (!body.ok) return body.response
+      const tripId = body.body && typeof body.body === "object" && "tripId" in body.body ? body.body.tripId : null
+      if (typeof tripId !== "string") return jsonResponse({ error: "tripId required" }, 400)
+      const result = await inviteMemberForAgent(ctx, userId as never, tripId as never, access)
+      if (!result.ok) return fail(result.error)
+      return scoped(
+        {
+          inviteCode: result.inviteCode,
+          joinPath: result.joinPath,
+          ...(result.inviteUrl ? { inviteUrl: result.inviteUrl } : {}),
+        },
+        "propose",
+      )
+    }
+
+    if (method === "POST" && path === "/agent/v1/members/remove") {
+      const body = await readJson(init)
+      if (!body.ok) return body.response
+      const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+      if (!record || typeof record.tripId !== "string" || typeof record.userId !== "string") {
+        return jsonResponse({ error: "tripId and userId required" }, 400)
+      }
+      const result = await removeMemberForAgent(
+        ctx as never,
+        userId as never,
+        record.tripId as never,
+        record.userId as never,
+        access,
+      )
+      if (!result.ok) return fail(result.error)
+      return scoped({ userId: result.userId }, "propose")
+    }
+
+    if (method === "POST" && path === "/agent/v1/members/role") {
+      const body = await readJson(init)
+      if (!body.ok) return body.response
+      const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+      if (!record || typeof record.tripId !== "string" || typeof record.userId !== "string" || typeof record.role !== "string") {
+        return jsonResponse({ error: "tripId, userId, and role required" }, 400)
+      }
+      const role = parsePublicRole(record.role)
+      if (!role) return fail("invalid_role")
+      const result = await setMemberRoleForAgent(
+        ctx as never,
+        userId as never,
+        record.tripId as never,
+        record.userId as never,
+        role,
+        access,
+      )
+      if (!result.ok) return fail(result.error)
+      return scoped({ userId: result.userId, role: result.role }, "propose")
+    }
+
+    if (method === "GET" && path === "/agent/v1/workspace") {
+      if (!hasScope(access.scopes, "read")) return fail("read_scope")
+      const tripId = url.searchParams.get("tripId")
+      if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
+      const result = await workspaceForAgent(ctx, userId as never, tripId as never, access, {
+        kind: principal.kind,
+        confirmEnabled: principal.confirmEnabled,
+        ...(principal.kind === "grant" ? { grantId: principal.grantId as never } : {}),
+      })
+      if (!result.ok) return fail(result.error)
+      return scoped(
+        {
+          trip: result.trip,
+          role: result.role,
+          scopes: result.scopes,
+          confirmEnabled: result.confirmEnabled,
+          kind: result.kind,
+          ...(result.grantId ? { grantId: result.grantId } : {}),
+        },
+        "read",
+      )
+    }
+
+    if (method === "GET" && path === "/agent/v1/agents/grants") {
+      const tripId = url.searchParams.get("tripId")
+      if (!tripId) return jsonResponse({ error: "tripId required" }, 400)
+      const result = await listGrantsForAgent(ctx, userId as never, tripId as never, access)
+      if (!result.ok) return fail(result.error)
+      return scoped({ grants: result.grants }, "propose")
+    }
+
+    if (method === "POST" && path === "/agent/v1/agents/grants") {
+      const body = await readJson(init)
+      if (!body.ok) return body.response
+      const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+      if (!record || typeof record.tripId !== "string" || typeof record.name !== "string") {
+        return jsonResponse({ error: "tripId and name required" }, 400)
+      }
+      const result = await createGrantForAgent(
+        ctx as never,
+        userId as never,
+        record.tripId as never,
+        record.name,
+        access,
+      )
+      if (!result.ok) return fail(result.error)
+      return scoped(
+        {
+          grantId: result.grantId,
+          token: result.token,
+          keyPrefix: result.keyPrefix,
+          name: result.name,
+          scopes: result.scopes,
+          confirmEnabled: result.confirmEnabled,
+        },
+        "propose",
+      )
+    }
+
+    if (method === "POST" && path === "/agent/v1/agents/revoke") {
+      const body = await readJson(init)
+      if (!body.ok) return body.response
+      const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+      if (!record || typeof record.tripId !== "string" || typeof record.grantId !== "string") {
+        return jsonResponse({ error: "tripId and grantId required" }, 400)
+      }
+      const result = await revokeGrantForAgent(
+        ctx as never,
+        userId as never,
+        record.tripId as never,
+        record.grantId as never,
+        access,
+      )
+      if (!result.ok) return fail(result.error)
+      return scoped({ grant: result.grant }, "propose")
+    }
+
+    if (method === "POST" && path === "/agent/v1/agents/confirm") {
+      const body = await readJson(init)
+      if (!body.ok) return body.response
+      const record = body.body && typeof body.body === "object" ? (body.body as Record<string, unknown>) : null
+      if (
+        !record ||
+        typeof record.tripId !== "string" ||
+        typeof record.grantId !== "string" ||
+        typeof record.confirm !== "boolean"
+      ) {
+        return jsonResponse({ error: "tripId, grantId, and confirm required" }, 400)
+      }
+      const result = await setGrantConfirmForAgent(
+        ctx as never,
+        userId as never,
+        record.tripId as never,
+        record.grantId as never,
+        record.confirm,
+        access,
+      )
+      if (!result.ok) return fail(result.error)
+      return scoped({ grant: result.grant }, "propose")
     }
 
     return jsonResponse({ error: "Not found" }, 404)
@@ -607,7 +910,10 @@ function proposalResponse(result: { ok: true; response: unknown } | { ok: false;
   }
   switch (result.error) {
     case "propose_scope":
-      return jsonResponse({ error: "propose_scope" }, 403)
+    case "read_scope":
+      return jsonResponse({ error: result.error }, 403)
+    case "viewer":
+      return jsonResponse({ error: "Writer access required" }, 403)
     case "self_confirm":
     case "no_partner":
     case "not_pending_for":
@@ -693,11 +999,11 @@ function editorsNamed(bundle: Bundle, userId: string) {
   return bundle.members.filter((member) => member.userId === userId)
 }
 
-test("trips_join then get_trip_bundle shows the new editor once", async () => {
+test("trips_join then get_trip_bundle shows the new partner once", async () => {
   await withFetch("tc_bea", async (tripId) => {
     const joined = await tripsJoin({ host: "grok", inviteCode: "AbC", displayName: "Bea" })
     assert.equal(joined.joined, "inserted")
-    assert.equal(joined.role, "editor")
+    assert.equal(joined.role, "partner")
     assert.equal(joined.displayName, "Bea")
     assert.equal(joined.tripId, tripId)
     assert.equal(Object.hasOwn(joined, "proposed_by"), false)
@@ -706,7 +1012,7 @@ test("trips_join then get_trip_bundle shows the new editor once", async () => {
     const bundle = (await getTripBundle({ host: "grok", tripId })) as Bundle
     const bea = editorsNamed(bundle, "users_bea")
     assert.equal(bea.length, 1)
-    assert.equal(bea[0]?.role, "editor")
+    assert.equal(bea[0]?.role, "partner")
     assert.equal(bea[0]?.displayName, "Bea")
     assert.equal(bundle.members.length, 2)
   })
@@ -717,12 +1023,12 @@ test("a second trips_join keeps the stored name, role, and one membership", asyn
     await tripsJoin({ host: "grok", inviteCode: "abc", displayName: "Bea" })
     const again = await tripsJoin({ host: "grok", inviteCode: "abc", displayName: "Cam" })
     assert.equal(again.joined, "already_member")
-    assert.equal(again.role, "editor")
+    assert.equal(again.role, "partner")
     assert.equal(again.displayName, "Bea")
     const bundle = (await getTripBundle({ host: "grok", tripId })) as Bundle
     const bea = editorsNamed(bundle, "users_bea")
     assert.equal(bea.length, 1)
-    assert.equal(bea[0]?.role, "editor")
+    assert.equal(bea[0]?.role, "partner")
     assert.equal(bea[0]?.displayName, "Bea")
     assert.equal(bundle.members.length, 2)
   })
@@ -731,7 +1037,7 @@ test("a second trips_join keeps the stored name, role, and one membership", asyn
 test("trips_set_theme_pack then get_trip_bundle shows the pack", async () => {
   await withFetch("tc_ada", async (tripId) => {
     const updated = await tripsSetThemePack({ host: "grok", tripId, themePack: "dusk-rose" })
-    assert.deepEqual(updated, { tripId, themePack: "dusk-rose" })
+    assert.deepEqual(updated, { tripId, themePack: "dusk-rose", scope_used: "propose" })
     assert.equal(Object.hasOwn(updated, "proposed_by"), false)
     assert.equal(Object.hasOwn(updated, "confirmed_by"), false)
     assert.equal(Object.hasOwn(updated, "pending_for"), false)
@@ -744,7 +1050,7 @@ test("trips_set_theme_pack null clears the pack in get_trip_bundle", async () =>
   await withFetch("tc_ada", async (tripId) => {
     await tripsSetThemePack({ host: "grok", tripId, themePack: "coastal-infra" })
     const cleared = await tripsSetThemePack({ host: "grok", tripId, themePack: null })
-    assert.deepEqual(cleared, { tripId, themePack: null })
+    assert.deepEqual(cleared, { tripId, themePack: null, scope_used: "propose" })
     const bundle = (await getTripBundle({ host: "grok", tripId })) as Bundle
     assert.equal(bundle.trip.themePack, null)
   })
@@ -823,7 +1129,7 @@ test("create_trip stays out of get_trip_bundle until a different person confirms
     const bea = bundle.members.find((member) => member.userId === "users_bea")
     assert.equal(ada?.role, "owner")
     assert.equal(ada?.displayName, "Ada")
-    assert.equal(bea?.role, "editor")
+    assert.equal(bea?.role, "partner")
     assert.equal(bea?.displayName, "Bea")
     assert.equal(bundle.members.length, 2)
   })
@@ -1021,5 +1327,342 @@ test("a non-member cannot claim a hole", async () => {
       () => gapsClaim({ host: "grok", tripId, gapId: "night:2026-05-01", claimed: true }),
       { message: "Trip not found" },
     )
+  })
+})
+
+const lisbonKeys = [
+  { token: "tc_blake", userId: "users_blake", confirmEnabled: true },
+  { token: "tc_marcus", userId: "users_marcus", confirmEnabled: true },
+  { token: "tc_gus", userId: "users_gus", confirmEnabled: false },
+  { token: "tc_tilly", userId: "users_tilly", confirmEnabled: true },
+]
+
+function lisbon26(members?: MemberSeed[]): TripSeed {
+  return {
+    name: "Lisbon '26",
+    inviteCode: "lisbon26",
+    startDate: "2026-05-01",
+    endDate: "2026-05-08",
+    createdBy: "users_blake",
+    members: members ?? [
+      { userId: "users_blake", role: "owner", displayName: "Blake Noodleman" },
+      { userId: "users_marcus", role: "editor", displayName: "Marcus Pringle" },
+      { userId: "users_gus", role: "partner", displayName: "Gus Butterfield" },
+      { userId: "users_tilly", role: "viewer", displayName: "Tilly Fizz" },
+    ],
+  }
+}
+
+async function withLisbon(
+  trips: TripSeed[],
+  run: (ids: { tripId: string; tripIds: string[] }) => Promise<void>,
+) {
+  const previous = process.env.TRAVEL_CALENDAR_API_KEY
+  const harness = createAgentBundleHarness({ keys: lisbonKeys, trips })
+  const original = globalThis.fetch
+  globalThis.fetch = harness.fetch as typeof fetch
+  try {
+    const tripId = harness.tripIds[0]
+    assert.ok(tripId)
+    await run({ tripId, tripIds: harness.tripIds })
+  } finally {
+    globalThis.fetch = original
+    if (previous === undefined) {
+      delete process.env.TRAVEL_CALENDAR_API_KEY
+    } else {
+      process.env.TRAVEL_CALENDAR_API_KEY = previous
+    }
+  }
+}
+
+test("members.list and workspace.get emit public roles and scope_used", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_tilly")
+    const listed = (await membersList({ host: "grok", tripId })) as {
+      members: Array<{ userId: string; role: string; displayName: string }>
+      scope_used: string
+    }
+    assert.equal(listed.scope_used, "read")
+    assert.deepEqual(
+      listed.members.map((member) => [member.displayName, member.role]),
+      [
+        ["Blake Noodleman", "owner"],
+        ["Marcus Pringle", "partner"],
+        ["Gus Butterfield", "partner"],
+        ["Tilly Fizz", "viewer"],
+      ],
+    )
+    const workspace = (await workspaceGet({ host: "grok", tripId })) as {
+      role: string
+      scopes: string[]
+      confirmEnabled: boolean
+      kind: string
+      trip: { name: string }
+      scope_used: string
+    }
+    assert.equal(workspace.scope_used, "read")
+    assert.equal(workspace.role, "viewer")
+    assert.equal(workspace.kind, "personal")
+    assert.equal(workspace.trip.name, "Lisbon '26")
+    assert.deepEqual(workspace.scopes, ["read", "propose", "confirm"])
+    const bundle = (await getTripBundle({ host: "grok", tripId })) as Bundle & { scope_used: string }
+    assert.equal(bundle.scope_used, "read")
+    assert.equal(bundle.members.find((member) => member.userId === "users_marcus")?.role, "partner")
+  })
+})
+
+test("a partner can invite, and trips_join still inserts a partner", async () => {
+  await withLisbon(
+    [lisbon26([{ userId: "users_blake", role: "owner", displayName: "Blake Noodleman" }])],
+    async ({ tripId }) => {
+      useKey("tc_blake")
+      const invite = (await membersInvite({ host: "grok", tripId })) as {
+        inviteCode: string
+        joinPath: string
+        scope_used: string
+      }
+      assert.equal(invite.scope_used, "propose")
+      assert.equal(invite.inviteCode, "lisbon26")
+      assert.equal(invite.joinPath, "/?join=lisbon26")
+      useKey("tc_marcus")
+      const joined = (await tripsJoin({
+        host: "grok",
+        inviteCode: invite.inviteCode,
+        displayName: "Marcus Pringle",
+      })) as { joined: string; role: string; displayName: string; scope_used: string }
+      assert.equal(joined.joined, "inserted")
+      assert.equal(joined.role, "partner")
+      assert.equal(joined.displayName, "Marcus Pringle")
+      assert.equal(joined.scope_used, "propose")
+      const listed = (await membersList({ host: "grok", tripId })) as {
+        members: Array<{ displayName: string; role: string }>
+      }
+      assert.equal(listed.members.some((member) => member.displayName === "Marcus Pringle" && member.role === "partner"), true)
+    },
+  )
+})
+
+test("a viewer cannot invite, mutate a plan, or confirm", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_marcus")
+    const proposed = (await addItem({
+      host: "grok",
+      tripId,
+      title: "Pastéis",
+      startDate: "2026-05-02",
+      endDate: "2026-05-02",
+      location: "Lisbon",
+    })) as { proposalId: string; scope_used: string }
+    assert.equal(proposed.scope_used, "propose")
+    useKey("tc_tilly")
+    await assert.rejects(() => membersInvite({ host: "grok", tripId }), {
+      message: "Member admin access required",
+    })
+    await assert.rejects(
+      () =>
+        addItem({
+          host: "grok",
+          tripId,
+          title: "Viewer plan",
+          startDate: "2026-05-03",
+          endDate: "2026-05-03",
+          location: "Lisbon",
+        }),
+      { message: "Writer access required" },
+    )
+    await assert.rejects(() => tripsSetThemePack({ host: "grok", tripId, themePack: "dusk-rose" }), {
+      message: "Writer access required",
+    })
+    await assert.rejects(() => confirmItem({ host: "grok", proposalId: proposed.proposalId }), {
+      message: "Writer access required",
+    })
+  })
+})
+
+test("the last owner cannot be removed or demoted", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_blake")
+    await assert.rejects(() => membersRemove({ host: "grok", tripId, userId: "users_blake" }), {
+      message: "last_owner",
+    })
+    await assert.rejects(
+      () => membersRole({ host: "grok", tripId, userId: "users_blake", role: "partner" }),
+      { message: "last_owner" },
+    )
+    const again = (await membersRole({
+      host: "grok",
+      tripId,
+      userId: "users_marcus",
+      role: "partner",
+    })) as { role: string; scope_used: string }
+    assert.equal(again.role, "partner")
+    assert.equal(again.scope_used, "propose")
+    const removed = (await membersRemove({ host: "grok", tripId, userId: "users_tilly" })) as {
+      userId: string
+      scope_used: string
+    }
+    assert.equal(removed.userId, "users_tilly")
+    assert.equal(removed.scope_used, "propose")
+    const listed = (await membersList({ host: "grok", tripId })) as {
+      members: Array<{ userId: string }>
+    }
+    assert.equal(listed.members.some((member) => member.userId === "users_tilly"), false)
+  })
+})
+
+test("a third-party grant can read and propose, and confirm only after a member enables it", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_blake")
+    const created = (await agentsCreateGrant({ host: "grok", tripId, name: "Lisbon bot" })) as {
+      grantId: string
+      token: string
+      scopes: string[]
+      confirmEnabled: boolean
+      scope_used: string
+    }
+    assert.equal(created.scope_used, "propose")
+    assert.equal(created.token.startsWith("tg_"), true)
+    assert.deepEqual(created.scopes, ["read", "propose"])
+    assert.equal(created.confirmEnabled, false)
+    const listed = (await agentsListGrants({ host: "grok", tripId })) as {
+      grants: Array<{ id: string; name: string; keyPrefix: string; scopes: string[]; confirmEnabled: boolean }>
+      scope_used: string
+    }
+    assert.equal(listed.scope_used, "propose")
+    assert.equal(listed.grants.length, 1)
+    assert.equal(listed.grants[0]?.id, created.grantId)
+    assert.equal(listed.grants[0]?.name, "Lisbon bot")
+    assert.equal(Object.hasOwn(listed.grants[0] ?? {}, "token"), false)
+
+    useKey("tc_marcus")
+    const proposed = (await addItem({
+      host: "grok",
+      tripId,
+      title: "Tram 28",
+      startDate: "2026-05-03",
+      endDate: "2026-05-03",
+      location: "Lisbon",
+    })) as { proposalId: string }
+
+    useKey(created.token)
+    const bundle = (await getTripBundle({ host: "grok", tripId })) as Bundle & { scope_used: string }
+    assert.equal(bundle.scope_used, "read")
+    assert.equal(bundle.trip.name, "Lisbon '26")
+    const grantPropose = (await addItem({
+      host: "grok",
+      tripId,
+      title: "Grant plan",
+      startDate: "2026-05-04",
+      endDate: "2026-05-04",
+      location: "Lisbon",
+    })) as { scope_used: string }
+    assert.equal(grantPropose.scope_used, "propose")
+    await assert.rejects(() => confirmItem({ host: "grok", proposalId: proposed.proposalId }), {
+      message: "propose_scope",
+    })
+
+    useKey("tc_gus")
+    const enabled = (await agentsSetConfirm({
+      host: "grok",
+      tripId,
+      grantId: created.grantId,
+      confirm: true,
+    })) as { grant: { confirmEnabled: boolean; scopes: string[] }; scope_used: string }
+    assert.equal(enabled.scope_used, "propose")
+    assert.equal(enabled.grant.confirmEnabled, true)
+    assert.equal(enabled.grant.scopes.includes("confirm"), true)
+
+    useKey(created.token)
+    const confirmed = (await confirmItem({ host: "grok", proposalId: proposed.proposalId })) as {
+      status: string
+      scope_used: string
+    }
+    assert.equal(confirmed.status, "confirmed")
+    assert.equal(confirmed.scope_used, "confirm")
+    const after = (await getTripBundle({ host: "grok", tripId })) as Plan
+    assert.equal(after.items.some((item) => item.title === "Tram 28"), true)
+  })
+})
+
+test("a revoked grant cannot read or write", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_blake")
+    const created = (await agentsCreateGrant({ host: "grok", tripId, name: "Temp bot" })) as {
+      grantId: string
+      token: string
+    }
+    const revoked = (await agentsRevoke({ host: "grok", tripId, grantId: created.grantId })) as {
+      grant: { revokedAt?: number }
+      scope_used: string
+    }
+    assert.equal(revoked.scope_used, "propose")
+    assert.equal(typeof revoked.grant.revokedAt, "number")
+    const again = (await agentsRevoke({ host: "grok", tripId, grantId: created.grantId })) as {
+      grant: { revokedAt?: number }
+    }
+    assert.equal(again.grant.revokedAt, revoked.grant.revokedAt)
+    useKey(created.token)
+    await assert.rejects(() => getTripBundle({ host: "grok", tripId }), { message: "Invalid API key" })
+    await assert.rejects(
+      () =>
+        addItem({
+          host: "grok",
+          tripId,
+          title: "After revoke",
+          startDate: "2026-05-05",
+          endDate: "2026-05-05",
+          location: "Lisbon",
+        }),
+      { message: "Invalid API key" },
+    )
+  })
+})
+
+test("a grant cannot read another trip", async () => {
+  await withLisbon(
+    [
+      lisbon26(),
+      {
+        name: "New York '27",
+        inviteCode: "ny27",
+        startDate: "2027-04-01",
+        endDate: "2027-04-08",
+        createdBy: "users_blake",
+        members: [{ userId: "users_blake", role: "owner", displayName: "Blake Noodleman" }],
+      },
+    ],
+    async ({ tripIds }) => {
+      const lisbonId = tripIds[0]
+      const yorkId = tripIds[1]
+      assert.ok(lisbonId)
+      assert.ok(yorkId)
+      useKey("tc_blake")
+      const created = (await agentsCreateGrant({
+        host: "grok",
+        tripId: lisbonId,
+        name: "Lisbon only",
+      })) as { token: string }
+      useKey(created.token)
+      await assert.rejects(() => getTripBundle({ host: "grok", tripId: yorkId }), {
+        message: "Trip not found",
+      })
+    },
+  )
+})
+
+test("a viewer cannot create or revoke a grant", async () => {
+  await withLisbon([lisbon26()], async ({ tripId }) => {
+    useKey("tc_blake")
+    const created = (await agentsCreateGrant({ host: "grok", tripId, name: "Keep" })) as { grantId: string }
+    useKey("tc_tilly")
+    await assert.rejects(() => agentsCreateGrant({ host: "grok", tripId, name: "Nope" }), {
+      message: "Member admin access required",
+    })
+    await assert.rejects(() => agentsRevoke({ host: "grok", tripId, grantId: created.grantId }), {
+      message: "Member admin access required",
+    })
+    await assert.rejects(() => agentsListGrants({ host: "grok", tripId }), {
+      message: "Member admin access required",
+    })
   })
 })

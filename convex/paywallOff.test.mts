@@ -150,7 +150,7 @@ test(
       }
       assert.equal(joined.tripId, created.tripId)
       assert.equal(joined.joined, "inserted")
-      assert.equal(joined.role, "editor")
+      assert.equal(joined.role, "partner")
       assert.equal(joined.displayName, "Alex")
     })
   },

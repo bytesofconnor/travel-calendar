@@ -50,8 +50,9 @@ function readString(record: Record<string, unknown>, key: string) {
   return value
 }
 
-function readRole(value: unknown): "owner" | "editor" {
-  if (value === "owner" || value === "editor") return value
+function readRole(value: unknown): "owner" | "partner" | "viewer" {
+  if (value === "owner" || value === "partner" || value === "viewer") return value
+  if (value === "editor") return "partner"
   throw new Error("Unexpected member role")
 }
 

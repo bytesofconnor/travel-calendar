@@ -1,7 +1,7 @@
 import { v } from "convex/values"
 
 import { mutation } from "./_generated/server"
-import { getCurrentUserId, requireMembership } from "./lib/auth"
+import { getCurrentUserId, requireWriter } from "./lib/auth"
 
 export const save = mutation({
   args: {
@@ -11,7 +11,7 @@ export const save = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, args.tripId, userId)
+    await requireWriter(ctx, args.tripId, userId)
 
     const existing = await ctx.db
       .query("tripNotes")

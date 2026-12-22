@@ -27,7 +27,7 @@ export interface Trip {
 export interface TripMember {
   tripId: string
   userId: string
-  role: "owner" | "editor"
+  role: "owner" | "partner" | "viewer"
   displayName: string
   email?: string | null
   image?: string | null

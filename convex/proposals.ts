@@ -6,6 +6,9 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { requireAccess, userHasAccess } from "./access"
 import { checkOwner, getCurrentUserId, getMembership } from "./lib/auth"
+import { agentAccessValidator, grantAllowsTrip, hasScope, type AgentAccess } from "./lib/agentAccess"
+import { accessFromArgs } from "./lib/agentGate"
+import { isWriterRole } from "./lib/memberRole"
 import {
   asHost,
   asItemId,
@@ -57,11 +60,13 @@ const writeValidator = v.object({
 const shellError = v.union(
   v.literal("host_required"),
   v.literal("propose_scope"),
+  v.literal("read_scope"),
   v.literal("self_confirm"),
   v.literal("no_partner"),
   v.literal("not_pending_for"),
   v.literal("wrong_tool"),
   v.literal("not_owner"),
+  v.literal("viewer"),
   v.literal("display_name_required"),
   v.literal("target_missing"),
   v.literal("trip_not_found"),
@@ -82,11 +87,13 @@ const shellResult = v.union(
 type ShellError =
   | "host_required"
   | "propose_scope"
+  | "read_scope"
   | "self_confirm"
   | "no_partner"
   | "not_pending_for"
   | "wrong_tool"
   | "not_owner"
+  | "viewer"
   | "display_name_required"
   | "target_missing"
   | "trip_not_found"
@@ -119,6 +126,7 @@ const proposeArgs = {
   linkUrl: v.optional(v.string()),
   location: v.optional(v.string()),
   locationTo: v.optional(v.string()),
+  ...agentAccessValidator,
 }
 
 const queueRowValidator = v.object({
@@ -429,7 +437,7 @@ async function applyEffect(
     if (!created.ok) {
       return fail(created.error === "payment_required" ? "payment_required" : "name_required")
     }
-    const member = await insertMember(ctx, created.tripId, confirmedBy, "editor", effect.confirmer.displayName)
+    const member = await insertMember(ctx, created.tripId, confirmedBy, "partner", effect.confirmer.displayName)
     if (!member.ok) {
       throw new Error("Confirmer name missing after the display name guard.")
     }
@@ -609,17 +617,24 @@ export async function propose(
     linkUrl?: string
     location?: string
     locationTo?: string
+    access?: AgentAccess
   },
 ): Promise<ShellResult> {
   const host = parseHost(args.host)
   if (!host) {
     return fail("host_required")
   }
+  if (args.access && !hasScope(args.access.scopes, "propose")) {
+    return fail("propose_scope")
+  }
   if (args.target === "trip" && args.op === "add") {
     const name = args.name?.trim() ?? ""
     const displayName = args.displayName?.trim() ?? ""
     if (!name || !displayName) {
       return fail("name_required")
+    }
+    if (args.access?.grantTripId) {
+      return fail("trip_not_found")
     }
     if (!(await userHasAccess(ctx, args.userId))) {
       return fail("payment_required")
@@ -636,6 +651,9 @@ export async function propose(
   if (args.target === "trip" && (args.op === "update" || args.op === "archive")) {
     const tripId = args.tripId ? ctx.db.normalizeId("trips", args.tripId) : null
     if (!tripId) {
+      return fail("trip_not_found")
+    }
+    if (args.access && !grantAllowsTrip(args.access.grantTripId, tripId)) {
       return fail("trip_not_found")
     }
     if (args.op === "archive" && !(await userHasAccess(ctx, args.userId))) {
@@ -676,8 +694,15 @@ export async function propose(
     if (!tripId) {
       return fail("trip_not_found")
     }
-    if (!(await getMembership(ctx, tripId, args.userId))) {
+    if (args.access && !grantAllowsTrip(args.access.grantTripId, tripId)) {
       return fail("trip_not_found")
+    }
+    const membership = await getMembership(ctx, tripId, args.userId)
+    if (!membership) {
+      return fail("trip_not_found")
+    }
+    if (!isWriterRole(membership.role)) {
+      return fail("viewer")
     }
     if (!(await userHasAccess(ctx, args.userId))) {
       return fail("payment_required")
@@ -703,8 +728,15 @@ export async function propose(
     if (!item) {
       return fail("item_not_found")
     }
-    if (!(await getMembership(ctx, item.tripId, args.userId))) {
+    if (args.access && !grantAllowsTrip(args.access.grantTripId, item.tripId)) {
       return fail("trip_not_found")
+    }
+    const membership = await getMembership(ctx, item.tripId, args.userId)
+    if (!membership) {
+      return fail("trip_not_found")
+    }
+    if (!isWriterRole(membership.role)) {
+      return fail("viewer")
     }
     if (!(await userHasAccess(ctx, args.userId))) {
       return fail("payment_required")
@@ -734,8 +766,15 @@ export async function propose(
     if (!item || item.tripId !== tripId) {
       return fail("item_not_found")
     }
-    if (!(await getMembership(ctx, tripId, args.userId))) {
+    if (args.access && !grantAllowsTrip(args.access.grantTripId, tripId)) {
       return fail("trip_not_found")
+    }
+    const membership = await getMembership(ctx, tripId, args.userId)
+    if (!membership) {
+      return fail("trip_not_found")
+    }
+    if (!isWriterRole(membership.role)) {
+      return fail("viewer")
     }
     if (!(await userHasAccess(ctx, args.userId))) {
       return fail("payment_required")
@@ -763,6 +802,8 @@ function websiteMessage(error: ShellError) {
       return "Add your name before confirming."
     case "not_owner":
       return "The proposer is no longer the owner."
+    case "viewer":
+      return "A viewer cannot change the shared plan."
     case "target_missing":
       return "That plan is already gone. You can reject it."
     case "wrong_tool":
@@ -864,6 +905,13 @@ export const confirm = mutation({
     if (!authorized.ok) {
       throw new ConvexError(websiteMessage("propose_scope"))
     }
+    const row = await ctx.db.get(args.proposalId)
+    if (row?.tripId) {
+      const membership = await getMembership(ctx, row.tripId, userId)
+      if (membership && !isWriterRole(membership.role)) {
+        throw new ConvexError(websiteMessage("viewer"))
+      }
+    }
     const result = await runConfirm(ctx, args.proposalId, authorized.actor, null, args.displayName ?? null, "member")
     if (!result.ok) {
       throw new ConvexError(websiteMessage(result.error))
@@ -877,6 +925,13 @@ export const reject = mutation({
   returns: writeValidator,
   handler: async (ctx, args) => {
     const userId = await requireAccess(ctx)
+    const row = await ctx.db.get(args.proposalId)
+    if (row?.tripId) {
+      const membership = await getMembership(ctx, row.tripId, userId)
+      if (membership && !isWriterRole(membership.role)) {
+        throw new ConvexError(websiteMessage("viewer"))
+      }
+    }
     const result = await runReject(ctx, args.proposalId, { kind: "member", userId: asUserId(userId) }, "member")
     if (!result.ok) {
       throw new ConvexError(websiteMessage(result.error))
@@ -900,7 +955,7 @@ export const proposeFromAgent = internalMutation({
   args: proposeArgs,
   returns: shellResult,
   handler: async (ctx, args) => {
-    return await propose(ctx, args)
+    return await propose(ctx, { ...args, access: accessFromArgs(args) })
   },
 })
 
@@ -913,6 +968,7 @@ export async function confirmAgent(
     displayName?: string
     host: string
     confirmEnabled: boolean
+    access?: AgentAccess
   },
 ): Promise<ShellResult> {
   if (!(await userHasAccess(ctx, args.userId))) {
@@ -921,6 +977,16 @@ export async function confirmAgent(
   const host = parseHost(args.host)
   if (!host) {
     return fail("host_required")
+  }
+  if (args.access && !hasScope(args.access.scopes, "confirm")) {
+    return fail("propose_scope")
+  }
+  const row = await ctx.db.get(args.proposalId)
+  if (row?.tripId && args.access && !grantAllowsTrip(args.access.grantTripId, row.tripId)) {
+    return fail("proposal_not_found")
+  }
+  if (args.access?.grantTripId && row && !row.tripId) {
+    return fail("proposal_not_found")
   }
   const authorized = authorizeConfirm({
     kind: "agent",
@@ -949,10 +1015,11 @@ export const confirmFromAgent = internalMutation({
     displayName: v.optional(v.string()),
     host: v.string(),
     confirmEnabled: v.boolean(),
+    ...agentAccessValidator,
   },
   returns: shellResult,
   handler: async (ctx, args) => {
-    return await confirmAgent(ctx, args)
+    return await confirmAgent(ctx, { ...args, access: accessFromArgs(args) })
   },
 })
 
@@ -963,6 +1030,7 @@ export async function rejectAgent(
     proposalId: Id<"proposals">
     host: string
     confirmEnabled: boolean
+    access?: AgentAccess
   },
 ): Promise<ShellResult> {
   if (!(await userHasAccess(ctx, args.userId))) {
@@ -971,6 +1039,16 @@ export async function rejectAgent(
   const host = parseHost(args.host)
   if (!host) {
     return fail("host_required")
+  }
+  if (args.access && !hasScope(args.access.scopes, "propose")) {
+    return fail("propose_scope")
+  }
+  const pending = await ctx.db.get(args.proposalId)
+  if (pending?.tripId && args.access && !grantAllowsTrip(args.access.grantTripId, pending.tripId)) {
+    return fail("proposal_not_found")
+  }
+  if (args.access?.grantTripId && pending && !pending.tripId) {
+    return fail("proposal_not_found")
   }
   return await runReject(
     ctx,
@@ -986,18 +1064,40 @@ export const rejectFromAgent = internalMutation({
     proposalId: v.id("proposals"),
     host: v.string(),
     confirmEnabled: v.boolean(),
+    ...agentAccessValidator,
   },
   returns: shellResult,
   handler: async (ctx, args) => {
-    return await rejectAgent(ctx, args)
+    return await rejectAgent(ctx, { ...args, access: accessFromArgs(args) })
   },
 })
 
 export const listPendingForAgent = internalQuery({
-  args: { userId: v.id("users") },
-  returns: v.object({ proposals: v.array(agentQueueRow) }),
+  args: {
+    userId: v.id("users"),
+    ...agentAccessValidator,
+  },
+  returns: v.union(
+    v.object({ ok: v.literal(true), proposals: v.array(agentQueueRow) }),
+    v.object({ ok: v.literal(false), error: v.literal("read_scope") }),
+  ),
   handler: async (ctx, args) => {
+    const access = accessFromArgs(args)
+    if (!hasScope(access.scopes, "read")) {
+      return { ok: false as const, error: "read_scope" as const }
+    }
     const rows = await queueRows(ctx, args.userId, null)
-    return { proposals: rows.map((row) => row.agent) }
+    const proposals = []
+    for (const row of rows) {
+      const stored = await ctx.db.get(row.website.proposalId)
+      if (access.grantTripId && stored?.tripId !== access.grantTripId) {
+        continue
+      }
+      if (access.grantTripId && stored && !stored.tripId) {
+        continue
+      }
+      proposals.push(row.agent)
+    }
+    return { ok: true as const, proposals }
   },
 })

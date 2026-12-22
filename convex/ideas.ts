@@ -6,7 +6,7 @@ import type { Doc } from "./_generated/dataModel"
 import { mutation } from "./_generated/server"
 import type { MutationCtx } from "./_generated/server"
 import { insertItem } from "./items"
-import { getCurrentUserId, requireMembership } from "./lib/auth"
+import { getCurrentUserId, requireWriter } from "./lib/auth"
 import { geoPlaceValidator, travelModeValidator } from "./lib/place"
 
 const planType = v.union(v.literal("stay"), v.literal("flight"), v.literal("place"))
@@ -56,7 +56,7 @@ export const add = mutation({
   returns: v.id("tripIdeas"),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, args.tripId, userId)
+    await requireWriter(ctx, args.tripId, userId)
     const text = args.text.trim()
     if (!text) throw new Error("Write an idea first.")
     const linkUrl = args.linkUrl?.trim()
@@ -79,7 +79,7 @@ export const toggleGo = mutation({
     const idea = await ctx.db.get(args.ideaId)
     if (!idea) throw new Error("Idea not found.")
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, idea.tripId, userId)
+    await requireWriter(ctx, idea.tripId, userId)
     if (idea.status !== "open") return idea.goUserIds
     const goUserIds = idea.goUserIds.includes(userId)
       ? idea.goUserIds.filter((id) => id !== userId)
@@ -97,7 +97,7 @@ export const ensureFromNote = mutation({
   returns: v.id("tripIdeas"),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, args.tripId, userId)
+    await requireWriter(ctx, args.tripId, userId)
     const item = await ctx.db.get(args.sourceItemId)
     if (!item) throw new Error("Note not found.")
     const ideaId = await copyNote(ctx, args.tripId, item)
@@ -111,7 +111,7 @@ export const migrateTrip = mutation({
   returns: v.number(),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, args.tripId, userId)
+    await requireWriter(ctx, args.tripId, userId)
     const items = await ctx.db
       .query("tripItems")
       .withIndex("by_trip", (q) => q.eq("tripId", args.tripId))
@@ -159,7 +159,7 @@ export const putOnDay = mutation({
     const idea = await ctx.db.get(args.ideaId)
     if (!idea) throw new Error("Idea not found.")
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, idea.tripId, userId)
+    await requireWriter(ctx, idea.tripId, userId)
     if (idea.status === "placed" && idea.placedItemId) {
       return { ideaId: idea._id, itemId: idea.placedItemId }
     }

@@ -60,9 +60,9 @@ const REVIEW_CALENDAR_TOKEN_RESET = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
 const members: TripMember[] = [
   { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Blake Noodleman", image: "/avatars/connor.svg" },
-  { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Marcus Pringle" },
-  { tripId: TRIP_ID, userId: "user_mom", role: "editor", displayName: "Gus Butterfield" },
-  { tripId: TRIP_ID, userId: "user_dad", role: "editor", displayName: "Tilly Fizz" },
+  { tripId: TRIP_ID, userId: "user_alex", role: "partner", displayName: "Marcus Pringle" },
+  { tripId: TRIP_ID, userId: "user_mom", role: "partner", displayName: "Gus Butterfield" },
+  { tripId: TRIP_ID, userId: "user_dad", role: "partner", displayName: "Tilly Fizz" },
 ]
 
 const trips: Trip[] = [
@@ -634,9 +634,9 @@ function TripFrame({
 
 const PARTY: TripMember[] = [
   { tripId: TRIP_ID, userId: USER_ID, role: "owner", displayName: "Blake Noodleman", image: "/avatars/connor.svg" },
-  { tripId: TRIP_ID, userId: "user_alex", role: "editor", displayName: "Marcus Pringle" },
-  { tripId: TRIP_ID, userId: "user_mom", role: "editor", displayName: "Gus Butterfield" },
-  { tripId: TRIP_ID, userId: "user_dad", role: "editor", displayName: "Tilly Fizz" },
+  { tripId: TRIP_ID, userId: "user_alex", role: "partner", displayName: "Marcus Pringle" },
+  { tripId: TRIP_ID, userId: "user_mom", role: "partner", displayName: "Gus Butterfield" },
+  { tripId: TRIP_ID, userId: "user_dad", role: "partner", displayName: "Tilly Fizz" },
 ]
 
 function partyMembers(party: number | null): TripMember[] {

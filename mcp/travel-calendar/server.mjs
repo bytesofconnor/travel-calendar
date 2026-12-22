@@ -354,6 +354,86 @@ export async function confirmPending(input) {
   return await agentFetch("/agent/v1/confirm/pending", { method: "GET", host })
 }
 
+export async function membersList(input) {
+  return await agentFetch(`/agent/v1/members?tripId=${encodeURIComponent(requireId(input, "tripId"))}`, {
+    method: "GET",
+    host: requireHost(input),
+  })
+}
+
+export async function membersInvite(input) {
+  return await agentFetch("/agent/v1/members/invite", {
+    method: "POST",
+    host: requireHost(input),
+    body: { tripId: requireId(input, "tripId") },
+  })
+}
+
+export async function membersRemove(input) {
+  return await agentFetch("/agent/v1/members/remove", {
+    method: "POST",
+    host: requireHost(input),
+    body: { tripId: requireId(input, "tripId"), userId: requireId(input, "userId") },
+  })
+}
+
+export async function membersRole(input) {
+  return await agentFetch("/agent/v1/members/role", {
+    method: "POST",
+    host: requireHost(input),
+    body: {
+      tripId: requireId(input, "tripId"),
+      userId: requireId(input, "userId"),
+      role: requireId(input, "role"),
+    },
+  })
+}
+
+export async function workspaceGet(input) {
+  return await agentFetch(`/agent/v1/workspace?tripId=${encodeURIComponent(requireId(input, "tripId"))}`, {
+    method: "GET",
+    host: requireHost(input),
+  })
+}
+
+export async function agentsListGrants(input) {
+  return await agentFetch(`/agent/v1/agents/grants?tripId=${encodeURIComponent(requireId(input, "tripId"))}`, {
+    method: "GET",
+    host: requireHost(input),
+  })
+}
+
+export async function agentsCreateGrant(input) {
+  return await agentFetch("/agent/v1/agents/grants", {
+    method: "POST",
+    host: requireHost(input),
+    body: { tripId: requireId(input, "tripId"), name: requireId(input, "name") },
+  })
+}
+
+export async function agentsRevoke(input) {
+  return await agentFetch("/agent/v1/agents/revoke", {
+    method: "POST",
+    host: requireHost(input),
+    body: { tripId: requireId(input, "tripId"), grantId: requireId(input, "grantId") },
+  })
+}
+
+export async function agentsSetConfirm(input) {
+  if (typeof input?.confirm !== "boolean") {
+    throw new Error("confirm is required")
+  }
+  return await agentFetch("/agent/v1/agents/confirm", {
+    method: "POST",
+    host: requireHost(input),
+    body: {
+      tripId: requireId(input, "tripId"),
+      grantId: requireId(input, "grantId"),
+      confirm: input.confirm,
+    },
+  })
+}
+
 const hostField = {
   type: "string",
   description: "Agent host name. Sent as X-Travel-Calendar-Host, never in the JSON body.",
@@ -433,7 +513,7 @@ const toolRegistry = [
   {
     name: "trips_join",
     description:
-      "Join a trip with an invite code. The membership is written immediately. A second call keeps the stored role and display name. An owner who submits their own code stays owner. Requires host.",
+      'Join a trip with an invite code. The membership is written immediately as "partner". A second call keeps the stored role and display name. An owner who submits their own code stays owner. Requires host.',
     inputSchema: toolSchema(
       {
         inviteCode: { type: "string", description: "Invite code" },
@@ -446,7 +526,7 @@ const toolRegistry = [
   {
     name: "trips_set_theme_pack",
     description:
-      "Set the trip theme pack, or pass null to clear it. Any member can set it. There is no paywall. A missing trip or a non-member is Trip not found. Requires host.",
+      "Set the trip theme pack, or pass null to clear it. A writer can set it. A viewer cannot. There is no paywall. A missing trip or a non-member is Trip not found. Requires host.",
     inputSchema: toolSchema(
       {
         tripId: tripIdField,
@@ -631,6 +711,92 @@ const toolRegistry = [
       "Load a trip bundle: trip metadata, members, calendar items, notes, and packing list. An archived trip is included when requested by id. Requires lifetime access and host.",
     inputSchema: toolSchema({ tripId: tripIdField }, ["tripId"]),
     call: (args) => getTripBundle(args),
+  },
+  {
+    name: "members.list",
+    description:
+      'List members on a trip, including a viewer. Each role is owner, "partner", or viewer. Requires lifetime access and host.',
+    inputSchema: toolSchema({ tripId: tripIdField }, ["tripId"]),
+    call: (args) => membersList(args),
+  },
+  {
+    name: "members.invite",
+    description:
+      'Return the trip invite code, joinPath /?join=<code>, and inviteUrl when SITE_URL is set. Owner or "partner" only. Requires host.',
+    inputSchema: toolSchema({ tripId: tripIdField }, ["tripId"]),
+    call: (args) => membersInvite(args),
+  },
+  {
+    name: "members.remove",
+    description:
+      "Remove a member from the trip. Owner only. Cannot remove the last owner. Deletes that member's calendar feed and gap claims. Requires host.",
+    inputSchema: toolSchema(
+      { tripId: tripIdField, userId: { type: "string", description: "Convex user document id" } },
+      ["tripId", "userId"],
+    ),
+    call: (args) => membersRemove(args),
+  },
+  {
+    name: "members.role",
+    description:
+      'Set a member role to owner, "partner", or viewer. Owner only. Cannot demote the last owner. Idempotent when the role is already set. Requires host.',
+    inputSchema: toolSchema(
+      {
+        tripId: tripIdField,
+        userId: { type: "string", description: "Convex user document id" },
+        role: { type: "string", description: 'owner, "partner", or viewer' },
+      },
+      ["tripId", "userId", "role"],
+    ),
+    call: (args) => membersRole(args),
+  },
+  {
+    name: "workspace.get",
+    description:
+      "Load trip context, the caller public role, and the active scopes for this key or grant. Requires lifetime access and host.",
+    inputSchema: toolSchema({ tripId: tripIdField }, ["tripId"]),
+    call: (args) => workspaceGet(args),
+  },
+  {
+    name: "agents.list_grants",
+    description:
+      'List trip grant metadata: id, name, keyPrefix, scopes, confirmEnabled, createdAt, revokedAt. Owner or "partner" only. Requires lifetime access and host.',
+    inputSchema: toolSchema({ tripId: tripIdField }, ["tripId"]),
+    call: (args) => agentsListGrants(args),
+  },
+  {
+    name: "agents.create_grant",
+    description:
+      'Create a trip-scoped grant and return the plaintext token once. Default scopes are read and propose. Confirm stays off until an owner or "partner" enables it. Requires host.',
+    inputSchema: toolSchema(
+      { tripId: tripIdField, name: { type: "string", description: "Grant name" } },
+      ["tripId", "name"],
+    ),
+    call: (args) => agentsCreateGrant(args),
+  },
+  {
+    name: "agents.revoke",
+    description:
+      'Revoke a trip grant. Owner or "partner" only. Idempotent. A revoked grant cannot read or write. Requires host.',
+    inputSchema: toolSchema(
+      { tripId: tripIdField, grantId: { type: "string", description: "Grant document id" } },
+      ["tripId", "grantId"],
+    ),
+    call: (args) => agentsRevoke(args),
+  },
+  {
+    name: "agents.set_confirm",
+    description:
+      'Turn confirm on or off for a trip grant. Owner or "partner" only. Enabling adds confirm to scopes. Disabling removes it. Requires host.',
+    inputSchema: toolSchema(
+      {
+        tripId: tripIdField,
+        grantId: { type: "string", description: "Grant document id" },
+        confirm: { type: "boolean" },
+      },
+      ["tripId", "grantId", "confirm"],
+    ),
+    call: (args) => agentsSetConfirm(args),
   },
 ]
 

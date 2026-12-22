@@ -6,7 +6,9 @@ import { isIanaTimeZone } from "../lib/calendar/airports"
 import type { Id } from "./_generated/dataModel"
 import { internalQuery, mutation } from "./_generated/server"
 import type { MutationCtx } from "./_generated/server"
-import { getCurrentUserId, getMembership, requireMembership } from "./lib/auth"
+import { getCurrentUserId, getMembership, requireWriter } from "./lib/auth"
+import { agentAccessValidator, grantAllowsTrip, hasScope } from "./lib/agentAccess"
+import { accessFromArgs } from "./lib/agentGate"
 import { bundleItemValidator, serializeItem } from "./lib/tripData"
 import { geoPlaceValidator, planTypeValidator, travelModeValidator } from "./lib/place"
 
@@ -282,7 +284,7 @@ export const create = mutation({
   }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    const membership = await requireMembership(ctx, args.tripId, userId)
+    const membership = await requireWriter(ctx, args.tripId, userId)
     const memberIds = await tripMemberIds(ctx, args.tripId)
     const result = await insertItem(ctx, args.tripId, userId, {
       ...args,
@@ -322,7 +324,7 @@ export const update = mutation({
     if (!item) {
       throw new Error("Item not found.")
     }
-    const membership = await requireMembership(ctx, item.tripId)
+    const membership = await requireWriter(ctx, item.tripId)
     const { itemId, attendeeIds, ...fields } = args
     const memberIds = await tripMemberIds(ctx, item.tripId)
     const result = await patchItem(ctx, itemId, {
@@ -355,7 +357,7 @@ export const remove = mutation({
     if (!item) {
       return null
     }
-    const membership = await requireMembership(ctx, item.tripId)
+    const membership = await requireWriter(ctx, item.tripId)
     await deleteItem(ctx, args.itemId)
     return actorWrite(membership.userId, membership.displayName, args.itemId)
   },
@@ -365,22 +367,30 @@ export const listForAgent = internalQuery({
   args: {
     userId: v.id("users"),
     tripId: v.string(),
+    ...agentAccessValidator,
   },
-  returns: v.union(v.array(bundleItemValidator), v.null()),
+  returns: v.union(
+    v.object({ ok: v.literal(true), items: v.array(bundleItemValidator) }),
+    v.object({ ok: v.literal(false), error: v.union(v.literal("read_scope"), v.literal("trip_not_found")) }),
+  ),
   handler: async (ctx, args) => {
+    const access = accessFromArgs(args)
+    if (!hasScope(access.scopes, "read")) {
+      return { ok: false as const, error: "read_scope" as const }
+    }
     const tripId = ctx.db.normalizeId("trips", args.tripId)
-    if (!tripId) {
-      return null
+    if (!tripId || !grantAllowsTrip(access.grantTripId, tripId)) {
+      return { ok: false as const, error: "trip_not_found" as const }
     }
     const membership = await getMembership(ctx, tripId, args.userId)
     if (!membership) {
-      return null
+      return { ok: false as const, error: "trip_not_found" as const }
     }
     const items = await ctx.db
       .query("tripItems")
       .withIndex("by_trip_and_start", (q) => q.eq("tripId", tripId))
       .collect()
-    return items.map((item) => serializeItem(item))
+    return { ok: true as const, items: items.map((item) => serializeItem(item)) }
   },
 })
 
@@ -388,21 +398,32 @@ export const getForAgent = internalQuery({
   args: {
     userId: v.id("users"),
     itemId: v.string(),
+    ...agentAccessValidator,
   },
-  returns: v.union(bundleItemValidator, v.null()),
+  returns: v.union(
+    v.object({ ok: v.literal(true), item: bundleItemValidator }),
+    v.object({
+      ok: v.literal(false),
+      error: v.union(v.literal("read_scope"), v.literal("item_not_found")),
+    }),
+  ),
   handler: async (ctx, args) => {
+    const access = accessFromArgs(args)
+    if (!hasScope(access.scopes, "read")) {
+      return { ok: false as const, error: "read_scope" as const }
+    }
     const itemId = ctx.db.normalizeId("tripItems", args.itemId)
     if (!itemId) {
-      return null
+      return { ok: false as const, error: "item_not_found" as const }
     }
     const item = await ctx.db.get(itemId)
-    if (!item) {
-      return null
+    if (!item || !grantAllowsTrip(access.grantTripId, item.tripId)) {
+      return { ok: false as const, error: "item_not_found" as const }
     }
     const membership = await getMembership(ctx, item.tripId, args.userId)
     if (!membership) {
-      return null
+      return { ok: false as const, error: "item_not_found" as const }
     }
-    return serializeItem(item)
+    return { ok: true as const, item: serializeItem(item) }
   },
 })
