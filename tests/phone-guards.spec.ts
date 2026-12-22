@@ -86,6 +86,24 @@ test("phone guards hold at 360 and 390", async ({ page }, testInfo) => {
   await page.goto("/review?screen=theme", { waitUntil: "domcontentloaded" })
   await inset(page)
   await expect(page.getByRole("menuitemradio", { name: "Golden Hour" })).toBeVisible()
+  const skip = page.locator('a[href="#main-content"]')
+  await expect(skip).toHaveAttribute("aria-hidden", "true")
+  await expect
+    .poll(async () =>
+      skip.evaluate((element) => {
+        const node = element as HTMLElement
+        return node.inert || node.closest("[inert]") != null
+      }),
+    )
+    .toBe(true)
+  await expect
+    .poll(async () =>
+      page.locator("#main-content").evaluate((element) => {
+        const node = element as HTMLElement
+        return node.inert || node.closest("[inert]") != null
+      }),
+    )
+    .toBe(true)
   for (const theme of papers) {
     for (const scheme of ["light", "dark"] as const) {
       await applyTheme(page, theme, scheme)
