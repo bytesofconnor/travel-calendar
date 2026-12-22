@@ -72,7 +72,7 @@ Agent flow:
 
 ## Write response
 
-Propose, confirm, and reject return this object. Join and theme do not use this envelope. `glance_url` is set only while `status` is `pending`. It is `https://www.travelcalendar.space/?confirm=<proposalId>`. `pending_for` is the other writer who can confirm, never a viewer, or `null` when nobody else is named yet. The gate prefers another owner, else the earliest other writer. `confirmed_by` is `null` until the row is confirmed. `scope_used` is `propose` on propose, `confirm` on an agent confirm, and `member` on a website confirm or reject.
+Propose, confirm, and reject return this object. Join and theme do not use this envelope. `glance_url` is set only while `status` is `pending`. It is `https://www.travelcalendar.space/?proposal=<proposalId>`. Old `?confirm=` links still open the same row. `pending_for` is the other writer who can confirm, never a viewer, or `null` when nobody else is named yet. The gate prefers another owner, else the earliest other writer. `confirmed_by` is `null` until the row is confirmed. `scope_used` is `propose` on propose, `confirm` on an agent confirm, and `member` on a website confirm or reject.
 
 ```json
 {
@@ -84,7 +84,7 @@ Propose, confirm, and reject return this object. Join and theme do not use this 
   "scope_used": "propose",
   "tripId": null,
   "itemId": null,
-  "glance_url": "https://www.travelcalendar.space/?confirm=<proposals._id>",
+  "glance_url": "https://www.travelcalendar.space/?proposal=<proposals._id>",
   "summary": "Add Lisbon · 2026-05-01 to 2026-05-08",
   "proposed_by": { "userId": "<users._id>", "displayName": "Ada" },
   "confirmed_by": null,
@@ -290,7 +290,7 @@ Returns pending proposals this user can see: rows on trips they belong to, rows 
     {
       "proposalId": "<proposals._id>",
       "row_text": "Ada proposed Add Lisbon · 2026-05-01 to 2026-05-08. Someone else still owes confirm.",
-      "glance_url": "https://www.travelcalendar.space/?confirm=<proposals._id>",
+      "glance_url": "https://www.travelcalendar.space/?proposal=<proposals._id>",
       "proposed_by": { "userId": "<users._id>", "displayName": "Ada" },
       "confirmed_by": null,
       "pending_for": null

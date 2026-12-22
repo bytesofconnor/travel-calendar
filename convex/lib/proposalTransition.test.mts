@@ -290,7 +290,7 @@ test("the other owner is pending_for ahead of an earlier editor", () => {
   ]
   const response = toWriteResponse(pending, members, "propose")
   assert.deepEqual(response.pending_for, { userId: jo, displayName: "Jo" })
-  assert.equal(response.glance_url, "https://www.travelcalendar.space/?confirm=jd7item")
+  assert.equal(response.glance_url, "https://www.travelcalendar.space/?proposal=jd7item")
   assert.equal(response.confirmed_by, null)
   assert.equal(response.scope_used, "propose")
 })

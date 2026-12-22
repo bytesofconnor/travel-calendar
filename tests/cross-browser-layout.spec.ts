@@ -13,7 +13,7 @@ const coreScreens = [
   { id: "join", path: "/review?screen=join", ready: "Join trip" },
   { id: "create", path: "/review?screen=create", ready: "Create trip" },
   { id: "theme", path: "/review?screen=theme", ready: "Golden Hour" },
-  { id: "confirm", path: "/review?screen=confirm", ready: "Marcus proposed Time Out Market" },
+  { id: "confirm", path: "/review?screen=confirm", ready: "Add Time Out Market" },
 ] as const
 
 const themePacks = ["golden-hour", "dusk-rose", "coastal-infra", "sage-coast"] as const

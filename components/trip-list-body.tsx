@@ -53,18 +53,21 @@ export function TripListBody({
   home,
   land = null,
   nightItems,
+  forceAll = false,
   ...story
 }: Omit<TripStoryViewProps, "mode" | "onShowTrip" | "onShowToday" | "pinnedDate" | "landDate" | "landItemId"> & {
   home?: ReactNode
   land?: DayLand | null
   nightItems?: TripStoryViewProps["items"]
+  forceAll?: boolean
 }) {
   const inTrip = isDateInTrip(story.today, story.tripStart, story.tripEnd)
-  const [pane, setPane] = useState<"today" | "all">(land ? "all" : inTrip ? "today" : "all")
+  const [pane, setPane] = useState<"today" | "all">(land || forceAll ? "all" : inTrip ? "today" : "all")
   const [pinnedDate, setPinnedDate] = useState<string | null>(land?.date ?? null)
   const jumpDate = useRef<string | null>(null)
   const landedKey = useRef<string | null>(null)
-  const shown = inTrip ? pane : "all"
+  const shown = forceAll ? "all" : inTrip ? pane : "all"
+
   const nights = useMemo(
     () => tripNights(nightItems ?? story.items, story.tripStart, story.tripEnd),
     [nightItems, story.items, story.tripEnd, story.tripStart],

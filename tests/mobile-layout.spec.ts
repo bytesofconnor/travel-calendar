@@ -15,7 +15,7 @@ const screens = [
   { path: "/review?screen=join", ready: "Join trip" },
   { path: "/review?screen=create", ready: "Create trip" },
   { path: "/review?screen=theme", ready: "Golden Hour" },
-  { path: "/review?screen=confirm", ready: "Marcus proposed Time Out Market" },
+  { path: "/review?screen=confirm", ready: "Add Time Out Market" },
   { path: "/review?screen=paywall", ready: "Plan trips together." },
 ] as const
 

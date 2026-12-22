@@ -1,5 +1,13 @@
 import { ConvexError, v } from "convex/values"
 
+import {
+  proposalDiff,
+  proposalKind,
+  proposalListDate,
+  type ProposalDiffField,
+  type ProposalKind,
+  type ProposalSnapshot,
+} from "../lib/proposal-diff.ts"
 import { confirmRowText, glanceUrl, proposalSummary } from "../shared/confirmCopy.ts"
 import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server"
@@ -129,13 +137,63 @@ const proposeArgs = {
   ...agentAccessValidator,
 }
 
+const snapshotValidator = v.object({
+  title: v.optional(v.string()),
+  name: v.optional(v.string()),
+  startDate: v.optional(v.string()),
+  endDate: v.optional(v.string()),
+  startTime: v.optional(v.string()),
+  endTime: v.optional(v.string()),
+  location: v.optional(v.string()),
+  locationTo: v.optional(v.string()),
+  linkUrl: v.optional(v.string()),
+  linkLabel: v.optional(v.string()),
+  notes: v.optional(v.string()),
+  attendees: v.optional(v.array(v.string())),
+})
+
+const diffValidator = v.object({
+  key: v.union(
+    v.literal("title"),
+    v.literal("when"),
+    v.literal("place"),
+    v.literal("link"),
+    v.literal("attendees"),
+    v.literal("notes"),
+    v.literal("trip"),
+  ),
+  label: v.string(),
+  before: v.string(),
+  after: v.string(),
+})
+
 const queueRowValidator = v.object({
   proposalId: v.id("proposals"),
+  tripId: v.union(v.id("trips"), v.null()),
+  itemId: v.union(v.id("tripItems"), v.null()),
+  target: v.union(v.literal("trip"), v.literal("item")),
+  op: v.union(v.literal("add"), v.literal("update"), v.literal("archive"), v.literal("remove")),
+  kind: v.union(
+    v.literal("plan_add"),
+    v.literal("plan_update"),
+    v.literal("plan_remove"),
+    v.literal("trip_add"),
+    v.literal("trip_update"),
+    v.literal("trip_archive"),
+  ),
   text: v.string(),
   glanceUrl: v.string(),
   summary: v.string(),
   proposedByName: v.string(),
   pendingForName: v.union(v.string(), v.null()),
+  canConfirm: v.boolean(),
+  canDismiss: v.boolean(),
+  viewer: v.boolean(),
+  listDate: v.union(v.string(), v.null()),
+  before: v.union(snapshotValidator, v.null()),
+  after: v.union(snapshotValidator, v.null()),
+  diffs: v.array(diffValidator),
+  host: v.string(),
   status: v.literal("pending"),
 })
 
@@ -849,6 +907,121 @@ async function visiblePending(ctx: ReadCtx, userId: Id<"users">, confirmId: Id<"
   return [...seen.values()].sort((a, b) => b._creationTime - a._creationTime)
 }
 
+function compactSnapshot(snapshot: ProposalSnapshot): ProposalSnapshot {
+  return withoutUndefined(snapshot as Record<string, unknown>) as ProposalSnapshot
+}
+
+function attendeeNames(item: Doc<"tripItems">, members: Member[]): string[] | undefined {
+  if (!item.attendeeIds || item.attendeeIds.length === 0) {
+    return undefined
+  }
+  const names = item.attendeeIds
+    .map((id) => members.find((member) => member.userId === asUserId(id))?.displayName?.trim() ?? "")
+    .filter((name) => name.length > 0)
+  return names.length > 0 ? names : undefined
+}
+
+function itemSnapshot(item: Doc<"tripItems">, members: Member[]): ProposalSnapshot {
+  return compactSnapshot({
+    title: item.title,
+    startDate: item.startDate,
+    endDate: item.endDate,
+    startTime: item.startTime,
+    endTime: item.endTime,
+    location: item.location,
+    locationTo: item.locationTo,
+    linkUrl: item.linkUrl,
+    linkLabel: item.linkLabel,
+    notes: item.notes,
+    attendees: attendeeNames(item, members),
+  })
+}
+
+function tripSnapshot(trip: Doc<"trips">): ProposalSnapshot {
+  return compactSnapshot({
+    name: trip.name,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+  })
+}
+
+function proposedItemSnapshot(row: Doc<"proposals">, live: Doc<"tripItems"> | null, members: Member[]): ProposalSnapshot {
+  return compactSnapshot({
+    title: row.title,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    startTime: live?.startTime,
+    endTime: live?.endTime,
+    location: row.location,
+    locationTo: row.locationTo,
+    linkUrl: row.linkUrl,
+    linkLabel: row.linkLabel,
+    notes: row.notes,
+    attendees: live ? attendeeNames(live, members) : undefined,
+  })
+}
+
+function proposedTripSnapshot(row: Doc<"proposals">, live: Doc<"trips"> | null): ProposalSnapshot {
+  return compactSnapshot({
+    name: row.name ?? live?.name,
+    startDate: row.startDate ?? live?.startDate,
+    endDate: row.endDate ?? live?.endDate,
+  })
+}
+
+function viewerOnTrip(members: Member[], userId: Id<"users">): boolean {
+  const actor = asUserId(userId)
+  const membership = members.find((member) => member.userId === actor)
+  return Boolean(membership && !isWriterRole(membership.role))
+}
+
+function canConfirmRow(proposal: Proposal, members: Member[], userId: Id<"users">, viewer: boolean): boolean {
+  if (viewer || proposal.status !== "pending") return false
+  const actor = asUserId(userId)
+  if (proposal.proposedBy === actor) return false
+  const gate = partnerGate(proposal, members)
+  if (gate.kind === "blocked") return false
+  if (gate.kind === "named") return gate.userId === actor
+  return true
+}
+
+function canDismissRow(proposal: Proposal, members: Member[], userId: Id<"users">, viewer: boolean): boolean {
+  if (viewer || proposal.status !== "pending") return false
+  const actor = asUserId(userId)
+  if (proposal.proposedBy === actor) return true
+  if (proposal.target === "trip" && proposal.op === "add") return true
+  const gate = partnerGate(proposal, members)
+  return gate.kind === "named" && gate.userId === actor
+}
+
+async function liveSnapshots(
+  ctx: ReadCtx,
+  row: Doc<"proposals">,
+  members: Member[],
+): Promise<{ before: ProposalSnapshot | null; after: ProposalSnapshot | null }> {
+  const kind = proposalKind(row.target, row.op)
+  if (kind === "plan_add") {
+    return { before: null, after: proposedItemSnapshot(row, null, members) }
+  }
+  if (kind === "trip_add") {
+    return { before: null, after: proposedTripSnapshot(row, null) }
+  }
+  if (kind === "plan_update" || kind === "plan_remove") {
+    const live = row.itemId ? await ctx.db.get(row.itemId) : null
+    const before = live ? itemSnapshot(live, members) : null
+    if (kind === "plan_remove") {
+      return { before, after: before }
+    }
+    return { before, after: proposedItemSnapshot(row, live, members) }
+  }
+  const liveTrip = row.tripId ? await ctx.db.get(row.tripId) : null
+  const before = liveTrip ? tripSnapshot(liveTrip) : null
+  if (kind === "trip_archive") {
+    return { before, after: before }
+  }
+  return { before, after: proposedTripSnapshot(row, liveTrip) }
+}
+
 async function queueRows(ctx: ReadCtx, userId: Id<"users">, confirmId: Id<"proposals"> | null) {
   const rows = await visiblePending(ctx, userId, confirmId)
   const built = []
@@ -870,14 +1043,35 @@ async function queueRows(ctx: ReadCtx, userId: Id<"users">, confirmId: Id<"propo
       confirmedByName: null,
       gate: gate.kind,
     })
+    const kind: ProposalKind = proposalKind(row.target, row.op)
+    const snapshots = await liveSnapshots(ctx, row, members)
+    const diffs: ProposalDiffField[] = proposalDiff({
+      kind,
+      before: snapshots.before,
+      after: snapshots.after,
+    })
+    const viewer = viewerOnTrip(members, userId)
     built.push({
       website: {
         proposalId: row._id,
+        tripId: row.tripId ?? null,
+        itemId: row.itemId ?? null,
+        target: row.target,
+        op: row.op,
+        kind,
         text,
         glanceUrl: glanceUrl(row._id),
         summary: proposal.summary,
         proposedByName,
         pendingForName,
+        canConfirm: canConfirmRow(proposal, members, userId, viewer),
+        canDismiss: canDismissRow(proposal, members, userId, viewer),
+        viewer,
+        listDate: proposalListDate({ kind, before: snapshots.before, after: snapshots.after }),
+        before: snapshots.before,
+        after: snapshots.after,
+        diffs,
+        host: row.host,
         status: "pending" as const,
       },
       agent: {
@@ -941,11 +1135,12 @@ export const reject = mutation({
 })
 
 export const pending = query({
-  args: { confirmId: v.optional(v.string()) },
+  args: { confirmId: v.optional(v.string()), proposalId: v.optional(v.string()) },
   returns: v.array(queueRowValidator),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    const confirmId = args.confirmId ? ctx.db.normalizeId("proposals", args.confirmId) : null
+    const linked = args.proposalId ?? args.confirmId
+    const confirmId = linked ? ctx.db.normalizeId("proposals", linked) : null
     const rows = await queueRows(ctx, userId, confirmId)
     return rows.map((row) => row.website)
   },
