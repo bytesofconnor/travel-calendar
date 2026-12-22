@@ -5227,3 +5227,11 @@ button.traveler-face--selected:has(.avatar),
     outline: 2px solid Highlight;
   }
 }
+
+[data-slot="sheet-title"].type-display {
+  font-family: var(--type-display);
+  font-weight: 800;
+  font-style: italic;
+  font-stretch: 110%;
+  letter-spacing: -0.03em;
+}

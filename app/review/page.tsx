@@ -24,6 +24,7 @@ export default async function ReviewPage({
     today?: string | string[]
     delay?: string | string[]
     name?: string | string[]
+    role?: string | string[]
   }>
 }) {
   if (process.env.UI_REVIEW !== "1") {
@@ -41,6 +42,7 @@ export default async function ReviewPage({
   const today = typeof params.today === "string" ? params.today : null
   const nameRaw = typeof params.name === "string" ? params.name.trim() : ""
   const name = nameRaw.length > 0 && nameRaw.length <= 80 && !/[\u0000-\u001f]/.test(nameRaw) ? nameRaw : null
+  const role = params.role === "viewer" ? "viewer" : null
   if (screen === "pair") {
     const room = typeof params.room === "string" ? params.room : ""
     const member = params.member === "partner" ? "partner" : params.member === "owner" ? "owner" : ""
@@ -48,5 +50,5 @@ export default async function ReviewPage({
     return <PairTripScreen roomId={room} member={member} />
   }
 
-  return <ReviewGallery screen={screen} theme={theme} party={party} who={who} today={today} name={name} actorSwitch loaderDelay={loaderDelay} />
+  return <ReviewGallery screen={screen} theme={theme} party={party} who={who} today={today} name={name} role={role} actorSwitch loaderDelay={loaderDelay} />
 }
