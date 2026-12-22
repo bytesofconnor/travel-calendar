@@ -297,6 +297,35 @@ export async function getTripBundle(input) {
   })
 }
 
+function optionalParam(params, input, field) {
+  if (typeof input?.[field] === "string" && input[field].trim()) {
+    params.set(field, input[field].trim())
+  }
+}
+
+export async function memorySearch(input) {
+  const params = new URLSearchParams({ tripId: requireId(input, "tripId") })
+  optionalParam(params, input, "q")
+  optionalParam(params, input, "startDate")
+  optionalParam(params, input, "endDate")
+  optionalParam(params, input, "kind")
+  optionalParam(params, input, "status")
+  optionalParam(params, input, "person")
+  return await agentFetch(`/agent/v1/memory/search?${params.toString()}`, {
+    method: "GET",
+    host: requireHost(input),
+  })
+}
+
+export async function memoryExport(input) {
+  const params = new URLSearchParams({ tripId: requireId(input, "tripId") })
+  optionalParam(params, input, "format")
+  return await agentFetch(`/agent/v1/memory/export?${params.toString()}`, {
+    method: "GET",
+    host: requireHost(input),
+  })
+}
+
 export async function gapsList(input) {
   const host = requireHost(input)
   const params = new URLSearchParams({ tripId: requireId(input, "tripId") })
@@ -704,6 +733,37 @@ const toolRegistry = [
       ["tripId", "gapId", "claimed"],
     ),
     call: (args) => gapsClaim(args),
+  },
+  {
+    name: "memory.search",
+    description:
+      "Search shared trip memory: stays, travel, activities, notes, ideas, and the trip note. Filters are q, startDate, endDate, kind, status, and person. Returns structured matches with who proposed or confirmed, dates, times, place, links, glance_url, and scope_used. Needs read. Requires lifetime access and host.",
+    inputSchema: toolSchema(
+      {
+        tripId: tripIdField,
+        q: { type: "string", description: "Text query across titles, notes, places, and links" },
+        startDate: dateField,
+        endDate: dateField,
+        kind: { type: "string", description: "stay, travel, activity, note, idea, or trip_note" },
+        status: { type: "string", description: "Idea status: open or placed" },
+        person: { type: "string", description: "Member user id or display name" },
+      },
+      ["tripId"],
+    ),
+    call: (args) => memorySearch(args),
+  },
+  {
+    name: "memory.export",
+    description:
+      "Export the shared trip memory as structured JSON, readable text, and iCal text. Does not write to Google Calendar, Apple Calendar, or Outlook. Needs read. format is json, text, or ical. Requires lifetime access and host.",
+    inputSchema: toolSchema(
+      {
+        tripId: tripIdField,
+        format: { type: "string", description: "json, text, or ical. Defaults to json." },
+      },
+      ["tripId"],
+    ),
+    call: (args) => memoryExport(args),
   },
   {
     name: "get_trip_bundle",

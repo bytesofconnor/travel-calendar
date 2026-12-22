@@ -108,6 +108,14 @@ Returns the trip **bundle** if the caller is a member, including an archived tri
 
 Returns one trip for a member, including an archived trip. Same `404` when the trip is missing or the caller is not a member. The body includes `scope_used: "read"`.
 
+### `GET /agent/v1/memory/search`
+
+Query `tripId` is required. Optional filters: `q`, `startDate`, `endDate`, `kind`, `status`, and `person`. `kind` is `stay`, `travel`, `activity`, `note`, `idea`, or `trip_note`. `flight` reads as `travel`. `place` reads as `activity`. `status` is idea `open` or `placed`. `person` is a member user id or display name. Dates are `YYYY-MM-DD`. Several filters AND. An empty filter set returns the trip memory. A bad date, kind, or status is `400` `{ "error": "Invalid search." }`. Needs `read`. A viewer can call it. A grant searches only its trip. A revoked grant is `401`. Success is `{ tripId, matches, scope_used: "read" }`. Each match includes `kind`, `title`, dates, times, place, links, `proposedBy`, `confirmedBy`, attendees, and `glance_url`.
+
+### `GET /agent/v1/memory/export`
+
+Query `tripId` is required. Optional `format` is `json`, `text`, or `ical`. Omitted `format` means `json`. The body always includes structured `memory`, readable `text`, and iCal `ical`. This route reads the shared trip. It does not write to Google Calendar, Apple Calendar, or Outlook. Needs `read`. A viewer can call it. A grant exports only its trip. A revoked grant is `401`. Success includes `scope_used: "read"`.
+
 ### `GET /agent/v1/search/trips`
 
 Query `date`, `place`, and `status`. Requires access. `date` is `YYYY-MM-DD` and matches a trip or an item whose range includes that day. `place` matches `location` or `locationTo`, case-insensitive. `status` is `active` or `archived`. Omitted `status` means `active`. No `date`, `place`, or `status` returns `{ "trips": [] }`. Several filters AND. `status=pending` is `400` `{ "error": "status_is_trip_status" }`. A bad date is `400` `{ "error": "Invalid search." }`. Pending proposals are not in the results. A grant searches only its trip. Success includes `scope_used: "read"`.
@@ -376,7 +384,7 @@ To turn the wall off again, run `npx convex env set PAYWALL_ENABLED "false"` or 
 
 See [mcp/travel-calendar/README.md](../mcp/travel-calendar/README.md). One registry drives list and call. Every tool requires `host` and sends it as `X-Travel-Calendar-Host`.
 
-Tools: `check_access`, `list_trips`, `trips_get`, `trips_search`, `trips_join`, `trips_set_theme_pack`, `create_trip`, `update_trip`, `trips_archive`, `trips_propose`, `trips_confirm`, `trips_reject`, `items_list`, `items_get`, `items_add`, `items_update`, `items_remove`, `items_propose`, `items_confirm`, `confirm_pending`, `get_trip_bundle`, `members.list`, `members.invite`, `members.remove`, `members.role`, `workspace.get`, `agents.list_grants`, `agents.create_grant`, `agents.revoke`, `agents.set_confirm`.
+Tools: `check_access`, `list_trips`, `trips_get`, `trips_search`, `trips_join`, `trips_set_theme_pack`, `create_trip`, `update_trip`, `trips_archive`, `trips_propose`, `trips_confirm`, `trips_reject`, `items_list`, `items_get`, `items_add`, `items_update`, `items_remove`, `items_propose`, `items_confirm`, `confirm_pending`, `memory.search`, `memory.export`, `get_trip_bundle`, `members.list`, `members.invite`, `members.remove`, `members.role`, `workspace.get`, `agents.list_grants`, `agents.create_grant`, `agents.revoke`, `agents.set_confirm`.
 
 `trips_join` calls `POST /agent/v1/join`. `trips_set_theme_pack` calls `POST /agent/v1/theme`. Those two responses omit `proposed_by`, `confirmed_by`, and `pending_for`. The MCP server checks `host`, a non-empty invite code, and the pack id with zod before fetch. `host` is still only the header. `create_trip`, `update_trip`, `trips_archive`, and `trips_propose` call one trip propose function. `items_add`, `items_update`, `items_remove`, and `items_propose` call one item propose function.
 

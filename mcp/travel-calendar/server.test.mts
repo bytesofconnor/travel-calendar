@@ -19,6 +19,8 @@ const {
   membersList,
   membersRemove,
   membersRole,
+  memoryExport,
+  memorySearch,
   tripsJoin,
   tripsSetThemePack,
   updateTrip,
@@ -515,6 +517,49 @@ test("agents.create_grant, revoke, and set_confirm POST the grant fields", async
       grantId: "agentGrants_1",
       confirm: true,
     })
+  } finally {
+    restoreFetch()
+  }
+})
+
+test("memory.search GETs /agent/v1/memory/search with the trip filters", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return new Response(JSON.stringify({ tripId: "trips_lisbon", matches: [], scope_used: "read" }), { status: 200 })
+  }
+  try {
+    const result = await memorySearch({
+      host: "grok",
+      tripId: "trips_lisbon",
+      q: "alfama",
+      kind: "stay",
+    })
+    assert.deepEqual(result, { tripId: "trips_lisbon", matches: [], scope_used: "read" })
+    const call = calls[0]
+    assert.ok(call)
+    assert.equal(
+      call.url,
+      "https://example.convex.site/agent/v1/memory/search?tripId=trips_lisbon&q=alfama&kind=stay",
+    )
+    assert.equal(call.init?.method, "GET")
+  } finally {
+    restoreFetch()
+  }
+})
+
+test("memory.export GETs /agent/v1/memory/export with the trip id", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return new Response(JSON.stringify({ tripId: "trips_lisbon", format: "json", scope_used: "read" }), { status: 200 })
+  }
+  try {
+    await memoryExport({ host: "grok", tripId: "trips_lisbon", format: "ical" })
+    const call = calls[0]
+    assert.ok(call)
+    assert.equal(call.url, "https://example.convex.site/agent/v1/memory/export?tripId=trips_lisbon&format=ical")
+    assert.equal(call.init?.method, "GET")
   } finally {
     restoreFetch()
   }
