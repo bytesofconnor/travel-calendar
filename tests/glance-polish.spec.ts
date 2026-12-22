@@ -64,7 +64,7 @@ test("a plan detail links the booking url and the focus ring stays in the header
   const dialog = page.getByRole("dialog", { name: "Alfama apartment" })
   await expect(dialog.getByText("Stay", { exact: true })).toBeVisible()
   await expect(dialog.getByText(/Nov 18/)).toBeVisible()
-  await expect(dialog.getByText("Alfama, Lisbon")).toBeVisible()
+  await expect(dialog.locator(".plan-detail__place")).toHaveText("Alfama, Lisbon")
   await expect(dialog.getByText("Everyone")).toBeVisible()
   await expect(dialog.getByText("Blake Noodleman")).toBeVisible()
   const booking = dialog.getByRole("link", { name: /booking\.com/ })

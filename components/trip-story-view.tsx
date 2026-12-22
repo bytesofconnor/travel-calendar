@@ -25,6 +25,7 @@ import { LiveWhisper } from "@/components/live-whisper"
 import { bringLineForPlan, mustHaveCount, type PackRecord } from "@/lib/packing"
 import { DayWeather, type DayWeatherState } from "@/components/weather-chip"
 import { ProposalCard, proposalAnchorId, type ProposalCardModel } from "@/components/proposal-card"
+import { TripMiniMap } from "@/components/trip-mini-map"
 
 export interface TripStoryViewProps {
   mode: "trip" | "today"
@@ -431,6 +432,7 @@ export function TripStoryView({
               ) : null}
               {note ? <LinkedNote text={note} className="story-chapter__note" /> : null}
             </header>
+            <TripMiniMap className="mb-2.5" items={chapter.items} date={chapter.date} />
             <div className="flex flex-col gap-2.5" role="list">
               {chapter.items.map((item) => {
                 const kind = inferPlanKind(item)

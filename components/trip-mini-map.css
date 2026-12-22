@@ -1,0 +1,211 @@
+.trip-mini-map {
+  --map-paper: var(--card);
+  --map-ink: var(--foreground);
+  --map-muted: var(--muted-foreground);
+  --map-line: var(--border);
+  --map-contour: color-mix(in oklch, var(--foreground) 22%, transparent);
+  --map-grid: color-mix(in oklch, var(--foreground) 12%, transparent);
+  --map-route: var(--foreground);
+  --map-pin: var(--foreground);
+  --map-pin-ink: var(--background);
+  --map-pin-active: var(--foreground);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--map-line);
+  background: var(--map-paper);
+  color: var(--map-ink);
+}
+
+.trip-mini-map__head {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0;
+}
+
+.trip-mini-map__kicker {
+  margin: 0;
+  font-family: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
+  font-size: 0.8125rem;
+  font-style: italic;
+  font-weight: 800;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--map-ink);
+}
+
+.trip-mini-map__meta {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--map-muted);
+}
+
+.trip-mini-map__svg {
+  display: block;
+  width: 100%;
+  height: 7.25rem;
+  background: color-mix(in oklch, var(--muted) 70%, var(--card));
+}
+
+.trip-mini-map__contour {
+  fill: none;
+  stroke: var(--map-contour);
+  stroke-width: 1;
+}
+
+.trip-mini-map__grid {
+  fill: none;
+  stroke: var(--map-grid);
+  stroke-width: 1;
+}
+
+.trip-mini-map__route {
+  fill: none;
+  stroke: var(--map-route);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trip-mini-map__pin circle {
+  fill: var(--map-pin);
+  stroke: var(--map-paper);
+  stroke-width: 1.5;
+}
+
+.trip-mini-map__pin text {
+  fill: var(--map-pin-ink);
+  font-family: var(--font-dm-sans), "DM Sans", "Segoe UI", sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.trip-mini-map__pin[data-active="true"] circle {
+  stroke: var(--map-ink);
+  stroke-width: 2.5;
+}
+
+.trip-mini-map__foot {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding: 0.4rem 0.6rem 0.55rem;
+}
+
+.trip-mini-map__label {
+  min-width: 0;
+  flex: 1 1 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--map-ink);
+}
+
+.trip-mini-map__maps {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.75rem;
+  border: 1px solid var(--map-ink);
+  background: var(--map-ink);
+  color: var(--map-pin-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.trip-mini-map__maps:hover,
+.trip-mini-map__maps:focus-visible {
+  background: var(--map-paper);
+  color: var(--map-ink);
+}
+
+.trip-mini-map__maps:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.trip-mini-map__legend {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.35rem 0.55rem 0.55rem;
+  list-style: none;
+}
+
+.trip-mini-map__stop {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--map-line);
+  background: var(--map-paper);
+  color: var(--map-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.trip-mini-map__stop[aria-pressed="true"],
+.trip-mini-map__stop:hover,
+.trip-mini-map__stop:focus-visible {
+  border-color: var(--map-ink);
+  background: var(--map-ink);
+  color: var(--map-pin-ink);
+}
+
+.trip-mini-map__stop:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.trip-mini-map__num {
+  display: inline-flex;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.trip-mini-map__stop-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .trip-mini-map,
+  .trip-mini-map__maps,
+  .trip-mini-map__stop {
+    border-color: CanvasText;
+  }
+
+  .trip-mini-map__maps,
+  .trip-mini-map__stop[aria-pressed="true"] {
+    background: CanvasText;
+    color: Canvas;
+  }
+}
