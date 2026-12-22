@@ -91,7 +91,7 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
   }
 
   if (items && date && route && stops.length >= 2) {
-    const active = stops.find((entry) => entry.id === activeId) ?? null
+    const active = stops.find((entry) => entry.id === activeId) ?? stops[0]!
     return (
       <figure
         className={cn("trip-mini-map", className)}
@@ -116,17 +116,10 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
               <span className="trip-mini-map__stop-name">{entry.label}</span>
             </button>
           ))}
+          <a className="trip-mini-map__maps" href={mapsHref(active)} target="_blank" rel="noreferrer">
+            Open in Maps
+          </a>
         </div>
-        {active ? (
-          <p className="trip-mini-map__foot">
-            <span className="trip-mini-map__label">
-              {active.n}. {active.label}
-            </span>
-            <a className="trip-mini-map__maps" href={mapsHref(active)} target="_blank" rel="noreferrer">
-              Open in Maps
-            </a>
-          </p>
-        ) : null}
       </figure>
     )
   }
