@@ -232,7 +232,7 @@ test("trips_join POSTs /agent/v1/join with the host header and the invite body",
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), init })
     return new Response(
-      JSON.stringify({ tripId: "trip_1", joined: "inserted", role: "editor", displayName: "Ada" }),
+      JSON.stringify({ tripId: "trip_1", joined: "inserted", role: "partner", displayName: "Ada" }),
       { status: 200 },
     )
   }
@@ -246,7 +246,7 @@ test("trips_join POSTs /agent/v1/join with the host header and the invite body",
     assert.deepEqual(result, {
       tripId: "trip_1",
       joined: "inserted",
-      role: "editor",
+      role: "partner",
       displayName: "Ada",
     })
     const call = calls[0]

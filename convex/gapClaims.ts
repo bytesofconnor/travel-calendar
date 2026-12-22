@@ -4,6 +4,7 @@ import type { Id } from "./_generated/dataModel"
 import type { MutationCtx } from "./_generated/server"
 import { internalMutation, mutation } from "./_generated/server"
 import { getCurrentUserId, getMembership } from "./lib/auth"
+import { isWriterRole } from "./lib/memberRole"
 import { isGapId } from "../lib/trip-home/detect.ts"
 
 type ClaimResult =
@@ -17,7 +18,7 @@ type ClaimResult =
         displayName: string
       }
     }
-  | { ok: false; error: "not_found" | "invalid_gap" }
+  | { ok: false; error: "not_found" | "invalid_gap" | "not_writer" }
 
 export async function setGapClaim(
   ctx: MutationCtx,
@@ -29,6 +30,7 @@ export async function setGapClaim(
   if (!tripId) return { ok: false, error: "not_found" }
   const membership = await getMembership(ctx, tripId, userId)
   if (!membership) return { ok: false, error: "not_found" }
+  if (!isWriterRole(membership.role)) return { ok: false, error: "not_writer" }
 
   const existing = await ctx.db
     .query("tripGapClaims")
@@ -100,7 +102,13 @@ export const set = mutation({
     const userId = await getCurrentUserId(ctx)
     const result = await setGapClaim(ctx, userId, args)
     if (!result.ok) {
-      throw new ConvexError(result.error === "invalid_gap" ? "Invalid gap." : "Not a member of this trip")
+      throw new ConvexError(
+        result.error === "invalid_gap"
+          ? "Invalid gap."
+          : result.error === "not_writer"
+            ? "Writer access required"
+            : "Not a member of this trip",
+      )
     }
     return result.response
   },
@@ -117,7 +125,7 @@ export const setForAgent = internalMutation({
     v.object({ ok: v.literal(true), response: claimReturn }),
     v.object({
       ok: v.literal(false),
-      error: v.union(v.literal("not_found"), v.literal("invalid_gap")),
+      error: v.union(v.literal("not_found"), v.literal("invalid_gap"), v.literal("not_writer")),
     }),
   ),
   handler: async (ctx, args) => {

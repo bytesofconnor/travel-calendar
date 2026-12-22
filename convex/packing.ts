@@ -1,7 +1,7 @@
 import { v } from "convex/values"
 
 import { mutation } from "./_generated/server"
-import { getCurrentUserId, requireMembership } from "./lib/auth"
+import { getCurrentUserId, requireMembership, requireWriter } from "./lib/auth"
 
 export const add = mutation({
   args: {
@@ -13,7 +13,7 @@ export const add = mutation({
   returns: v.id("tripPackingItems"),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, args.tripId, userId)
+    await requireWriter(ctx, args.tripId, userId)
     const label = args.label.trim()
     if (!label) {
       throw new Error("Label is required.")
@@ -51,7 +51,7 @@ export const addMany = mutation({
   returns: v.number(),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, args.tripId, userId)
+    await requireWriter(ctx, args.tripId, userId)
 
     const existing = await ctx.db
       .query("tripPackingItems")
@@ -89,7 +89,7 @@ export const assign = mutation({
     const item = await ctx.db.get(args.itemId)
     if (!item) throw new Error("Item not found.")
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, item.tripId, userId)
+    await requireWriter(ctx, item.tripId, userId)
     if (args.assigneeUserId) {
       await requireMembership(ctx, item.tripId, args.assigneeUserId)
       await ctx.db.patch(args.itemId, { assigneeUserId: args.assigneeUserId, updatedBy: userId })
@@ -115,7 +115,7 @@ export const toggle = mutation({
       throw new Error("Item not found.")
     }
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, item.tripId, userId)
+    await requireWriter(ctx, item.tripId, userId)
     await ctx.db.patch(args.itemId, {
       isChecked: args.isChecked,
       updatedBy: userId,
@@ -136,7 +136,7 @@ export const rename = mutation({
       throw new Error("Item not found.")
     }
     const userId = await getCurrentUserId(ctx)
-    await requireMembership(ctx, item.tripId, userId)
+    await requireWriter(ctx, item.tripId, userId)
     const label = args.label.trim()
     if (!label) {
       await ctx.db.delete(args.itemId)
@@ -155,7 +155,7 @@ export const remove = mutation({
     if (!item) {
       return null
     }
-    await requireMembership(ctx, item.tripId)
+    await requireWriter(ctx, item.tripId)
     await ctx.db.delete(args.itemId)
     return null
   },

@@ -1,6 +1,7 @@
 import { v } from "convex/values"
 
 import { internalQuery } from "./_generated/server"
+import { publicRoleValidator } from "./lib/memberRole"
 import { bundleIdeaValidator, bundleItemValidator, getTripBundleForUser, listTripsForUser, tripValidator } from "./lib/tripData"
 
 export const listTrips = internalQuery({
@@ -24,7 +25,7 @@ export const getBundle = internalQuery({
           _id: v.id("tripMembers"),
           tripId: v.id("trips"),
           userId: v.id("users"),
-          role: v.union(v.literal("owner"), v.literal("editor")),
+          role: publicRoleValidator,
           displayName: v.string(),
           image: v.optional(v.string()),
         }),

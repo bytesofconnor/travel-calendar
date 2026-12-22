@@ -6,6 +6,7 @@ import { internalMutation, internalQuery, mutation, query } from "./_generated/s
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { requireAccess, userHasAccess } from "./access"
 import { checkOwner, getCurrentUserId, getMembership } from "./lib/auth"
+import { isWriterRole } from "./lib/memberRole"
 import {
   asHost,
   asItemId,
@@ -62,6 +63,7 @@ const shellError = v.union(
   v.literal("not_pending_for"),
   v.literal("wrong_tool"),
   v.literal("not_owner"),
+  v.literal("viewer"),
   v.literal("display_name_required"),
   v.literal("target_missing"),
   v.literal("trip_not_found"),
@@ -87,6 +89,7 @@ type ShellError =
   | "not_pending_for"
   | "wrong_tool"
   | "not_owner"
+  | "viewer"
   | "display_name_required"
   | "target_missing"
   | "trip_not_found"
@@ -429,7 +432,7 @@ async function applyEffect(
     if (!created.ok) {
       return fail(created.error === "payment_required" ? "payment_required" : "name_required")
     }
-    const member = await insertMember(ctx, created.tripId, confirmedBy, "editor", effect.confirmer.displayName)
+    const member = await insertMember(ctx, created.tripId, confirmedBy, "partner", effect.confirmer.displayName)
     if (!member.ok) {
       throw new Error("Confirmer name missing after the display name guard.")
     }
@@ -676,8 +679,12 @@ export async function propose(
     if (!tripId) {
       return fail("trip_not_found")
     }
-    if (!(await getMembership(ctx, tripId, args.userId))) {
+    const membership = await getMembership(ctx, tripId, args.userId)
+    if (!membership) {
       return fail("trip_not_found")
+    }
+    if (!isWriterRole(membership.role)) {
+      return fail("viewer")
     }
     if (!(await userHasAccess(ctx, args.userId))) {
       return fail("payment_required")
@@ -703,8 +710,12 @@ export async function propose(
     if (!item) {
       return fail("item_not_found")
     }
-    if (!(await getMembership(ctx, item.tripId, args.userId))) {
+    const membership = await getMembership(ctx, item.tripId, args.userId)
+    if (!membership) {
       return fail("trip_not_found")
+    }
+    if (!isWriterRole(membership.role)) {
+      return fail("viewer")
     }
     if (!(await userHasAccess(ctx, args.userId))) {
       return fail("payment_required")
@@ -734,8 +745,12 @@ export async function propose(
     if (!item || item.tripId !== tripId) {
       return fail("item_not_found")
     }
-    if (!(await getMembership(ctx, tripId, args.userId))) {
+    const membership = await getMembership(ctx, tripId, args.userId)
+    if (!membership) {
       return fail("trip_not_found")
+    }
+    if (!isWriterRole(membership.role)) {
+      return fail("viewer")
     }
     if (!(await userHasAccess(ctx, args.userId))) {
       return fail("payment_required")
@@ -763,6 +778,8 @@ function websiteMessage(error: ShellError) {
       return "Add your name before confirming."
     case "not_owner":
       return "The proposer is no longer the owner."
+    case "viewer":
+      return "A viewer cannot change the shared plan."
     case "target_missing":
       return "That plan is already gone. You can reject it."
     case "wrong_tool":
@@ -864,6 +881,13 @@ export const confirm = mutation({
     if (!authorized.ok) {
       throw new ConvexError(websiteMessage("propose_scope"))
     }
+    const row = await ctx.db.get(args.proposalId)
+    if (row?.tripId) {
+      const membership = await getMembership(ctx, row.tripId, userId)
+      if (membership && !isWriterRole(membership.role)) {
+        throw new ConvexError(websiteMessage("viewer"))
+      }
+    }
     const result = await runConfirm(ctx, args.proposalId, authorized.actor, null, args.displayName ?? null, "member")
     if (!result.ok) {
       throw new ConvexError(websiteMessage(result.error))
@@ -877,6 +901,13 @@ export const reject = mutation({
   returns: writeValidator,
   handler: async (ctx, args) => {
     const userId = await requireAccess(ctx)
+    const row = await ctx.db.get(args.proposalId)
+    if (row?.tripId) {
+      const membership = await getMembership(ctx, row.tripId, userId)
+      if (membership && !isWriterRole(membership.role)) {
+        throw new ConvexError(websiteMessage("viewer"))
+      }
+    }
     const result = await runReject(ctx, args.proposalId, { kind: "member", userId: asUserId(userId) }, "member")
     if (!result.ok) {
       throw new ConvexError(websiteMessage(result.error))

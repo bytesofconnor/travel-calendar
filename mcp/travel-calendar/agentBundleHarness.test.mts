@@ -693,11 +693,11 @@ function editorsNamed(bundle: Bundle, userId: string) {
   return bundle.members.filter((member) => member.userId === userId)
 }
 
-test("trips_join then get_trip_bundle shows the new editor once", async () => {
+test("trips_join then get_trip_bundle shows the new partner once", async () => {
   await withFetch("tc_bea", async (tripId) => {
     const joined = await tripsJoin({ host: "grok", inviteCode: "AbC", displayName: "Bea" })
     assert.equal(joined.joined, "inserted")
-    assert.equal(joined.role, "editor")
+    assert.equal(joined.role, "partner")
     assert.equal(joined.displayName, "Bea")
     assert.equal(joined.tripId, tripId)
     assert.equal(Object.hasOwn(joined, "proposed_by"), false)
@@ -706,7 +706,7 @@ test("trips_join then get_trip_bundle shows the new editor once", async () => {
     const bundle = (await getTripBundle({ host: "grok", tripId })) as Bundle
     const bea = editorsNamed(bundle, "users_bea")
     assert.equal(bea.length, 1)
-    assert.equal(bea[0]?.role, "editor")
+    assert.equal(bea[0]?.role, "partner")
     assert.equal(bea[0]?.displayName, "Bea")
     assert.equal(bundle.members.length, 2)
   })
@@ -717,12 +717,12 @@ test("a second trips_join keeps the stored name, role, and one membership", asyn
     await tripsJoin({ host: "grok", inviteCode: "abc", displayName: "Bea" })
     const again = await tripsJoin({ host: "grok", inviteCode: "abc", displayName: "Cam" })
     assert.equal(again.joined, "already_member")
-    assert.equal(again.role, "editor")
+    assert.equal(again.role, "partner")
     assert.equal(again.displayName, "Bea")
     const bundle = (await getTripBundle({ host: "grok", tripId })) as Bundle
     const bea = editorsNamed(bundle, "users_bea")
     assert.equal(bea.length, 1)
-    assert.equal(bea[0]?.role, "editor")
+    assert.equal(bea[0]?.role, "partner")
     assert.equal(bea[0]?.displayName, "Bea")
     assert.equal(bundle.members.length, 2)
   })
@@ -823,7 +823,7 @@ test("create_trip stays out of get_trip_bundle until a different person confirms
     const bea = bundle.members.find((member) => member.userId === "users_bea")
     assert.equal(ada?.role, "owner")
     assert.equal(ada?.displayName, "Ada")
-    assert.equal(bea?.role, "editor")
+    assert.equal(bea?.role, "partner")
     assert.equal(bea?.displayName, "Bea")
     assert.equal(bundle.members.length, 2)
   })

@@ -2,6 +2,8 @@ import { defineSchema, defineTable } from "convex/server"
 import { authTables } from "@convex-dev/auth/server"
 import { v } from "convex/values"
 
+import { agentScopeValidator } from "./lib/agentAccess"
+import { storedRoleValidator } from "./lib/memberRole"
 import { geoPlaceValidator, planTypeValidator, travelModeValidator } from "./lib/place"
 import { themePackValidator } from "./lib/themePack"
 
@@ -30,7 +32,7 @@ export default defineSchema({
   tripMembers: defineTable({
     tripId: v.id("trips"),
     userId: v.id("users"),
-    role: v.union(v.literal("owner"), v.literal("editor")),
+    role: storedRoleValidator,
     displayName: v.string(),
   })
     .index("by_user", ["userId"])
@@ -141,6 +143,21 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_key_hash", ["keyHash"]),
+
+  agentGrants: defineTable({
+    tripId: v.id("trips"),
+    userId: v.id("users"),
+    name: v.string(),
+    keyPrefix: v.string(),
+    keyHash: v.string(),
+    scopes: v.array(agentScopeValidator),
+    createdAt: v.number(),
+    lastUsedAt: v.optional(v.number()),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_trip", ["tripId"])
+    .index("by_key_hash", ["keyHash"])
+    .index("by_user", ["userId"]),
 
   proposals: defineTable({
     status: v.union(v.literal("pending"), v.literal("confirmed"), v.literal("rejected")),

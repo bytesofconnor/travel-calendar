@@ -5,7 +5,7 @@ import { planTypeValidator } from "./lib/place"
 import type { Id } from "./_generated/dataModel"
 import type { MutationCtx } from "./_generated/server"
 import { mutation, query } from "./_generated/server"
-import { getCurrentUserId, getMembership } from "./lib/auth"
+import { getCurrentUserId, getMembership, requireWriter } from "./lib/auth"
 
 const feedItem = v.object({
   id: v.string(),
@@ -86,10 +86,7 @@ export const ensure = mutation({
   returns: v.object({ token: v.string() }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    const membership = await getMembership(ctx, args.tripId, userId)
-    if (!membership) {
-      throw new ConvexError("Not a member of this trip")
-    }
+    await requireWriter(ctx, args.tripId, userId)
     const existing = await feedForMember(ctx, args.tripId, userId)
     if (existing && existing.revokedAt === undefined) {
       return { token: existing.token }
@@ -103,10 +100,7 @@ export const reset = mutation({
   returns: v.object({ token: v.string() }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    const membership = await getMembership(ctx, args.tripId, userId)
-    if (!membership) {
-      throw new ConvexError("Not a member of this trip")
-    }
+    await requireWriter(ctx, args.tripId, userId)
     const existing = await feedForMember(ctx, args.tripId, userId)
     return await saveToken(ctx, args.tripId, userId, existing)
   },

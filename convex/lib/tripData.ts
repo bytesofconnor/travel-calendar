@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import type { Doc, Id } from "../_generated/dataModel"
 import type { QueryCtx } from "../_generated/server"
 import { parseThemePack } from "../../lib/theme-packs"
+import { publicRole, publicRoleValidator } from "./memberRole"
 import { geoPlaceValidator, planTypeValidator, travelModeValidator } from "./place"
 import { themePackValidator } from "./themePack"
 
@@ -198,7 +199,7 @@ export async function getTripBundleForUser(
       _id: member._id,
       tripId: member.tripId,
       userId: member.userId,
-      role: member.role,
+      role: publicRole(member.role),
       displayName: member.displayName,
       joinedAt: member._creationTime,
       ...(image ? { image } : {}),

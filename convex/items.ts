@@ -6,7 +6,7 @@ import { isIanaTimeZone } from "../lib/calendar/airports"
 import type { Id } from "./_generated/dataModel"
 import { internalQuery, mutation } from "./_generated/server"
 import type { MutationCtx } from "./_generated/server"
-import { getCurrentUserId, getMembership, requireMembership } from "./lib/auth"
+import { getCurrentUserId, getMembership, requireWriter } from "./lib/auth"
 import { bundleItemValidator, serializeItem } from "./lib/tripData"
 import { geoPlaceValidator, planTypeValidator, travelModeValidator } from "./lib/place"
 
@@ -282,7 +282,7 @@ export const create = mutation({
   }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
-    const membership = await requireMembership(ctx, args.tripId, userId)
+    const membership = await requireWriter(ctx, args.tripId, userId)
     const memberIds = await tripMemberIds(ctx, args.tripId)
     const result = await insertItem(ctx, args.tripId, userId, {
       ...args,
@@ -322,7 +322,7 @@ export const update = mutation({
     if (!item) {
       throw new Error("Item not found.")
     }
-    const membership = await requireMembership(ctx, item.tripId)
+    const membership = await requireWriter(ctx, item.tripId)
     const { itemId, attendeeIds, ...fields } = args
     const memberIds = await tripMemberIds(ctx, item.tripId)
     const result = await patchItem(ctx, itemId, {
@@ -355,7 +355,7 @@ export const remove = mutation({
     if (!item) {
       return null
     }
-    const membership = await requireMembership(ctx, item.tripId)
+    const membership = await requireWriter(ctx, item.tripId)
     await deleteItem(ctx, args.itemId)
     return actorWrite(membership.userId, membership.displayName, args.itemId)
   },

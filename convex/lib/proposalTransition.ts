@@ -1,4 +1,5 @@
 import { glanceUrl } from "../../shared/confirmCopy.ts"
+import { isOwnerRole, isWriterRole } from "./memberRole.ts"
 
 export type UserId = string & { readonly brand: "UserId" }
 export type TripId = string & { readonly brand: "TripId" }
@@ -114,7 +115,7 @@ export function isUnmemberedTripAdd(row: {
 
 export type Member = {
   userId: UserId
-  role: "owner" | "editor"
+  role: "owner" | "editor" | "partner" | "viewer"
   displayName: string
   joinedAt: number
 }
@@ -161,6 +162,7 @@ export type DenyError =
   | "not_owner"
   | "display_name_required"
   | "target_missing"
+  | "viewer"
 
 export type DecideResult =
   | { kind: "deny"; error: DenyError; proposal: PendingProposal }
@@ -190,12 +192,14 @@ export function partnerGate(proposal: PendingProposal, members: readonly Member[
   if (proposal.target === "trip" && proposal.op === "add") {
     return { kind: "any_other_user" }
   }
-  const others = members.filter((member) => member.userId !== proposal.proposedBy)
+  const others = members.filter(
+    (member) => member.userId !== proposal.proposedBy && isWriterRole(member.role),
+  )
   if (others.length === 0) {
     return { kind: "blocked" }
   }
   const owners = others
-    .filter((member) => member.role === "owner")
+    .filter((member) => isOwnerRole(member.role))
     .sort((a, b) => a.joinedAt - b.joinedAt)
   const chosen = owners[0] ?? [...others].sort((a, b) => a.joinedAt - b.joinedAt)[0]
   if (!chosen) {
@@ -328,6 +332,10 @@ export function decideConfirm(
   if (proposal.status !== "pending") {
     return { kind: "unchanged", proposal }
   }
+  const actorMember = members.find((member) => member.userId === actor.userId)
+  if (actorMember && !isWriterRole(actorMember.role)) {
+    return deny(proposal, "viewer")
+  }
   if (actor.userId === proposal.proposedBy) {
     return deny(proposal, "self_confirm")
   }
@@ -372,11 +380,15 @@ export function decideReject(
   actor: RejectActor,
   members: readonly Member[],
 ):
-  | { kind: "deny"; error: "not_pending_for"; proposal: PendingProposal }
+  | { kind: "deny"; error: "not_pending_for" | "viewer"; proposal: PendingProposal }
   | { kind: "unchanged"; proposal: ConfirmedProposal | RejectedProposal }
   | { kind: "reject"; proposal: RejectedProposal } {
   if (proposal.status !== "pending") {
     return { kind: "unchanged", proposal }
+  }
+  const actorMember = members.find((member) => member.userId === actor.userId)
+  if (actorMember && !isWriterRole(actorMember.role)) {
+    return { kind: "deny", error: "viewer", proposal }
   }
   if (actor.userId === proposal.proposedBy) {
     return { kind: "reject", proposal: asRejected(proposal) }

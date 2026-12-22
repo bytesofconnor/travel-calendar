@@ -6,6 +6,7 @@ import type { MutationCtx } from "./_generated/server"
 import { requireAccess, userHasAccess } from "./access"
 import { revokeCalendarFeed } from "./calendarFeeds"
 import { checkOwner, getCurrentUserId, getMembership, requireOwner } from "./lib/auth"
+import { isWriterRole, publicRole, publicRoleValidator, type PublicRole, type StoredRole } from "./lib/memberRole"
 import { parseThemePack, type ThemePackId } from "../lib/theme-packs"
 import { bundleIdeaValidator, bundleItemValidator, getTripBundleForUser, listTripsForUser, serializeTrip, tripValidator } from "./lib/tripData"
 import { parseSearchQuery, searchTrips } from "./lib/tripSearch"
@@ -70,7 +71,7 @@ const memberValidator = v.object({
   _id: v.id("tripMembers"),
   tripId: v.id("trips"),
   userId: v.id("users"),
-  role: v.union(v.literal("owner"), v.literal("editor")),
+  role: publicRoleValidator,
   displayName: v.string(),
   image: v.optional(v.string()),
   joinedAt: v.optional(v.number()),
@@ -256,7 +257,7 @@ export async function insertMember(
   ctx: MutationCtx,
   tripId: Id<"trips">,
   userId: Id<"users">,
-  role: "owner" | "editor",
+  role: StoredRole,
   displayName: string,
 ) {
   const name = displayName.trim()
@@ -309,14 +310,14 @@ type JoinResult =
       ok: true
       tripId: Id<"trips">
       joined: "inserted" | "already_member"
-      role: "owner" | "editor"
+      role: PublicRole
       displayName: string
     }
   | { ok: false; error: "payment_required" | "name_required" | "invite_not_found" }
 
 type ThemeResult =
   | { ok: true; tripId: Id<"trips">; themePack: ThemePackId | null }
-  | { ok: false; error: "not_found" | "invalid_pack" }
+  | { ok: false; error: "not_found" | "invalid_pack" | "not_writer" }
 
 export async function joinByInvite(
   ctx: MutationCtx,
@@ -345,11 +346,11 @@ export async function joinByInvite(
       ok: true,
       tripId: trip._id,
       joined: "already_member",
-      role: existing.role,
+      role: publicRole(existing.role),
       displayName: existing.displayName,
     }
   }
-  const inserted = await insertMember(ctx, trip._id, userId, "editor", name)
+  const inserted = await insertMember(ctx, trip._id, userId, "partner", name)
   if (!inserted.ok) {
     return { ok: false, error: "name_required" }
   }
@@ -361,7 +362,7 @@ export async function joinByInvite(
     ok: true,
     tripId: trip._id,
     joined: "inserted",
-    role: membership.role,
+    role: publicRole(membership.role),
     displayName: membership.displayName,
   }
 }
@@ -379,6 +380,9 @@ export async function applyThemePack(
   const membership = await getMembership(ctx, tripId, userId)
   if (!membership) {
     return { ok: false, error: "not_found" }
+  }
+  if (!isWriterRole(membership.role)) {
+    return { ok: false, error: "not_writer" }
   }
   const trip = await ctx.db.get(tripId)
   if (!trip) {
@@ -552,6 +556,9 @@ export const setThemePack = mutation({
     if (result.error === "invalid_pack") {
       throw new Error("Invalid theme pack.")
     }
+    if (result.error === "not_writer") {
+      throw new ConvexError("Writer access required")
+    }
     throw new ConvexError("Not a member of this trip")
   },
 })
@@ -567,7 +574,7 @@ export const joinForAgent = internalMutation({
       ok: v.literal(true),
       tripId: v.id("trips"),
       joined: v.union(v.literal("inserted"), v.literal("already_member")),
-      role: v.union(v.literal("owner"), v.literal("editor")),
+      role: publicRoleValidator,
       displayName: v.string(),
     }),
     v.object({
@@ -594,7 +601,7 @@ export const setThemePackForAgent = internalMutation({
     }),
     v.object({
       ok: v.literal(false),
-      error: v.union(v.literal("not_found"), v.literal("invalid_pack")),
+      error: v.union(v.literal("not_found"), v.literal("invalid_pack"), v.literal("not_writer")),
     }),
   ),
   handler: async (ctx, args) => {
