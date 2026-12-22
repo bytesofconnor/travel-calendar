@@ -104,6 +104,17 @@ export default defineSchema({
     .index("by_token_hash", ["tokenHash"])
     .index("by_trip_and_user", ["tripId", "userId"]),
 
+  tripShareLinks: defineTable({
+    tripId: v.id("trips"),
+    token: v.string(),
+    tokenHash: v.string(),
+    createdAt: v.number(),
+    rotatedAt: v.number(),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_token_hash", ["tokenHash"])
+    .index("by_trip", ["tripId"]),
+
   tripGapClaims: defineTable({
     tripId: v.id("trips"),
     gapId: v.string(),
