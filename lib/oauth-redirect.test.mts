@@ -118,6 +118,13 @@ test("a create link keeps /trips/new through Google", () => {
   assert.equal(oauthRedirectTo("http://localhost:59316/trips/new?code=stale"), "/trips/new")
 })
 
+test("a create path returns to SITE_URL /trips/new after Google", async () => {
+  const back = await returnUrlAfterGoogle(oauthRedirectTo("https://jauntcal.app/trips/new"))
+  assert.equal(back.origin, SITE)
+  assert.equal(back.pathname, "/trips/new")
+  assert.equal(back.searchParams.get("code"), null)
+})
+
 test("an unknown host stays a path so SITE_URL remains the fallback", () => {
   assert.equal(oauthRedirectTo("https://preview.example/?join=ab"), "/?join=ab")
 })

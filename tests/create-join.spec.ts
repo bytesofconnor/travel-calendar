@@ -87,3 +87,21 @@ test("signed-out /trips/new shows sign-in, not the 404", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "That page is not here." })).toHaveCount(0)
   expect(await overflow(page)).toBeLessThanOrEqual(1)
 })
+
+test("signed-out /trips/new sends /trips/new as Google redirectTo", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.route("https://accounts.google.com/**", (route) => route.abort())
+  await page.goto("/trips/new", { waitUntil: "domcontentloaded" })
+  await expect(page.getByText("Sign in to start the trip.")).toBeVisible()
+  const signIn = page.waitForRequest((request) => {
+    if (request.method() !== "POST" || !request.url().includes("/api/auth")) return false
+    const body = request.postData() ?? ""
+    return body.includes("auth:signIn") && body.includes("google")
+  })
+  await page.getByRole("button", { name: "Sign in with Google" }).first().click()
+  const payload = JSON.parse((await signIn).postData() ?? "{}") as {
+    args?: { params?: { redirectTo?: string } }
+  }
+  expect(payload.args?.params?.redirectTo).toBe("/trips/new")
+})
