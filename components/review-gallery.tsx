@@ -807,7 +807,7 @@ export function ReviewGallery({
   const vietnam = screen === "vietnam"
   const timing = screen === "timing"
   const showHome = screen === "trip" || screen === "proposals" || screen === "covered" || screen === "travel" || vietnam || timing
-  const showProposals = screen === "confirm" || screen === "trip" || screen === "proposals"
+  const showProposals = screen === "confirm" || screen === "proposals" || Boolean(proposalId)
   const tripStartDate = vietnam || timing ? "2027-06-11" : "2026-11-18"
   const tripEndDate = vietnam ? "2027-07-02" : timing ? "2027-06-14" : screen === "covered" ? "2026-11-18" : "2026-11-24"
   const catalog = vietnam ? vietnamItems : timing ? timingItems : screen === "month" ? monthItems : screen === "covered" ? coveredItems : screen === "travel" ? travelItems : plans
@@ -1137,7 +1137,7 @@ export function ReviewGallery({
           <TripListBody
             className="trip-list__story"
             land={land}
-            forceAll={Boolean(proposalId)}
+            forceAll={Boolean(proposalId) || screen === "proposals"}
             nightItems={datedCatalog}
             proposals={showProposals ? pending.filter((row) => row.listDate) : []}
             highlightedProposalId={proposalId}

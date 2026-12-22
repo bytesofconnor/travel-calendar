@@ -22,21 +22,48 @@ export type ProposalCardModel = {
   listDate?: string | null
 }
 
-export function proposalAnchorId(proposalId: string, slot: "inline" | "queue", inlinePresent: boolean) {
+export function proposalAnchorId(
+  proposalId: string,
+  slot: "inline" | "queue",
+  listDate?: string | null,
+) {
   if (slot === "inline") return `proposal-${proposalId}`
-  return inlinePresent ? `proposal-queue-${proposalId}` : `proposal-${proposalId}`
+  return listDate ? `proposal-queue-${proposalId}` : `proposal-${proposalId}`
+}
+
+function landOnProposal(proposalId: string) {
+  const node =
+    document.getElementById(`proposal-${proposalId}`) ??
+    document.getElementById(`proposal-queue-${proposalId}`)
+  if (!(node instanceof HTMLElement)) return false
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const scroller = node.closest("[data-trip-scroll]")
+  if (scroller instanceof HTMLElement) {
+    const top =
+      node.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 24
+    scroller.scrollTo({ top: Math.max(0, top), behavior: reduce ? "auto" : "smooth" })
+  } else {
+    node.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+  }
+  node.focus({ preventScroll: true })
+  return true
 }
 
 export function useProposalLand(proposalId: string | null | undefined, ready: boolean) {
   useEffect(() => {
     if (!proposalId || !ready) return
-    const node =
-      document.getElementById(`proposal-${proposalId}`) ??
-      document.getElementById(`proposal-queue-${proposalId}`)
-    if (!(node instanceof HTMLElement)) return
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    node.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
-    node.focus({ preventScroll: true })
+    let cancelled = false
+    let tries = 0
+    const tick = () => {
+      if (cancelled) return
+      if (landOnProposal(proposalId) || tries >= 20) return
+      tries += 1
+      window.setTimeout(tick, 50)
+    }
+    tick()
+    return () => {
+      cancelled = true
+    }
   }, [proposalId, ready])
 }
 

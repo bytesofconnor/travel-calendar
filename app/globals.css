@@ -1149,7 +1149,7 @@
     }
 
     .story-scroll[data-compact="true"] > .trip-mast,
-    .story-scroll[data-compact="true"] > [data-trip-toolbar] {
+    .story-scroll[data-compact="true"] .trip-toolbar__chrome {
       visibility: hidden;
     }
   }

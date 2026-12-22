@@ -72,10 +72,12 @@ export function TripWorkspace({
                 tripsOpen={tripsOpen}
               />
             </header>
-            <div className="story-chrome-sticky trip-toolbar" data-trip-toolbar aria-hidden={shown ? true : undefined}>
-              <SpectrumHairline />
-              <div className="border-b border-border/80 bg-background">
-                <PageInset>{toolbar()}</PageInset>
+            <div className="story-chrome-sticky trip-toolbar" data-trip-toolbar>
+              <div className="trip-toolbar__chrome" aria-hidden={shown ? true : undefined}>
+                <SpectrumHairline />
+                <div className="border-b border-border/80 bg-background">
+                  <PageInset>{toolbar()}</PageInset>
+                </div>
               </div>
               {banners}
             </div>

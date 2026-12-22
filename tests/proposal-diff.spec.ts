@@ -35,7 +35,7 @@ test("proposal cards show changed fields and Confirm Dismiss", async ({ page }) 
 
   const add = page.locator("#proposal-queue-prop_market")
   await expect(add.getByText("Proposed by Marcus Pringle · grok")).toBeVisible()
-  await expect(add.getByText("Time Out Market")).toBeVisible()
+  await expect(add.getByText("Time Out Market", { exact: true })).toBeVisible()
   await expect(add.locator(".proposal-card__before")).toHaveCount(0)
 
   const confirm = add.getByRole("button", { name: "Confirm" })
@@ -72,18 +72,22 @@ for (const viewport of [
 ] as const) {
   test(`proposal deep link lands on the inline card at ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/review?screen=proposals&proposal=prop_tiles")
     const card = page.locator("#proposal-prop_tiles")
     await expect(card).toBeVisible()
     await expect(card).toHaveAttribute("data-highlighted", "true")
     await expect(card).toBeFocused()
     await expect(card.getByText("Place", { exact: true })).toBeVisible()
-    await expect(card.locator(".proposal-card__before")).toContainText("Azulejo")
-    await expect(card.locator(".proposal-card__after")).toContainText("Alfama, Lisbon")
-    const box = await card.boundingBox()
-    expect(box).not.toBeNull()
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(0)
-    expect(box?.y ?? 0).toBeLessThan(viewport.height)
+    await expect(card.locator(".proposal-card__before").filter({ hasText: "Azulejo" })).toBeVisible()
+    await expect(card.locator(".proposal-card__after").filter({ hasText: "Alfama, Lisbon" })).toBeVisible()
+    await expect
+      .poll(async () => {
+        const box = await card.boundingBox()
+        if (!box) return false
+        return box.y < viewport.height && box.y + box.height > 0
+      })
+      .toBe(true)
   })
 }
 
@@ -98,6 +102,7 @@ test("proposal cards stay on screen at 360 and 390", async ({ page }) => {
     await page.goto("/review?screen=proposals&proposal=prop_checkin")
     await inset(page)
     await expect(page.locator("#proposal-prop_checkin")).toBeVisible()
+    await expect(page.locator("#proposal-queue-prop_checkin")).toBeVisible()
     expect(await overflow(page), `${width}`).toBeLessThanOrEqual(1)
 
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" })

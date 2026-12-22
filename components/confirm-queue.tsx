@@ -29,7 +29,7 @@ export function ConfirmQueue({ rows, highlightedId, inlineIds = [], onConfirm, o
               <ProposalCard
                 row={row}
                 highlighted={highlighted}
-                anchorId={proposalAnchorId(row.proposalId, "queue", inline.has(row.proposalId))}
+                anchorId={proposalAnchorId(row.proposalId, "queue", row.listDate)}
                 onConfirm={onConfirm}
                 onDismiss={onDismiss}
               />

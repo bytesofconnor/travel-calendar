@@ -293,7 +293,7 @@ export function TripStoryView({
                 key={proposal.proposalId}
                 row={proposal}
                 highlighted={highlightedProposalId === proposal.proposalId}
-                anchorId={proposalAnchorId(proposal.proposalId, "inline", true)}
+                anchorId={proposalAnchorId(proposal.proposalId, "inline", proposal.listDate)}
                 onConfirm={inlineConfirm}
                 onDismiss={inlineDismiss}
               />
@@ -446,7 +446,7 @@ export function TripStoryView({
                     key={proposal.proposalId}
                     row={proposal}
                     highlighted={highlightedProposalId === proposal.proposalId}
-                    anchorId={proposalAnchorId(proposal.proposalId, "inline", true)}
+                    anchorId={proposalAnchorId(proposal.proposalId, "inline", proposal.listDate)}
                     onConfirm={inlineConfirm}
                     onDismiss={inlineDismiss}
                   />
