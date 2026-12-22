@@ -6,7 +6,24 @@ import test from "node:test"
 process.env.TRAVEL_CALENDAR_SITE_URL = "https://example.convex.site"
 process.env.TRAVEL_CALENDAR_API_KEY = "tc_test"
 
-const { confirmPending, createTrip, gapsClaim, gapsList, tripsJoin, tripsSetThemePack, updateTrip } = await import("./server.mjs")
+const {
+  agentsCreateGrant,
+  agentsListGrants,
+  agentsRevoke,
+  agentsSetConfirm,
+  confirmPending,
+  createTrip,
+  gapsClaim,
+  gapsList,
+  membersInvite,
+  membersList,
+  membersRemove,
+  membersRole,
+  tripsJoin,
+  tripsSetThemePack,
+  updateTrip,
+  workspaceGet,
+} = await import("./server.mjs")
 
 const directory = fileURLToPath(new URL(".", import.meta.url))
 const originalFetch = globalThis.fetch
@@ -397,6 +414,107 @@ test("gaps_list GETs /agent/v1/gaps with the trip, clock, and host header", asyn
     assert.ok(isHeaderRecord(call.init?.headers))
     assert.equal(call.init?.headers.Authorization, "Bearer tc_test")
     assert.equal(call.init?.headers["X-Travel-Calendar-Host"], "grok")
+  } finally {
+    restoreFetch()
+  }
+})
+
+test("members.list GETs /agent/v1/members with the trip id", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return new Response(JSON.stringify({ members: [], scope_used: "read" }), { status: 200 })
+  }
+  try {
+    const result = await membersList({ host: "grok", tripId: "trips_lisbon" })
+    assert.deepEqual(result, { members: [], scope_used: "read" })
+    const call = calls[0]
+    assert.ok(call)
+    assert.equal(call.url, "https://example.convex.site/agent/v1/members?tripId=trips_lisbon")
+    assert.equal(call.init?.method, "GET")
+  } finally {
+    restoreFetch()
+  }
+})
+
+test("members.invite POSTs the trip id", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return new Response(JSON.stringify({ inviteCode: "lisbon26", joinPath: "/?join=lisbon26" }), { status: 200 })
+  }
+  try {
+    await membersInvite({ host: "grok", tripId: "trips_lisbon" })
+    const call = calls[0]
+    assert.ok(call)
+    assert.equal(call.url, "https://example.convex.site/agent/v1/members/invite")
+    assert.equal(call.init?.method, "POST")
+    assert.deepEqual(jsonBody(call.init?.body), { tripId: "trips_lisbon" })
+  } finally {
+    restoreFetch()
+  }
+})
+
+test("members.remove and members.role POST the member and role", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return new Response(JSON.stringify({ ok: true }), { status: 200 })
+  }
+  try {
+    await membersRemove({ host: "grok", tripId: "trips_lisbon", userId: "users_tilly" })
+    await membersRole({ host: "grok", tripId: "trips_lisbon", userId: "users_tilly", role: "viewer" })
+    assert.equal(calls[0]?.url, "https://example.convex.site/agent/v1/members/remove")
+    assert.deepEqual(jsonBody(calls[0]?.init?.body), { tripId: "trips_lisbon", userId: "users_tilly" })
+    assert.equal(calls[1]?.url, "https://example.convex.site/agent/v1/members/role")
+    assert.deepEqual(jsonBody(calls[1]?.init?.body), {
+      tripId: "trips_lisbon",
+      userId: "users_tilly",
+      role: "viewer",
+    })
+  } finally {
+    restoreFetch()
+  }
+})
+
+test("workspace.get and agents.list_grants GET the trip id", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return new Response(JSON.stringify({ ok: true }), { status: 200 })
+  }
+  try {
+    await workspaceGet({ host: "grok", tripId: "trips_lisbon" })
+    await agentsListGrants({ host: "grok", tripId: "trips_lisbon" })
+    assert.equal(calls[0]?.url, "https://example.convex.site/agent/v1/workspace?tripId=trips_lisbon")
+    assert.equal(calls[0]?.init?.method, "GET")
+    assert.equal(calls[1]?.url, "https://example.convex.site/agent/v1/agents/grants?tripId=trips_lisbon")
+    assert.equal(calls[1]?.init?.method, "GET")
+  } finally {
+    restoreFetch()
+  }
+})
+
+test("agents.create_grant, revoke, and set_confirm POST the grant fields", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return new Response(JSON.stringify({ ok: true }), { status: 200 })
+  }
+  try {
+    await agentsCreateGrant({ host: "grok", tripId: "trips_lisbon", name: "Lisbon bot" })
+    await agentsRevoke({ host: "grok", tripId: "trips_lisbon", grantId: "agentGrants_1" })
+    await agentsSetConfirm({ host: "grok", tripId: "trips_lisbon", grantId: "agentGrants_1", confirm: true })
+    assert.equal(calls[0]?.url, "https://example.convex.site/agent/v1/agents/grants")
+    assert.deepEqual(jsonBody(calls[0]?.init?.body), { tripId: "trips_lisbon", name: "Lisbon bot" })
+    assert.equal(calls[1]?.url, "https://example.convex.site/agent/v1/agents/revoke")
+    assert.deepEqual(jsonBody(calls[1]?.init?.body), { tripId: "trips_lisbon", grantId: "agentGrants_1" })
+    assert.equal(calls[2]?.url, "https://example.convex.site/agent/v1/agents/confirm")
+    assert.deepEqual(jsonBody(calls[2]?.init?.body), {
+      tripId: "trips_lisbon",
+      grantId: "agentGrants_1",
+      confirm: true,
+    })
   } finally {
     restoreFetch()
   }
