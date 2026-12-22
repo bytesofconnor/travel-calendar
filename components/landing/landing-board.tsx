@@ -1,109 +1,23 @@
 "use client"
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
+import { useState, type CSSProperties, type ReactNode, useEffect, useRef } from "react"
 
-import { AttendeeStack, type AttendeeMember } from "@/components/attendee-faces"
-import { PlanCard } from "@/components/trip-story-view"
 import { brand } from "@/lib/brand"
-import type { TripItem } from "@/lib/kanban-store"
-import { stayBarsForWeek, tripEdges, type MonthDayCell } from "@/lib/month-layout"
-import { inferPlanKind, shownMode } from "@/lib/trip-kind"
-import { BedDouble, MapPin, Plane, TrainFront } from "lucide-react"
+import {
+  LANDING_TRIP,
+  dayLabel,
+  formatClock,
+  kindLabel,
+  landingDays,
+  landingNights,
+  memberById,
+  nightCoverage,
+  plansOnDay,
+} from "@/lib/landing-demo"
 
 import { LandingGoogleButton } from "./landing-chrome"
-import { LandingHills } from "./landing-hills"
+import { LandingFaces } from "./landing-faces"
 import "./landing.css"
-
-const tripId = "nyc"
-const everyone = ["blake", "marcus", "gus", "tilly"]
-
-const members: AttendeeMember[] = [
-  { userId: "blake", displayName: "Blake Noodleman", joinedAt: 1 },
-  { userId: "marcus", displayName: "Marcus Pringle", joinedAt: 2 },
-  { userId: "gus", displayName: "Gus Butterfield", joinedAt: 3 },
-  { userId: "tilly", displayName: "Tilly Fizz", joinedAt: 4 },
-]
-
-function item(partial: Partial<TripItem> & Pick<TripItem, "id" | "title" | "startDate" | "planType">): TripItem {
-  return {
-    tripId,
-    endDate: partial.startDate,
-    location: "",
-    createdBy: "blake",
-    createdAt: "2027-01-01T00:00:00.000Z",
-    updatedAt: "2027-01-01T00:00:00.000Z",
-    ...partial,
-  }
-}
-
-const plans: TripItem[] = [
-  item({
-    id: "flight-in",
-    title: "SFO to JFK",
-    startDate: "2027-06-11",
-    location: "SFO",
-    locationTo: "JFK",
-    startTime: "08:15",
-    endTime: "16:40",
-    planType: "flight",
-    travelMode: "flight",
-    authorName: "Blake Noodleman",
-    attendeeIds: everyone,
-  }),
-  item({
-    id: "stay",
-    title: "The Ludlow",
-    startDate: "2027-06-11",
-    endDate: "2027-06-16",
-    location: "Lower East Side",
-    planType: "stay",
-    authorName: "Marcus Pringle",
-    attendeeIds: everyone,
-  }),
-  item({
-    id: "train-out",
-    title: "New York to Philadelphia",
-    notes: "Amtrak",
-    startDate: "2027-06-15",
-    location: "New York",
-    locationTo: "Philadelphia",
-    startTime: "11:05",
-    endTime: "12:28",
-    planType: "flight",
-    travelMode: "train",
-    authorName: "Gus Butterfield",
-    attendeeIds: everyone,
-  }),
-  item({
-    id: "dinner",
-    title: "Dinner on Grove",
-    startDate: "2027-06-15",
-    location: "Grove Street",
-    startTime: "19:30",
-    planType: "place",
-    authorName: "Tilly Fizz",
-    confirmLine: "I'm on it",
-    attendeeIds: ["tilly", "marcus"],
-  }),
-]
-
-const tripStart = "2027-06-11"
-const tripEnd = "2027-06-16"
-const weekStart = "2027-06-11"
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const
-
-function isoAdd(iso: string, days: number) {
-  const [year, month, day] = iso.split("-").map(Number)
-  const date = new Date(year, month - 1, day + days)
-  const nextMonth = String(date.getMonth() + 1).padStart(2, "0")
-  const nextDay = String(date.getDate()).padStart(2, "0")
-  return `${date.getFullYear()}-${nextMonth}-${nextDay}`
-}
-
-const monthDays: MonthDayCell[] = Array.from({ length: 7 }, (_, index) => ({
-  iso: isoAdd(weekStart, index),
-  inMonth: true,
-}))
 
 function riseStyle(index: number): CSSProperties {
   return { "--i": index } as CSSProperties
@@ -121,16 +35,12 @@ export function LandingReveal({ className, children }: { className?: string; chi
       (entries) => {
         for (const entry of entries) {
           if (!(entry.target instanceof HTMLElement)) continue
-          if (!entry.isIntersecting) {
-            entry.target.inert = true
-            continue
-          }
-          entry.target.inert = false
+          if (!entry.isIntersecting) continue
           entry.target.dataset.shown = "true"
           observer.unobserve(entry.target)
         }
       },
-      { threshold: 0.4 },
+      { threshold: 0.28 },
     )
     for (const node of nodes) observer.observe(node)
     return () => observer.disconnect()
@@ -142,218 +52,133 @@ export function LandingReveal({ className, children }: { className?: string; chi
   )
 }
 
-function PlanGlyph({ item }: { item: TripItem }) {
-  const mode = shownMode(item)
-  const kind = inferPlanKind(item)
-  const className = "landing-span__icon"
-  if (mode === "train") return <TrainFront className={className} aria-hidden="true" />
-  if (mode === "flight" || kind === "flight") return <Plane className={className} aria-hidden="true" />
-  if (kind === "stay") return <BedDouble className={className} aria-hidden="true" />
-  return <MapPin className={className} aria-hidden="true" />
-}
+function WeekShowcase() {
+  const days = landingDays()
+  const nights = landingNights()
+  const coverage = nightCoverage()
+  const [hover, setHover] = useState<string | null>(null)
+  const active = hover ?? "2027-06-15"
+  const activePlans = plansOnDay(active)
 
-function eventSpans(days: MonthDayCell[]) {
-  const singles = plans
-    .filter((item) => inferPlanKind(item) !== "stay")
-    .sort((left, right) => left.startDate.localeCompare(right.startDate) || left.title.localeCompare(right.title))
-  const laneEnds: number[] = []
-  return singles.flatMap((item) => {
-    const start = days.findIndex((day) => day.iso === item.startDate)
-    if (start < 0) return []
-    const width = item.title.length > 14 ? 3 : 2
-    const end = Math.min(days.length - 1, start + width - 1)
-    const open = laneEnds.findIndex((taken) => taken < start)
-    const lane = open < 0 ? laneEnds.length : open
-    laneEnds[lane] = end
-    return [{ item, start, end, lane }]
-  })
-}
-
-function WindowCard({ plan, index }: { plan: TripItem; index: number }) {
   return (
-    <div className="landing-rise" style={riseStyle(index)}>
-      <PlanCard
-        item={plan}
-        day={plan.startDate}
-        dayItems={plans}
-        kind={inferPlanKind(plan)}
-        members={members}
-        onClick={() => {}}
-      />
-    </div>
-  )
-}
-
-const blakePlans = plans.filter((plan) => plan.authorName === "Blake Noodleman")
-const marcusPlans = plans.filter((plan) => plan.authorName === "Marcus Pringle")
-
-function TripWindow({
-  person,
-  side,
-  line,
-  windowPlans,
-}: {
-  person: AttendeeMember
-  side: "blake" | "marcus"
-  line: string
-  windowPlans: TripItem[]
-}) {
-  const given = person.displayName.split(" ")[0]
-  return (
-    <section className={`landing-window landing-window--${side}`} aria-label={`${given}. ${line}`}>
-      <div className="landing-window__chrome">
-        <p className="landing-window__who">
-          <span className="landing-window__name">{given}</span>
-          <span className="landing-window__line">{line}</span>
-        </p>
+    <section className="landing-week" aria-labelledby="landing-week-title">
+      <div className="landing-week__copy landing-rise" style={riseStyle(0)}>
+        <h2 id="landing-week-title">Every night, accounted for.</h2>
+        <p>The New York week shows who flies, where the group sleeps, and the night that still has no stay.</p>
+        <p className="landing-week__cover">{coverage.label}</p>
+        <ol className="landing-nights">
+          {nights.map((night) => {
+            const label = dayLabel(night.iso)
+            return (
+              <li key={night.iso} data-open={night.covered ? undefined : "true"}>
+                <span>{label.weekday}</span>
+                <span>{night.covered ? "Stay" : "Open"}</span>
+              </li>
+            )
+          })}
+        </ol>
       </div>
-      <div className="landing-window__body">
-        {windowPlans.map((plan, index) => (
-          <WindowCard key={plan.id} plan={plan} index={index} />
-        ))}
+      <div
+        className="landing-week__grid landing-rise"
+        style={riseStyle(1)}
+        onMouseLeave={() => setHover(null)}
+      >
+        <div className="landing-week__head">
+          <p className="landing-kicker">{LANDING_TRIP.name}</p>
+          <p>{LANDING_TRIP.rangeLabel}</p>
+        </div>
+        <div className="landing-week__days">
+          {days.map((iso) => {
+            const label = dayLabel(iso)
+            const plans = plansOnDay(iso)
+            return (
+              <button
+                key={iso}
+                type="button"
+                className="landing-week__day"
+                data-active={active === iso ? "true" : undefined}
+                onMouseEnter={() => setHover(iso)}
+                onFocus={() => setHover(iso)}
+                onClick={() => setHover(iso)}
+              >
+                <span className="landing-week__dow">{label.weekday}</span>
+                <span className="landing-week__date">{label.day}</span>
+                <span className="landing-week__events">
+                  {plans.map((plan) => (
+                    <span key={plan.id} className="landing-week__event" data-kind={plan.kind}>
+                      {plan.kind === "stay"
+                        ? "Ludlow"
+                        : plan.kind === "flight"
+                          ? "SFO→JFK"
+                          : plan.kind === "train"
+                            ? "Penn"
+                            : "Dinner"}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="landing-week__focus" aria-live="polite">
+          <p className="landing-week__focus-day">{dayLabel(active).long}</p>
+          <ul>
+            {activePlans.map((plan) => {
+              const owner = memberById(plan.ownerId)
+              return (
+                <li key={plan.id}>
+                  <span>{kindLabel(plan.kind)}</span>
+                  <strong>{plan.title}</strong>
+                  <span>
+                    {plan.startTime ? formatClock(plan.startTime) : plan.location}
+                    {owner ? ` · ${owner.given}` : ""}
+                  </span>
+                  <LandingFaces ids={plan.attendeeIds} size="sm" />
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       </div>
     </section>
   )
 }
 
-function TripWeek({ days }: { days: MonthDayCell[] }) {
-  const stays = stayBarsForWeek(days, plans)
-  const events = eventSpans(days)
+function CapabilityBento() {
   return (
-    <div className="month-week">
-      {days.map((day, column) => {
-        const edges = tripEdges(days, column, tripStart, tripEnd)
-        return (
-          <span
-            key={day.iso}
-            className="month-day"
-            data-trip={edges.inTrip ? "true" : "false"}
-            style={{ gridColumn: column + 1 }}
-          />
-        )
-      })}
-      <div className="month-face" aria-hidden="true">
-        {days.map((day, column) => {
-          const edges = tripEdges(days, column, tripStart, tripEnd)
-          return (
-            <span
-              key={`bg-${day.iso}`}
-              className="month-bg"
-              data-trip={edges.inTrip ? "true" : "false"}
-              data-outside="false"
-              data-edge={edges.edges || undefined}
-              data-join-left={edges.joinLeft ? "true" : "false"}
-              data-join-top={edges.joinTop ? "true" : "false"}
-              data-column={column}
-              style={{ gridColumn: column + 1 }}
-            />
-          )
-        })}
-        {days.map((day, column) => (
-          <span key={`num-${day.iso}`} className="month-day__num" style={{ gridColumn: column + 1 }}>
-            <span className="month-day__date">{Number(day.iso.slice(8))}</span>
-          </span>
-        ))}
-        <div className="month-bars">
-          {stays.map((bar, index) => {
-            const item = plans.find((plan) => plan.id === bar.id)
-            return (
-              <span
-                key={`${bar.id}-${bar.start}`}
-                className="month-bar landing-rise"
-                data-kind={bar.kind}
-                style={{ ...riseStyle(index), gridColumn: `${bar.start + 1} / ${bar.end + 2}`, gridRow: 1 }}
-              >
-                {item ? <PlanGlyph item={item} /> : null}
-                {item ? <AttendeeStack attendeeIds={item.attendeeIds} members={members} /> : null}
-                <span className="month-bar__title">{bar.title}</span>
-              </span>
-            )
-          })}
-          <NightMoons days={days} />
-          {events.map(({ item, start, end, lane }, index) => (
-            <span
-              key={item.id}
-              className="month-bar landing-rise"
-              data-kind={inferPlanKind(item)}
-              style={{ ...riseStyle(stays.length + index), gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 3 }}
-            >
-              <PlanGlyph item={item} />
-              <span className="month-bar__title">{item.title}</span>
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function NightMoons({ days }: { days: MonthDayCell[] }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      node.dataset.shown = "true"
-      return
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return
-        node.dataset.shown = "true"
-        observer.disconnect()
-      },
-      { threshold: 0.35 },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-
-  const nights = days.filter((day) => day.iso >= tripStart && day.iso < tripEnd)
-  return (
-    <div ref={ref} className="landing-moons" aria-hidden="true">
-      {days.map((day) => {
-        const index = nights.findIndex((night) => night.iso === day.iso)
-        if (index < 0) return <span key={day.iso} className="landing-moons__cell" />
-        const covered = plans.some(
-          (plan) => inferPlanKind(plan) === "stay" && plan.startDate <= day.iso && day.iso < plan.endDate,
-        )
-        return (
-          <span key={day.iso} className="landing-moons__cell" style={riseStyle(index)}>
-            <svg className="landing-moons__glyph" data-open={covered ? undefined : "true"} viewBox="0 0 24 24">
-              <path d="M15.2 3.4a8.4 8.4 0 1 0 5.4 13.1A6.7 6.7 0 0 1 15.2 3.4Z" />
-            </svg>
-            {covered ? null : <span className="landing-moons__miss">No stay</span>}
-          </span>
-        )
-      })}
-    </div>
-  )
-}
-
-function MonthDemo() {
-  return (
-    <div className="month-view landing-month">
-      <div className="month-scale">
-        <div className="month-body">
-          <div className="month-grid" role="img" aria-label="June 11 to June 17, 2027. The Ludlow runs Friday through Wednesday, with the flight, the train, and dinner.">
-            <div className="month-dow-row">
-              {monthDays.map((day) => {
-                const [year, month, date] = day.iso.split("-").map(Number)
-                const name = WEEKDAYS[new Date(year, month - 1, date).getDay()] ?? ""
-                return (
-                  <div key={day.iso} className="month-dow">
-                    <span className="month-dow__long">{name.slice(0, 3)}</span>
-                    <span className="month-dow__short">{name.slice(0, 1)}</span>
-                  </div>
-                )
-              })}
-            </div>
-            <TripWeek days={monthDays} />
+    <section className="landing-bento" aria-label="What Jaunt holds">
+      <article className="landing-tile landing-rise" style={riseStyle(0)}>
+        <h2>Paste any confirmation.</h2>
+        <p>A confirmation email becomes a structured stay, flight, or train on the trip.</p>
+        <div className="landing-paste" aria-hidden="true">
+          <pre>{`United 1842
+SFO 8:15 AM → JFK 4:40 PM
+Blake Noodleman`}</pre>
+          <div className="landing-paste__plan">
+            <span>Flight</span>
+            <strong>SFO to JFK</strong>
+            <span>8:15 AM · Blake</span>
           </div>
         </div>
-      </div>
-    </div>
+      </article>
+      <article className="landing-tile landing-rise" style={riseStyle(1)}>
+        <h2>Works offline on travel day.</h2>
+        <p>The day strip stays readable when the airport wifi drops.</p>
+        <div className="landing-offline" aria-hidden="true">
+          <p>Friday · Jun 11</p>
+          <p>SFO to JFK · 8:15 AM</p>
+          <p>The Ludlow · Lower East Side</p>
+        </div>
+      </article>
+      <article className="landing-tile landing-rise" style={riseStyle(2)}>
+        <h2>Share a link or connect an agent.</h2>
+        <p>A read-only `/s/` link, or a `tg_` grant that can read the trip.</p>
+        <div className="landing-share" aria-hidden="true">
+          <p>/s/nyc27read</p>
+          <p>tg_ · read</p>
+        </div>
+      </article>
+    </section>
   )
 }
 
@@ -364,48 +189,17 @@ export function LandingBoard({
   onSignIn: () => void
   signingIn: boolean
 }) {
-  const blake = members[0]
-  const marcus = members[1]
-  if (!blake || !marcus) return null
   return (
     <div className="landing-board">
       <LandingReveal>
-        <section className="landing-stage" aria-label="New York ’27">
-          <div className="landing-card landing-desk">
-            <div className="landing-desk__bar landing-rise" style={riseStyle(0)}>
-              <span className="landing-tag">Trip</span>
-              <span className="landing-kicker">New York ’27</span>
-              <span className="landing-live">Live</span>
-            </div>
-            <div className="landing-pair">
-              <TripWindow person={blake} side="blake" line="Has the flight in" windowPlans={blakePlans} />
-              <TripWindow person={marcus} side="marcus" line="Has the stay" windowPlans={marcusPlans} />
-            </div>
-            <p className="landing-crew landing-rise" style={riseStyle(5)}>Blake, Marcus, Gus, and Tilly</p>
-          </div>
-          <div className="landing-caption landing-rise" style={riseStyle(0)}>
-            <h2 className="landing-caption__lead">Blake has the flight. Marcus has the stay.</h2>
-            <p>Tilly has Dinner on Grove. Gus has the train.</p>
-          </div>
-          <div className="landing-card landing-month">
-            <MonthDemo />
-          </div>
-          <div className="landing-caption landing-rise" style={riseStyle(0)}>
-            <h2 className="landing-caption__lead">Every night, accounted for.</h2>
-            <p>See where everyone sleeps, and catch the nights nobody&apos;s booked.</p>
-          </div>
-        </section>
+        <WeekShowcase />
+        <CapabilityBento />
       </LandingReveal>
 
-      <LandingReveal>
-        <section className="landing-close">
-          <h2 className="landing-rise" style={riseStyle(0)}>Start the trip together.</h2>
-          <div className="landing-rise" style={riseStyle(1)}>
-            <LandingGoogleButton onClick={onSignIn} busy={signingIn} />
-          </div>
-          <LandingHills className="landing-close__hills" />
-        </section>
-      </LandingReveal>
+      <section className="landing-close">
+        <h2>Start the trip together.</h2>
+        <LandingGoogleButton onClick={onSignIn} busy={signingIn} />
+      </section>
       <footer className="landing-footer">
         <span>{brand.name}</span>
         <span>© 2026–2027</span>
