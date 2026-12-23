@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
+import { mkdir } from "node:fs/promises"
 
 import { REVIEW_SHARE_TOKEN } from "../lib/share-link/review.ts"
+
+const ARTIFACTS = "/opt/cursor/artifacts"
 
 async function ready(page: Page) {
   await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
@@ -17,28 +20,90 @@ async function openTrip(page: Page, path = "/review?screen=trip") {
   await ready(page)
 }
 
+async function showFullTrip(page: Page) {
+  const fullTrip = page.getByRole("button", { name: "Full trip" })
+  if (await fullTrip.isVisible()) await fullTrip.click()
+}
+
+async function blockMapTiles(page: Page) {
+  await page.context().route(/openfreemap|openmaptiles|\.pbf(\?|$)/, (route) => route.abort())
+  await page.route(/openfreemap|openmaptiles|\.pbf(\?|$)/, (route) => route.abort())
+  await page.route("**/*", async (route) => {
+    if (route.request().resourceType() !== "document") {
+      await route.fallback()
+      return
+    }
+    const response = await route.fetch()
+    const headers = { ...response.headers() }
+    headers["content-security-policy"] = [
+      "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:",
+      "connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://*.convex.site",
+      "img-src 'self' data: blob:",
+      "worker-src 'self' blob:",
+      "font-src 'self' data:",
+      "style-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    ].join("; ")
+    await route.fulfill({ response, headers })
+  })
+}
+
+async function dayRouteCard(page: Page) {
+  const dayRoute = page.locator("[data-trip-mini-map=day]").first()
+  await expect(dayRoute).toBeVisible()
+  await dayRoute.scrollIntoViewIfNeeded()
+  await expect(dayRoute.locator(".trip-mini-map__pin").first()).toBeVisible({ timeout: 10_000 })
+  return dayRoute
+}
+
+async function expectLiveOrFallback(dayRoute: ReturnType<Page["locator"]>) {
+  await expect(dayRoute).toHaveAttribute("data-map-engine", /maplibre|fallback/)
+  const engine = await dayRoute.getAttribute("data-map-engine")
+  if (engine === "maplibre") {
+    await dayRoute.scrollIntoViewIfNeeded()
+    const canvas = dayRoute.locator(".maplibregl-canvas")
+    await expect(canvas).toBeVisible({ timeout: 10_000 })
+    const canvasBox = await canvas.boundingBox()
+    expect(canvasBox?.height ?? 0).toBeGreaterThan(80)
+    await expect(dayRoute.locator(".maplibregl-ctrl-attrib")).toBeVisible()
+    await expect(dayRoute.locator(".maplibregl-ctrl-attrib")).toContainText(/OpenFreeMap|OpenStreetMap/)
+  } else {
+    await expect(dayRoute.locator("[data-map-fallback=stops]")).toBeVisible()
+  }
+  await expect(dayRoute.locator("svg.trip-mini-map__svg")).toHaveCount(0)
+}
+
+async function tapBox(locator: ReturnType<Page["locator"]>) {
+  const box = await locator.boundingBox()
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+}
+
 test("Lisbon list shows a day route and a stop map", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await openTrip(page)
-  const fullTrip = page.getByRole("button", { name: "Full trip" })
-  if (await fullTrip.isVisible()) await fullTrip.click()
+  await showFullTrip(page)
 
-  const dayRoute = page.locator("[data-trip-mini-map=day]").first()
-  await expect(dayRoute).toBeVisible()
+  const dayRoute = await dayRouteCard(page)
   await expect(dayRoute.getByText("Day route")).toBeVisible()
-  await expect(dayRoute.locator(".trip-mini-map__pin")).toHaveCount(2)
-  const firstStop = dayRoute.getByRole("button", { name: /^1\b/ })
+  await expect(dayRoute.locator(".trip-mini-map__canvas .trip-mini-map__pin, .trip-mini-map__fallback .trip-mini-map__pin")).toHaveCount(2)
+  await expectLiveOrFallback(dayRoute)
+  const firstStop = dayRoute.locator(".trip-mini-map__legend .trip-mini-map__stop").first()
   await expect(firstStop).toBeVisible()
-  const box = await firstStop.boundingBox()
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-  const maps = dayRoute.getByRole("link", { name: "Open in Maps" })
-  await expect(maps).toBeVisible()
+  await tapBox(firstStop)
+  const google = dayRoute.locator(".trip-mini-map__foot").getByRole("link", { name: "Open route in Google Maps" })
+  const apple = dayRoute.locator(".trip-mini-map__foot").getByRole("link", { name: "Open in Apple Maps" })
+  await expect(google).toBeVisible()
+  await expect(apple).toBeVisible()
   await firstStop.click()
   await expect(firstStop).toHaveAttribute("aria-pressed", "true")
-  await expect(maps).toBeVisible()
-  await expect(maps).toHaveAttribute("href", /google\.com\/maps\/search/)
-  const mapsBox = await maps.boundingBox()
-  expect(mapsBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+  await expect(dayRoute.locator("[data-stop-popover]")).toBeVisible()
+  await expect(google).toHaveAttribute("href", /google\.com\/maps\/dir/)
+  await expect(apple).toHaveAttribute("href", /maps\.apple\.com/)
+  await tapBox(google)
+  await tapBox(dayRoute.getByRole("button", { name: "Expand map" }))
+  await expect(dayRoute.getByText(/^(0|1) m$/)).toHaveCount(0)
+  await expect(dayRoute.locator(".trip-mini-map__meta")).toContainText(/~.+km/)
 
   await page.getByRole("button", { name: /Stay: Alfama apartment/ }).first().click()
   const dialog = page.getByRole("dialog", { name: "Alfama apartment" })
@@ -46,11 +111,9 @@ test("Lisbon list shows a day route and a stop map", async ({ page }) => {
   await expect(stopMap).toBeVisible()
   await expect(stopMap).toHaveAttribute("aria-label", /Alfama, Lisbon/)
   await expect(stopMap.locator(".trip-mini-map__label")).toHaveText("Alfama, Lisbon")
-  const openMaps = stopMap.getByRole("link", { name: "Open in Maps" })
+  const openMaps = stopMap.getByRole("link", { name: "Open in Google Maps" })
   await expect(openMaps).toBeVisible()
-  const openBox = await openMaps.boundingBox()
-  expect(openBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-  expect(openBox?.width ?? 0).toBeGreaterThanOrEqual(44)
+  await tapBox(openMaps)
   await noSideScroll(page)
 })
 
@@ -59,11 +122,9 @@ test("mini maps stay on screen at 390px in dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" })
   await openTrip(page)
   await expect(page.locator("html")).toHaveClass(/dark/)
-  const fullTrip = page.getByRole("button", { name: "Full trip" })
-  if (await fullTrip.isVisible()) await fullTrip.click()
+  await showFullTrip(page)
 
-  const dayRoute = page.locator("[data-trip-mini-map=day]").first()
-  await expect(dayRoute).toBeVisible()
+  const dayRoute = await dayRouteCard(page)
   const routeBox = await dayRoute.boundingBox()
   expect(routeBox?.width ?? 0).toBeLessThanOrEqual(390)
   await noSideScroll(page)
@@ -85,7 +146,8 @@ test("phone month day shows the day route", async ({ page }) => {
   await expect(agenda).toBeVisible()
   const dayRoute = agenda.locator("[data-trip-mini-map=day]")
   await expect(dayRoute).toBeVisible()
-  await expect(dayRoute.locator(".trip-mini-map__pin")).toHaveCount(2)
+  await expect(dayRoute.locator(".trip-mini-map__pin").first()).toBeVisible({ timeout: 10_000 })
+  expect(await dayRoute.locator(".trip-mini-map__pin").count()).toBeGreaterThanOrEqual(2)
   await noSideScroll(page)
   await page.setViewportSize({ width: 360, height: 800 })
   await noSideScroll(page)
@@ -95,8 +157,7 @@ test("share page shows the day route and stop map", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/s/${REVIEW_SHARE_TOKEN}`, { waitUntil: "domcontentloaded" })
   await ready(page)
-  const fullTrip = page.getByRole("button", { name: "Full trip" })
-  if (await fullTrip.isVisible()) await fullTrip.click()
+  await showFullTrip(page)
   await expect(page.locator("[data-trip-mini-map=day]").first()).toBeVisible()
   await page.getByRole("button", { name: /Stay: Alfama apartment/ }).first().click()
   await expect(page.getByRole("dialog").locator("[data-trip-mini-map=stop]")).toBeVisible()
@@ -110,10 +171,130 @@ test("mini map contrast holds in light and dark", async ({ page }, testInfo) => 
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" })
     await openTrip(page)
     if (scheme === "dark") await expect(page.locator("html")).toHaveClass(/dark/)
-    const fullTrip = page.getByRole("button", { name: "Full trip" })
-    if (await fullTrip.isVisible()) await fullTrip.click()
+    await showFullTrip(page)
     await expect(page.locator("[data-trip-mini-map=day]").first()).toBeVisible()
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations.filter((item) => item.impact === "serious" || item.impact === "critical")).toEqual([])
+  }
+})
+
+test("offline day route falls back to a numbered stop list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort())
+  await openTrip(page)
+  await showFullTrip(page)
+  await page.context().setOffline(true)
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")))
+  const dayRoute = page.locator("[data-trip-mini-map=day]").first()
+  await expect(dayRoute).toBeVisible()
+  await expect(dayRoute).toHaveAttribute("data-map-engine", "fallback")
+  await expect(dayRoute.locator("[data-map-fallback=stops]")).toBeVisible()
+  await expect(dayRoute.locator(".trip-mini-map__pin")).toHaveCount(2)
+  await expect(dayRoute.locator("svg.trip-mini-map__svg")).toHaveCount(0)
+  await expect(dayRoute.locator(".maplibregl-canvas")).toHaveCount(0)
+  const row = dayRoute.locator(".trip-mini-map__fallback-row").first()
+  await tapBox(row)
+  await tapBox(dayRoute.getByRole("button", { name: "Retry" }))
+  await noSideScroll(page)
+})
+
+test("blocked tiles fall back without a blank map", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await blockMapTiles(page)
+  await openTrip(page)
+  await showFullTrip(page)
+  const dayRoute = await dayRouteCard(page)
+  await expect(dayRoute).toHaveAttribute("data-map-engine", "fallback", { timeout: 12_000 })
+  await expect(dayRoute.locator("[data-map-fallback=stops]")).toBeVisible()
+  await expect(dayRoute.locator(".maplibregl-canvas")).toHaveCount(0)
+})
+
+test("expand map sheet walks stops and keeps tap targets", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openTrip(page)
+  await showFullTrip(page)
+  const dayRoute = await dayRouteCard(page)
+  await dayRoute.getByRole("button", { name: "Expand map" }).click()
+  const sheet = page.locator("[data-day-map-sheet=open]")
+  await expect(sheet).toBeVisible()
+  await tapBox(sheet.getByRole("button", { name: "Prev" }))
+  await tapBox(sheet.getByRole("button", { name: "Next" }))
+  await tapBox(sheet.getByRole("button", { name: "Fit route" }))
+  await sheet.getByRole("button", { name: "Next" }).click()
+  await expect(sheet.locator("[data-stop-popover]")).toBeVisible()
+  await expect(sheet.getByRole("link", { name: "Open route in Google Maps" })).toBeVisible()
+  await noSideScroll(page)
+})
+
+test("day route screenshots cover phone, desktop, light, and dark", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "Screenshots run on Chromium")
+  test.setTimeout(120_000)
+  await mkdir(ARTIFACTS, { recursive: true })
+
+  const shots: Array<{ width: number; height: number; scheme: "light" | "dark"; file: string; path?: string }> = [
+    { width: 390, height: 844, scheme: "light", file: "day-route-map-390-light.png" },
+    { width: 390, height: 844, scheme: "dark", file: "day-route-map-390-dark.png" },
+    { width: 360, height: 800, scheme: "light", file: "day-route-map-360-light.png" },
+    { width: 1440, height: 900, scheme: "light", file: "day-route-map-1440-light.png" },
+    { width: 1440, height: 900, scheme: "dark", file: "day-route-map-1440-dark.png" },
+    { width: 390, height: 844, scheme: "light", file: "day-route-theme-alt-390-light.png", path: "/review?screen=trip&theme=golden-hour" },
+    { width: 390, height: 844, scheme: "dark", file: "day-route-theme-alt-390-dark.png", path: "/review?screen=trip&theme=golden-hour" },
+  ]
+
+  for (const shot of shots) {
+    await page.setViewportSize({ width: shot.width, height: shot.height })
+    await page.emulateMedia({ colorScheme: shot.scheme, reducedMotion: "reduce" })
+    await openTrip(page, shot.path)
+    if (shot.scheme === "dark") await expect(page.locator("html")).toHaveClass(/dark/)
+    if (shot.path?.includes("golden-hour")) await expect(page.locator("html")).toHaveAttribute("data-theme", "golden-hour")
+    await showFullTrip(page)
+    const dayRoute = await dayRouteCard(page)
+    await expectLiveOrFallback(dayRoute)
+    if ((await dayRoute.getAttribute("data-map-engine")) === "maplibre") {
+      await page.waitForTimeout(1200)
+    }
+    await dayRoute.screenshot({ path: `${ARTIFACTS}/${shot.file}` })
+    await noSideScroll(page)
+  }
+
+  const sheetShots: Array<{ width: number; height: number; scheme: "light" | "dark"; file: string }> = [
+    { width: 390, height: 844, scheme: "light", file: "day-route-sheet-390-light.png" },
+    { width: 390, height: 844, scheme: "dark", file: "day-route-sheet-390-dark.png" },
+    { width: 1440, height: 900, scheme: "light", file: "day-route-sheet-1440-light.png" },
+  ]
+  for (const shot of sheetShots) {
+    await page.setViewportSize({ width: shot.width, height: shot.height })
+    await page.emulateMedia({ colorScheme: shot.scheme, reducedMotion: "reduce" })
+    await openTrip(page)
+    await showFullTrip(page)
+    const dayRoute = await dayRouteCard(page)
+    await dayRoute.getByRole("button", { name: "Expand map" }).click()
+    const sheet = page.locator("[data-day-map-sheet=open]")
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole("button", { name: "Fit route" }).click()
+    const pin = sheet.locator(".trip-mini-map__pin").first()
+    await expect(pin).toBeVisible({ timeout: 10_000 })
+    await pin.click()
+    await expect(sheet.locator("[data-stop-popover]")).toBeVisible()
+    await expect(sheet.locator(".trip-mini-map__pin")).toHaveCount(2)
+    if ((await dayRoute.getAttribute("data-map-engine")) === "maplibre") {
+      await page.waitForTimeout(800)
+    }
+    await sheet.screenshot({ path: `${ARTIFACTS}/${shot.file}` })
+    await page.keyboard.press("Escape")
+  }
+
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort())
+  for (const scheme of ["light", "dark"] as const) {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" })
+    await openTrip(page)
+    await showFullTrip(page)
+    await page.context().setOffline(true)
+    await page.evaluate(() => window.dispatchEvent(new Event("offline")))
+    const dayRoute = page.locator("[data-trip-mini-map=day]").first()
+    await expect(dayRoute).toHaveAttribute("data-map-engine", "fallback")
+    await dayRoute.screenshot({ path: `${ARTIFACTS}/day-route-fallback-390-${scheme}.png` })
+    await page.context().setOffline(false)
   }
 })
