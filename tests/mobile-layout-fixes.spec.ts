@@ -54,6 +54,12 @@ for (const width of [390, 360] as const) {
     for (const control of midControls) {
       expect(control.top, control.label).toBeGreaterThanOrEqual(46)
     }
+    const stuck = await page.locator("[data-trip-toolbar]").evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { position: style.position, top: element.getBoundingClientRect().top }
+    })
+    expect(stuck.position).toBe("sticky")
+    expect(stuck.top).toBeGreaterThanOrEqual(46)
 
     await page.locator("[data-trip-scroll]").evaluate((element) => {
       const scroller = element as HTMLElement
@@ -88,6 +94,36 @@ for (const width of [390, 360] as const) {
     })
     expect(visibleControls.length).toBeGreaterThan(0)
     for (const control of visibleControls) {
+      expect(control.top, control.label).toBeGreaterThanOrEqual(46)
+    }
+    await noSideScroll(page)
+
+    await page.setViewportSize({ width, height: 400 })
+    await openLisbon(page)
+    await inset(page)
+    const shortPosition = await page.locator("[data-trip-toolbar]").evaluate((element) => getComputedStyle(element).position)
+    expect(shortPosition).not.toBe("sticky")
+    await page.locator("[data-trip-scroll]").evaluate((element) => {
+      const scroller = element as HTMLElement
+      const mast = scroller.querySelector("[data-trip-mast]")
+      scroller.scrollTop = mast instanceof HTMLElement ? mast.offsetHeight : 80
+    })
+    await expect(page.locator("[data-trip-compact]")).toHaveAttribute("data-visible", "true")
+    const shortControls = await page.evaluate(() => {
+      const names = new Set(["List", "Month", "Mine", "Everyone"])
+      return [...document.querySelectorAll("button")].flatMap((button) => {
+        const label = button.textContent?.trim() ?? ""
+        if (!names.has(label)) return []
+        const style = getComputedStyle(button)
+        if (style.visibility === "hidden" || style.display === "none") return []
+        if (button.closest("[aria-hidden='true']")) return []
+        const box = button.getBoundingClientRect()
+        if (box.width < 1 || box.height < 1) return []
+        return [{ label, top: box.top }]
+      })
+    })
+    expect(shortControls.length).toBeGreaterThan(0)
+    for (const control of shortControls) {
       expect(control.top, control.label).toBeGreaterThanOrEqual(46)
     }
     await noSideScroll(page)

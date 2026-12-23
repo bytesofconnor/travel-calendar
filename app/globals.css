@@ -1150,13 +1150,14 @@
     }
   }
 
-  /* The cover scrolls away. The phone toolbar sticks under the status bar
-     until the compact bar takes over, so List/Month never sit under the clock. */
+  /* The full phone header scrolls away. A compact bar pins in its place.
+     Short screens keep the toolbar in normal flow so it cannot cover focus.
+     Taller phones stick the toolbar under the status bar until that bar appears. */
   @media (max-width: 767px) {
     .story-chrome-sticky {
-      position: sticky;
-      top: var(--safe-top);
-      z-index: 30;
+      position: static;
+      top: auto;
+      z-index: auto;
       background: var(--background);
       border-bottom: 1px solid var(--border);
     }
@@ -1164,6 +1165,14 @@
     .story-scroll[data-compact="true"] > .trip-mast,
     .story-scroll[data-compact="true"] .trip-toolbar__chrome {
       visibility: hidden;
+    }
+  }
+
+  @media (max-width: 767px) and (min-height: 32rem) {
+    .story-chrome-sticky {
+      position: sticky;
+      top: var(--safe-top);
+      z-index: 30;
     }
   }
 
