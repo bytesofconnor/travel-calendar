@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { LandingBoard } from "@/components/landing/landing-board"
 import { JauntHomeMark } from "@/components/jaunt-mark"
 import { LandingGoogleButton } from "@/components/landing/landing-chrome"
-import { LandingHills } from "@/components/landing/landing-hills"
+import { LandingStage } from "@/components/landing/landing-stage"
 import { PageShell } from "@/components/page-shell"
 
 import "@/components/landing/landing.css"
@@ -67,7 +67,7 @@ export function LoginScreen({
     <PageShell className="landing">
       <section className="landing-hero">
         <header className="landing-bar">
-          <JauntHomeMark />
+          <JauntHomeMark tone="on-dark" />
           <button type="button" className="landing-bar__sign" onClick={onContinueWithGoogle} disabled={isSigningInWithGoogle}>
             Sign in
           </button>
@@ -76,7 +76,7 @@ export function LoginScreen({
           <div className="landing-hero__headline">
             <h1 className="landing-hero__title">Make the most of your next jaunt.</h1>
           </div>
-          <p className="landing-hero__sub">Flights, stays and plans — and who is handling them.</p>
+          <p className="landing-hero__sub">One shared calendar for the people on the trip.</p>
           <LandingGoogleButton onClick={onContinueWithGoogle} busy={isSigningInWithGoogle} />
           {notice ? (
             <p className="landing-note" role="status">
@@ -184,7 +184,7 @@ export function LoginScreen({
             ) : null}
           </div>
         </div>
-        <LandingHills className="landing-hero__hills" />
+        <LandingStage />
       </section>
       <LandingBoard onSignIn={onContinueWithGoogle} signingIn={isSigningInWithGoogle} />
     </PageShell>
