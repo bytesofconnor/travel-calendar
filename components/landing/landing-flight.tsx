@@ -13,7 +13,10 @@ export function LandingFlight({ selected }: { selected: boolean }) {
     <article className="landing-flight" data-selected={selected ? "true" : undefined}>
       <header className="landing-flight__head">
         <p className="landing-flight__kicker">Flight</p>
-        <p className="landing-flight__who">{blake?.name}</p>
+        <p className="landing-flight__who">
+          <span>{blake?.name}</span>
+          <LandingFaces ids={["blake"]} size="sm" />
+        </p>
       </header>
       <TravelRouteArc
         item={{
@@ -32,9 +35,6 @@ export function LandingFlight({ selected }: { selected: boolean }) {
         <p>{flight.startTime ? formatClock(flight.startTime) : ""}</p>
         <p>{flight.endTime ? formatClock(flight.endTime) : ""}</p>
       </div>
-      <footer className="landing-flight__foot">
-        <LandingFaces ids={["blake"]} size="sm" />
-      </footer>
     </article>
   )
 }

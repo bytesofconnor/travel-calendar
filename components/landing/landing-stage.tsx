@@ -117,7 +117,7 @@ export function LandingStage() {
         </div>
         <div className="landing-stage__side">
           <LandingMap activeId={stopId} onSelect={selectStop} />
-          {selected ? (
+          {selected && selected.kind !== "flight" ? (
             <div className="landing-detail" aria-live="polite">
               <p className="landing-detail__kicker">{kindLabel(selected.kind)}</p>
               <p className="landing-detail__title">{selected.title}</p>

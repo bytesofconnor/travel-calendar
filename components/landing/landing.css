@@ -3,7 +3,8 @@
   --land-stage: #111419;
   --land-card: #171c23;
   --land-ink: #f7f5ef;
-  --land-muted: #c5c0b4;
+  --land-muted: #d4cfc4;
+  --land-gutter: var(--layout-gutter);
   --land-line: rgba(247, 245, 239, 0.08);
   --land-rim: rgba(247, 245, 239, 0.08);
   --land-pine: rgba(92, 118, 110, 0.28);
@@ -34,8 +35,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: max(0.5rem, var(--safe-top)) max(var(--layout-gutter), var(--safe-right)) 0.5rem
-    max(var(--layout-gutter), var(--safe-left));
+  padding: max(0.5rem, var(--safe-top)) max(var(--land-gutter), var(--safe-right)) 0.5rem
+    max(var(--land-gutter), var(--safe-left));
 }
 
 .landing-bar__sign {
@@ -73,7 +74,7 @@
 }
 
 .landing-hero__copy {
-  width: min(46rem, calc(100% - 2 * var(--layout-gutter)));
+  width: min(46rem, calc(100% - 2 * var(--land-gutter)));
   margin: 1.25rem auto 0;
   text-align: center;
 }
@@ -103,13 +104,14 @@
 }
 
 .landing-hero__sub {
-  margin: 0.9rem auto 0;
+  margin: 0.85rem auto 0;
   max-width: 32rem;
   color: var(--land-muted);
-  font-size: 1.125rem;
-  font-weight: 400;
+  font-size: 1.0625rem;
+  font-weight: 500;
   letter-spacing: -0.011em;
-  line-height: 1.5;
+  line-height: 1.45;
+  text-wrap: balance;
 }
 
 .landing-primary {
@@ -225,7 +227,7 @@
 }
 
 .landing-stage {
-  width: min(72rem, calc(100% - 2 * var(--layout-gutter)));
+  width: min(72rem, calc(100% - 2 * var(--land-gutter)));
   margin: 1.75rem auto 2.5rem;
   padding: 1.15rem 1.15rem 1.25rem;
   border: 1px solid var(--land-line);
@@ -328,6 +330,27 @@
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 1rem;
+  align-items: stretch;
+}
+
+.landing-stage__plans,
+.landing-stage__side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.landing-stage__plans .landing-plan-list {
+  flex: 1;
+}
+
+.landing-stage__plans .landing-plan-list li {
+  display: flex;
+  flex: 1;
+}
+
+.landing-stage__plans .landing-plan {
+  height: 100%;
 }
 
 .landing-flight,
@@ -352,12 +375,11 @@
 }
 
 .landing-flight__head,
-.landing-flight__foot,
 .landing-map__head,
 .landing-detail__foot,
 .landing-week__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
@@ -381,6 +403,9 @@
 .landing-flight__who,
 .landing-map__meta,
 .landing-week__head p:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0;
   color: var(--land-muted);
   font-size: 0.8125rem;
@@ -419,18 +444,6 @@
 }
 
 .landing-flight__clocks p {
-  margin: 0;
-}
-
-.landing-flight__foot {
-  justify-content: flex-end;
-  margin-top: 0.55rem;
-  color: var(--land-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.landing-flight__foot p {
   margin: 0;
 }
 
@@ -488,7 +501,8 @@
 }
 
 .landing-map__head {
-  padding: 0.8rem 0.9rem 0;
+  gap: 1.25rem;
+  padding: 1.05rem 1.15rem 0.85rem;
 }
 
 .landing-map__meta {
@@ -556,7 +570,7 @@
 .landing-map__water-label,
 .landing-map__place-label,
 .landing-map__street-label {
-  fill: rgba(197, 192, 180, 0.72);
+  fill: rgba(212, 207, 196, 0.88);
   font-family: var(--type-ui);
   font-size: 8px;
   font-weight: 650;
@@ -565,7 +579,7 @@
 }
 
 .landing-map__street-label {
-  fill: rgba(197, 192, 180, 0.5);
+  fill: rgba(212, 207, 196, 0.7);
   font-size: 7px;
   letter-spacing: 0.04em;
   text-transform: none;
@@ -602,7 +616,7 @@
 
 .landing-map__stops {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.35rem;
   padding: 0.55rem 0.7rem 0.7rem;
 }
@@ -677,7 +691,7 @@
   display: grid;
   grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.15fr);
   gap: 2rem;
-  width: min(72rem, calc(100% - 2 * var(--layout-gutter)));
+  width: min(72rem, calc(100% - 2 * var(--land-gutter)));
   margin: 0 auto;
   padding: 3.5rem 0 1rem;
 }
@@ -729,9 +743,9 @@
 }
 
 .landing-nights li[data-open="true"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(247, 245, 239, 0.18);
-  color: var(--land-muted);
+  background: rgba(215, 199, 161, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(215, 199, 161, 0.55);
+  color: #f0e2c4;
 }
 
 .landing-week__grid {
@@ -818,23 +832,40 @@
 
 .landing-week__focus li {
   display: grid;
-  grid-template-columns: 4.2rem minmax(0, 1fr) auto;
-  gap: 0.2rem 0.6rem;
+  grid-template-columns: 4.4rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "kind title faces"
+    "kind meta faces";
+  gap: 0.12rem 0.7rem;
   align-items: center;
   color: var(--land-muted);
   font-size: 0.8125rem;
 }
 
+.landing-week__focus-kind {
+  grid-area: kind;
+  font-weight: 700;
+}
+
 .landing-week__focus strong {
+  grid-area: title;
   color: var(--land-ink);
   font-weight: 650;
+}
+
+.landing-week__focus-meta {
+  grid-area: meta;
+}
+
+.landing-week__focus .landing-faces {
+  grid-area: faces;
 }
 
 .landing-bento {
   display: grid;
   grid-template-columns: 1.2fr 0.9fr 0.9fr;
   gap: 1rem;
-  width: min(72rem, calc(100% - 2 * var(--layout-gutter)));
+  width: min(72rem, calc(100% - 2 * var(--land-gutter)));
   margin: 2.5rem auto 0;
 }
 
@@ -880,6 +911,16 @@
   font-size: 1rem;
 }
 
+.landing-tile code {
+  padding: 0.05em 0.28em;
+  border-radius: 0.3em;
+  background: rgba(247, 245, 239, 0.08);
+  color: var(--land-ink);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
 .landing-offline p,
 .landing-share p {
   margin: 0;
@@ -901,7 +942,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 4.5rem var(--layout-gutter) 3.5rem;
+  padding: 4.5rem var(--land-gutter) 3.5rem;
   text-align: center;
 }
 
@@ -912,8 +953,8 @@
   justify-content: center;
   gap: var(--space-2) var(--space-5);
   margin: 0;
-  padding: 0.5rem max(var(--layout-gutter), var(--safe-right)) calc(1.25rem + var(--safe-bottom))
-    max(var(--layout-gutter), var(--safe-left));
+  padding: 0.5rem max(var(--land-gutter), var(--safe-right)) calc(1.25rem + var(--safe-bottom))
+    max(var(--land-gutter), var(--safe-left));
   color: var(--land-muted);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -952,21 +993,93 @@
 }
 
 @media (max-width: 47.99rem) {
+  .landing {
+    --land-gutter: 1.25rem;
+  }
+
   .landing-hero__copy {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: min(22.5rem, calc(100% - 2 * var(--layout-gutter)));
-    margin-top: clamp(2.4rem, 8vw, 3.4rem);
+    width: min(22.5rem, calc(100% - 2 * var(--land-gutter)));
+    margin-top: clamp(2.15rem, 7vw, 2.85rem);
   }
 
   .landing-hero__title {
-    font-size: clamp(2rem, 9.4vw, 2.45rem);
+    font-size: clamp(2rem, 9.2vw, 2.4rem);
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+  }
+
+  .landing-hero__sub {
+    margin-top: 0.7rem;
+    max-width: 18.75rem;
+    font-size: 1.0125rem;
+    line-height: 1.4;
+  }
+
+  .landing-hero .landing-primary {
+    margin-top: 1.05rem;
   }
 
   .landing-stage {
-    margin-top: 1.35rem;
+    margin-top: 1.2rem;
     padding: 0.7rem;
+  }
+
+  .landing-flight {
+    padding: 0.85rem 0.9rem 0.8rem;
+  }
+
+  .landing-map__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    padding: 1rem 1.05rem 0.85rem;
+  }
+
+  .landing-map__kicker,
+  .landing-map__meta {
+    white-space: normal;
+  }
+
+  .landing-map__stops {
+    flex-direction: column;
+    gap: 0;
+    padding: 0.2rem 0 0.35rem;
+  }
+
+  .landing-map__stop {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 0;
+    border-top: 1px solid var(--land-line);
+  }
+
+  .landing-nights {
+    gap: 0.28rem;
+  }
+
+  .landing-nights li {
+    min-width: 0;
+    min-height: 3.15rem;
+    padding: 0.32rem 0.1rem;
+    font-size: 0.6875rem;
+  }
+
+  .landing-week__focus li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "kind faces"
+      "title faces"
+      "meta faces";
+    gap: 0.1rem 0.7rem;
+    padding: 0.45rem 0;
+  }
+
+  .landing-tile {
+    padding: 1.05rem 1rem 1rem;
   }
 
   .landing-days {
@@ -1005,19 +1118,42 @@
     min-height: 5.4rem;
   }
 
+  .landing-week__dow {
+    font-size: 0.625rem;
+  }
+
+  .landing-week__date {
+    font-size: 0.875rem;
+  }
+
   .landing-week__event {
     overflow: hidden;
-    height: 0.38rem;
+    height: 0.5rem;
     padding: 0;
+    border-radius: 999px;
     color: transparent;
     font-size: 0;
     line-height: 0;
   }
+
+  .landing-week__event[data-kind="flight"] { background: rgba(126, 154, 176, 0.92); }
+  .landing-week__event[data-kind="stay"] { background: rgba(122, 158, 146, 0.92); }
+  .landing-week__event[data-kind="place"] { background: rgba(196, 154, 92, 0.92); }
+  .landing-week__event[data-kind="train"] { background: rgba(148, 140, 176, 0.92); }
 }
 
 @media (max-width: 23.5rem) {
+  .landing {
+    --land-gutter: 1rem;
+  }
+
   .landing-days__tab {
     font-size: 0.625rem;
+  }
+
+  .landing-hero__sub {
+    max-width: 17.5rem;
+    font-size: 0.975rem;
   }
 }
 

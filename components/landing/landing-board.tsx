@@ -127,9 +127,9 @@ function WeekShowcase() {
               const owner = memberById(plan.ownerId)
               return (
                 <li key={plan.id}>
-                  <span>{kindLabel(plan.kind)}</span>
+                  <span className="landing-week__focus-kind">{kindLabel(plan.kind)}</span>
                   <strong>{plan.title}</strong>
-                  <span>
+                  <span className="landing-week__focus-meta">
                     {plan.startTime ? formatClock(plan.startTime) : plan.location}
                     {owner ? ` · ${owner.given}` : ""}
                   </span>
@@ -172,7 +172,9 @@ Blake Noodleman`}</pre>
       </article>
       <article className="landing-tile landing-rise" style={riseStyle(2)}>
         <h2>Share a link or connect an agent.</h2>
-        <p>A read-only `/s/` link, or a `tg_` grant that can read the trip.</p>
+        <p>
+          A read-only <code>/s/</code> link, or a <code>tg_</code> grant that can read the trip.
+        </p>
         <div className="landing-share" aria-hidden="true">
           <p>/s/nyc27read</p>
           <p>tg_ · read</p>
