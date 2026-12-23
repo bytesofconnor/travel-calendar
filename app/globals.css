@@ -1150,12 +1150,13 @@
     }
   }
 
-  /* The full phone header scrolls away. A compact bar pins in its place. */
+  /* The cover scrolls away. The phone toolbar sticks under the status bar
+     until the compact bar takes over, so List/Month never sit under the clock. */
   @media (max-width: 767px) {
     .story-chrome-sticky {
-      position: static;
-      top: auto;
-      z-index: auto;
+      position: sticky;
+      top: var(--safe-top);
+      z-index: 30;
       background: var(--background);
       border-bottom: 1px solid var(--border);
     }

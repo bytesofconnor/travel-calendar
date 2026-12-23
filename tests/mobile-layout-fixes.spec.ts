@@ -35,7 +35,34 @@ for (const width of [390, 360] as const) {
 
     await page.locator("[data-trip-scroll]").evaluate((element) => {
       const scroller = element as HTMLElement
-      scroller.scrollTop = 240
+      scroller.scrollTop = 80
+    })
+    const midControls = await page.evaluate(() => {
+      const names = new Set(["List", "Month", "Mine", "Everyone"])
+      return [...document.querySelectorAll("button")].flatMap((button) => {
+        const label = button.textContent?.trim() ?? ""
+        if (!names.has(label)) return []
+        const style = getComputedStyle(button)
+        if (style.visibility === "hidden" || style.display === "none") return []
+        if (button.closest("[aria-hidden='true']")) return []
+        const box = button.getBoundingClientRect()
+        if (box.width < 1 || box.height < 1) return []
+        return [{ label, top: box.top }]
+      })
+    })
+    expect(midControls.length).toBeGreaterThan(0)
+    for (const control of midControls) {
+      expect(control.top, control.label).toBeGreaterThanOrEqual(46)
+    }
+
+    await page.locator("[data-trip-scroll]").evaluate((element) => {
+      const scroller = element as HTMLElement
+      const mast = scroller.querySelector("[data-trip-mast]")
+      const toolbar = scroller.querySelector("[data-trip-toolbar]")
+      const height =
+        (mast instanceof HTMLElement ? mast.offsetHeight : 0) +
+        (toolbar instanceof HTMLElement ? toolbar.offsetHeight : 0)
+      scroller.scrollTop = height + 40
     })
     const compact = page.locator("[data-trip-compact]")
     await expect(compact).toHaveAttribute("data-visible", "true")

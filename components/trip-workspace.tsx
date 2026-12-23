@@ -134,21 +134,15 @@ function usePhoneCompact(scrollRef: RefObject<HTMLDivElement | null>) {
     if (!scroller) return
     const media = window.matchMedia("(max-width: 767px)")
 
-    const probe = document.createElement("div")
-    probe.setAttribute("aria-hidden", "true")
-    probe.style.cssText =
-      "position:fixed;top:0;left:0;width:0;height:var(--safe-top);visibility:hidden;pointer-events:none"
-    document.body.appendChild(probe)
-
     const update = () => {
       if (!media.matches) {
         setCompact(false)
         return
       }
+      const mast = scroller.querySelector<HTMLElement>("[data-trip-mast]")
       const toolbar = scroller.querySelector<HTMLElement>("[data-trip-toolbar]")
-      const safeTop = probe.getBoundingClientRect().height
-      const top = toolbar?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY
-      setCompact(Boolean(toolbar) && top <= safeTop + 1)
+      const height = (mast?.offsetHeight ?? 0) + (toolbar?.offsetHeight ?? 0)
+      setCompact(height > 0 && scroller.scrollTop > height - 1)
     }
 
     update()
@@ -156,7 +150,6 @@ function usePhoneCompact(scrollRef: RefObject<HTMLDivElement | null>) {
     window.addEventListener("resize", update)
     media.addEventListener("change", update)
     return () => {
-      probe.remove()
       scroller.removeEventListener("scroll", update)
       window.removeEventListener("resize", update)
       media.removeEventListener("change", update)
