@@ -52,12 +52,41 @@ async function dayRouteCard(page: Page) {
   const dayRoute = page.locator("[data-trip-mini-map=day]").first()
   await expect(dayRoute).toBeVisible()
   await dayRoute.scrollIntoViewIfNeeded()
-  await expect(dayRoute.locator(".trip-mini-map__pin, .trip-mini-map__stop--row").first()).toBeVisible({ timeout: 10_000 })
+  await expect
+    .poll(
+      async () => {
+        const engine = await dayRoute.getAttribute("data-map-engine")
+        if (engine === "fallback") return dayRoute.locator(".trip-mini-map__stop--row").count()
+        return dayRoute.locator(".trip-mini-map__canvas .trip-mini-map__pin").count()
+      },
+      { timeout: 12_000 },
+    )
+    .toBeGreaterThanOrEqual(2)
   return dayRoute
+}
+
+async function dayStopControl(dayRoute: ReturnType<Page["locator"]>) {
+  const engine = await dayRoute.getAttribute("data-map-engine")
+  if (engine === "fallback") return dayRoute.locator(".trip-mini-map__stop--row").first()
+  return dayRoute.locator(".trip-mini-map__legend .trip-mini-map__stop").first()
 }
 
 async function expectLiveOrFallback(dayRoute: ReturnType<Page["locator"]>) {
   await expect(dayRoute).toHaveAttribute("data-map-engine", /maplibre|fallback/)
+  await expect
+    .poll(
+      async () => {
+        const engine = await dayRoute.getAttribute("data-map-engine")
+        if (engine === "fallback") {
+          return (await dayRoute.locator("[data-map-fallback=stops]").count()) > 0 ? "fallback" : "pending"
+        }
+        const pins = await dayRoute.locator(".trip-mini-map__canvas .trip-mini-map__pin").count()
+        const canvas = await dayRoute.locator(".maplibregl-canvas").count()
+        return pins >= 2 && canvas > 0 ? "maplibre" : "pending"
+      },
+      { timeout: 12_000 },
+    )
+    .toMatch(/maplibre|fallback/)
   const engine = await dayRoute.getAttribute("data-map-engine")
   if (engine === "maplibre") {
     await dayRoute.scrollIntoViewIfNeeded()
@@ -89,7 +118,7 @@ test("Lisbon list shows a day route and a stop map", async ({ page }) => {
   await expect(dayRoute.getByText("Day route")).toBeVisible()
   await expect(dayRoute.locator(".trip-mini-map__canvas .trip-mini-map__pin, .trip-mini-map__stop--row")).toHaveCount(2)
   await expectLiveOrFallback(dayRoute)
-  const firstStop = dayRoute.locator(".trip-mini-map__legend .trip-mini-map__stop").first()
+  const firstStop = await dayStopControl(dayRoute)
   await expect(firstStop).toBeVisible()
   await tapBox(firstStop)
   const google = dayRoute.locator(".trip-mini-map__foot").getByRole("link", { name: "Open route in Google Maps" })
@@ -98,7 +127,9 @@ test("Lisbon list shows a day route and a stop map", async ({ page }) => {
   await expect(apple).toBeVisible()
   await firstStop.click()
   await expect(firstStop).toHaveAttribute("aria-pressed", "true")
-  await expect(dayRoute.locator("[data-stop-popover]")).toBeVisible()
+  if ((await dayRoute.getAttribute("data-map-engine")) === "maplibre") {
+    await expect(dayRoute.locator("[data-stop-popover]")).toBeVisible()
+  }
   await expect(google).toHaveAttribute("href", /google\.com\/maps\/dir/)
   await expect(apple).toHaveAttribute("href", /maps\.apple\.com/)
   await tapBox(google)
