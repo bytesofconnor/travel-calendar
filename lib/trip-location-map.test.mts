@@ -198,3 +198,86 @@ test("haversine and maps links stay offline", () => {
 test("a day with one located stop has no route card", () => {
   assert.equal(dayRouteScene([market], "2026-11-19"), null)
 })
+
+const dcFlight: MapItem = {
+  id: "dc_flight",
+  title: "MN to DC",
+  location: "MSP",
+  locationTo: "DC",
+  startDate: "2027-06-11",
+  endDate: "2027-06-11",
+  planType: "flight",
+}
+
+const dcStay: MapItem = {
+  id: "dc_stay",
+  title: "Lisbon layover stay",
+  location: "Washington DC",
+  startDate: "2027-06-11",
+  endDate: "2027-06-14",
+  planType: "stay",
+}
+
+const dcLunch: MapItem = {
+  id: "dc_lunch",
+  title: "Lunch",
+  location: "Washington DC",
+  startDate: "2027-06-12",
+  endDate: "2027-06-12",
+  planType: "place",
+}
+
+const dcMuseum: MapItem = {
+  id: "dc_museum",
+  title: "Museum",
+  location: "Washington DC",
+  startDate: "2027-06-12",
+  endDate: "2027-06-12",
+  planType: "place",
+}
+
+test("same coordinates collapse to one stop and hide a one-place day route", () => {
+  const arrival = dayStops([dcFlight, dcStay], "2027-06-11")
+  assert.equal(arrival.length, 1)
+  assert.equal(dayRouteScene([dcFlight, dcStay], "2027-06-11"), null)
+
+  const sameCity = dayStops([dcStay, dcLunch, dcMuseum], "2027-06-12")
+  assert.equal(sameCity.length, 1)
+  assert.equal(sameCity[0]?.label, "Washington DC")
+  assert.equal(dayRouteScene([dcStay, dcLunch, dcMuseum], "2027-06-12"), null)
+})
+
+test("near-identical coordinates under 50 meters collapse", () => {
+  const stay: MapItem = {
+    id: "near_stay",
+    title: "Alfama apartment",
+    location: "Alfama, Lisbon",
+    startDate: "2026-11-23",
+    endDate: "2026-11-23",
+    planType: "stay",
+    place: { name: "Alfama, Lisbon", lat: 38.712, lng: -9.13 },
+  }
+  const walk: MapItem = {
+    id: "near_walk",
+    title: "Alfama walk",
+    location: "Alfama corner",
+    startDate: "2026-11-23",
+    endDate: "2026-11-23",
+    planType: "place",
+    place: { name: "Alfama corner", lat: 38.7122, lng: -9.1301 },
+  }
+  const meters = haversineKm(
+    { lat: 38.712, lng: -9.13 },
+    { lat: 38.7122, lng: -9.1301 },
+  )
+  assert.ok(meters < 0.05)
+  const stops = dayStops([stay, walk], "2026-11-23")
+  assert.equal(stops.length, 1)
+  assert.equal(dayRouteScene([stay, walk], "2026-11-23"), null)
+})
+
+test("a collapsed day route never reports a 0 m or 1 m hop", () => {
+  const scene = dayRouteScene([dcStay, dcLunch, dcMuseum], "2027-06-12")
+  assert.equal(scene, null)
+  assert.notEqual(formatDistanceKm(0), "0 m")
+})

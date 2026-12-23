@@ -72,6 +72,7 @@ const VIEW_WIDTH = 320
 const VIEW_HEIGHT = 128
 const VIEW_PAD = 18
 const FAR_KM = 80
+const SAME_STOP_KM = 0.05
 
 const GAZETTEER: Record<string, GazetteerHit> = {
   lisbon: { lat: 38.7223, lng: -9.1393, label: "Lisbon" },
@@ -371,7 +372,7 @@ export function dayStops(items: readonly MapItem[], date: string): DayStop[] {
           lng: known.reduce((sum, point) => sum + point.lng, 0) / known.length,
         }
       : null
-  return drafts.flatMap((draft, index) => {
+  const stops = drafts.flatMap((draft, index) => {
     const resolved = resolveCoordinates({ location: draft.location, place: draft.place, near })
     if (!resolved) return []
     return [
@@ -387,6 +388,21 @@ export function dayStops(items: readonly MapItem[], date: string): DayStop[] {
       },
     ]
   })
+  return dedupeStops(stops)
+}
+
+function sameStop(left: DayStop, right: DayStop): boolean {
+  if (normalizePlaceName(left.label) === normalizePlaceName(right.label)) return true
+  return haversineKm(left, right) < SAME_STOP_KM
+}
+
+function dedupeStops(stops: readonly DayStop[]): DayStop[] {
+  const kept: DayStop[] = []
+  for (const stop of stops) {
+    if (kept.some((prev) => sameStop(prev, stop))) continue
+    kept.push(stop)
+  }
+  return kept.map((stop, index) => ({ ...stop, n: index + 1 }))
 }
 
 export function stopFromItem(item: MapItem): DayStop | null {
