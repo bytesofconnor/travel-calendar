@@ -418,7 +418,10 @@
 }
 
 .landing-flight .travel-route-arc__code,
-.landing-flight .travel-route-arc__meta,
+.landing-flight .travel-route-arc__meta {
+  color: var(--land-ink);
+}
+
 .landing-flight .travel-route-arc__dot,
 .landing-flight .travel-route-arc__mark path {
   fill: var(--land-ink);
