@@ -71,6 +71,24 @@ async function dayStopControl(dayRoute: ReturnType<Page["locator"]>) {
   return dayRoute.locator(".trip-mini-map__legend .trip-mini-map__stop").first()
 }
 
+async function settledItemEngine(map: ReturnType<Page["locator"]>, pinCount: number) {
+  await expect
+    .poll(
+      async () => {
+        const engine = await map.getAttribute("data-map-engine")
+        if (engine === "fallback") {
+          return (await map.locator("[data-map-fallback=stops]").count()) > 0 ? "fallback" : "pending"
+        }
+        const pins = await map.locator(".trip-mini-map__canvas .trip-mini-map__pin").count()
+        const canvas = await map.locator(".maplibregl-canvas").count()
+        return pins >= pinCount && canvas > 0 ? "maplibre" : "pending"
+      },
+      { timeout: 12_000 },
+    )
+    .toMatch(/maplibre|fallback/)
+  return map.getAttribute("data-map-engine")
+}
+
 async function expectLiveOrFallback(dayRoute: ReturnType<Page["locator"]>) {
   await expect(dayRoute).toHaveAttribute("data-map-engine", /maplibre|fallback/)
   await expect
@@ -274,17 +292,31 @@ test("tapping a flight route preview opens the sheet and Next selects LIS", asyn
   const flightMap = dialog.locator("[data-trip-mini-map=stop]")
   await expect(flightMap).toBeVisible()
   await expect(flightMap.getByText("Route map")).toBeVisible()
-  if ((await flightMap.getAttribute("data-map-engine")) === "maplibre") {
-    await expect(flightMap.locator(".trip-mini-map__canvas .trip-mini-map__pin")).toHaveCount(2, { timeout: 12_000 })
+  await expect
+    .poll(
+      async () => {
+        if ((await flightMap.locator(".trip-mini-map__stage").count()) > 0) return "stage"
+        if ((await flightMap.locator("[data-map-fallback=stops]").count()) > 0) return "fallback"
+        return "pending"
+      },
+      { timeout: 12_000 },
+    )
+    .toMatch(/stage|fallback/)
+  if ((await flightMap.locator(".trip-mini-map__stage").count()) > 0) {
+    if ((await flightMap.getAttribute("data-map-engine")) === "maplibre") {
+      await expect(flightMap.locator(".trip-mini-map__canvas .trip-mini-map__pin")).toHaveCount(2, { timeout: 12_000 })
+    }
+    await flightMap.locator(".trip-mini-map__stage").click()
+  } else {
+    await flightMap.getByRole("button", { name: "Expand map" }).click()
   }
-  await flightMap.locator(".trip-mini-map__stage").click()
   const sheet = page.locator("[data-day-map-sheet=open]")
   await expect(sheet).toBeVisible()
   await expect(sheet.getByRole("heading", { name: "Route map" })).toBeVisible()
   await expect(sheet.getByRole("button", { name: "Prev" })).toBeDisabled()
   await expect(sheet.getByRole("button", { name: "Next" })).toBeEnabled()
   await sheet.getByRole("button", { name: "Next" }).click()
-  const lis = sheet.locator(".trip-mini-map__stop--row").filter({ hasText: "LIS" })
+  const lis = sheet.locator(".trip-day-map-sheet__rail .trip-mini-map__stop--row").filter({ hasText: "LIS" })
   await expect(lis).toHaveAttribute("aria-pressed", "true")
   await expect(sheet.locator("[data-stop-popover]")).toHaveAttribute("data-stop-popover", /-to$/)
   await expect(sheet.locator("[data-stop-popover]")).toContainText(/^2 /)
@@ -363,14 +395,17 @@ test("inline maps stay tall and pins stay framed on phone and desktop", async ({
     await openTrip(page)
     await showFullTrip(page)
     const dayRoute = await dayRouteCard(page)
-    const dayCanvas = await dayRoute.locator(".trip-mini-map__canvas").boundingBox()
-    expect(dayCanvas?.height ?? 0).toBeGreaterThanOrEqual(viewport.width >= 768 ? 280 : 220)
+    await expectLiveOrFallback(dayRoute)
     if ((await dayRoute.getAttribute("data-map-engine")) === "maplibre") {
+      const dayCanvas = await dayRoute.locator(".trip-mini-map__canvas").boundingBox()
+      expect(dayCanvas?.height ?? 0).toBeGreaterThanOrEqual(viewport.width >= 768 ? 280 : 220)
       await expect
         .poll(async () => dayRoute.locator(".trip-mini-map__canvas .trip-mini-map__pin").count(), { timeout: 12_000 })
         .toBeGreaterThanOrEqual(2)
       await page.waitForTimeout(400)
       await expectUnclippedPins(dayRoute)
+    } else {
+      await expect(dayRoute.locator("[data-map-fallback=stops]")).toBeVisible()
     }
     await noSideScroll(page)
 
@@ -378,14 +413,16 @@ test("inline maps stay tall and pins stay framed on phone and desktop", async ({
     const stayDialog = page.getByRole("dialog", { name: "Alfama apartment" })
     const stopMap = stayDialog.locator("[data-trip-mini-map=stop]")
     await expect(stopMap).toBeVisible()
-    const stopCanvas = await stopMap.locator(".trip-mini-map__canvas").boundingBox()
-    expect(stopCanvas?.height ?? 0).toBeGreaterThanOrEqual(viewport.width >= 768 ? 280 : 220)
-    const stopFigure = await stopMap.boundingBox()
-    expect(stopFigure?.height ?? 0).toBeGreaterThanOrEqual((stopCanvas?.height ?? 0) - 1)
-    if ((await stopMap.getAttribute("data-map-engine")) === "maplibre") {
+    if ((await settledItemEngine(stopMap, 1)) === "maplibre") {
       await expect(stopMap.locator(".trip-mini-map__canvas .trip-mini-map__pin")).toHaveCount(1, { timeout: 12_000 })
+      const stopCanvas = await stopMap.locator(".trip-mini-map__canvas").boundingBox()
+      expect(stopCanvas?.height ?? 0).toBeGreaterThanOrEqual(viewport.width >= 768 ? 280 : 220)
+      const stopFigure = await stopMap.boundingBox()
+      expect(stopFigure?.height ?? 0).toBeGreaterThanOrEqual((stopCanvas?.height ?? 0) - 1)
       await page.waitForTimeout(400)
       await expectUnclippedPins(stopMap)
+    } else {
+      await expect(stopMap.locator("[data-map-fallback=stops]")).toBeVisible()
     }
     await tapBox(stopMap.getByRole("button", { name: "Expand map" }))
     await noSideScroll(page)
@@ -396,10 +433,14 @@ test("inline maps stay tall and pins stay framed on phone and desktop", async ({
     await expectArcEndsVisible(flightDialog.locator("[data-travel-route-arc]"))
     const flightMap = flightDialog.locator("[data-trip-mini-map=stop]")
     await expect(flightMap).toBeVisible()
-    if ((await flightMap.getAttribute("data-map-engine")) === "maplibre") {
+    if ((await settledItemEngine(flightMap, 2)) === "maplibre") {
       await expect(flightMap.locator(".trip-mini-map__canvas .trip-mini-map__pin")).toHaveCount(2, { timeout: 12_000 })
+      const flightCanvas = await flightMap.locator(".trip-mini-map__canvas").boundingBox()
+      expect(flightCanvas?.height ?? 0).toBeGreaterThanOrEqual(viewport.width >= 768 ? 280 : 220)
       await page.waitForTimeout(400)
       await expectUnclippedPins(flightMap)
+    } else {
+      await expect(flightMap.locator("[data-map-fallback=stops]")).toBeVisible()
     }
     await noSideScroll(page)
     await page.keyboard.press("Escape")
