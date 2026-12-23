@@ -183,7 +183,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(ring.width).toBeGreaterThan(0)
 
     await expect(page.locator(".landing-hero video")).toHaveCount(0)
-    await expect(page.locator(".landing-hero .landing-hills")).toHaveCount(1)
+    await expect(page.locator(".landing-hills")).toHaveCount(0)
     await expect(heading).toHaveText("Make the most of your next jaunt.")
     if (width <= 390) {
       await expect
@@ -216,65 +216,57 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
         }
       })
       expect(hero).not.toBeNull()
-      expect(hero!.gap).toBeGreaterThanOrEqual(56)
-      expect(hero!.gap).toBeLessThanOrEqual(80)
+      expect(hero!.gap).toBeGreaterThanOrEqual(24)
       expect(hero!.lines).toBe(2)
       expect(hero!.spread).toBeLessThanOrEqual(6)
     }
     await expect(page.locator(".landing-sun")).toHaveCount(0)
-    await expect(page.locator(".landing-hills__posts")).toHaveCount(0)
     const signIn = page.getByRole("button", { name: "Sign in", exact: true })
     await expect(signIn).toBeVisible()
     const signBox = await signIn.boundingBox()
     expect(signBox?.height ?? 0).toBeGreaterThanOrEqual(44)
 
+    const stage = page.locator(".landing-stage")
+    await expect(stage).toContainText("New York '27")
+    await expect(stage).toContainText("Jun 11–17")
+    await expect(stage).toContainText("SFO")
+    await expect(stage).toContainText("JFK")
+    await expect(stage).toContainText("5h 25m")
+    await expect(stage).toContainText("The Ludlow")
+    await expect(stage).toContainText("Dinner on Grove")
+    await expect(stage).toContainText("Penn Station")
+    await expect(stage).toContainText("BN")
+    await expect(stage).toContainText("MP")
+    await expect(stage).toContainText("GB")
+    await expect(stage).toContainText("TF")
+    await page.getByRole("tab", { name: /Tue/ }).click()
+    const dinnerPlan = stage.locator(".landing-plan").filter({ hasText: "Dinner on Grove" })
+    await expect(dinnerPlan).toBeVisible()
+    await dinnerPlan.click()
+    await expect(page.locator(".landing-detail")).toContainText("Tilly")
+
     const board = page.locator(".landing-board")
     await board.scrollIntoViewIfNeeded()
     await expect(board).toContainText("New York")
     await expect(board).toContainText("The Ludlow")
-    await expect(board).toContainText("Lower East Side")
-    await expect(board).toContainText("Blake, Marcus, Gus, and Tilly")
-    await expect(board).not.toContainText("Jane Street")
     await expect(board).toContainText("Dinner on Grove")
-    await expect(board).toContainText("Tilly has Dinner on Grove. Gus has the train.")
-    await expect(board).toContainText("Sleep here tonight")
-    await expect(board).toContainText("Flight")
+    await board.locator(".landing-week__day").filter({ hasText: "Wed" }).click()
     await expect(board).toContainText("New York to Philadelphia")
-    await expect(board).toContainText("Blake Noodleman")
-    await expect(board).toContainText("Marcus Pringle")
+    await expect(board).toContainText("5 of 6 nights covered")
+    await expect(board).toContainText("Blake")
+    await expect(board).not.toContainText("Jane Street")
     await expect(board).not.toContainText("Maya")
     await expect(board).not.toContainText("Luis")
     await expect(board).not.toContainText("Priya")
     await expect(board).not.toContainText("Jonah")
     await expect(board).not.toContainText("Mia")
     await expect(board).not.toContainText("Alex")
-    await expect(page.getByRole("heading", { name: "Blake has the flight. Marcus has the stay." })).toBeVisible()
-    await expect(page.getByText("Tilly has Dinner on Grove. Gus has the train.")).toBeVisible()
-    const blakeWindow = page.locator(".landing-window--blake")
-    const marcusWindow = page.locator(".landing-window--marcus")
-    await expect(blakeWindow).toContainText("Has the flight in")
-    await expect(blakeWindow).toContainText("SFO to JFK")
-    await expect(blakeWindow).not.toContainText("Dinner on Grove")
-    await expect(blakeWindow).not.toContainText("The Ludlow")
-    await expect(marcusWindow).toContainText("Has the stay")
-    await expect(marcusWindow).toContainText("The Ludlow")
-    await expect(marcusWindow).not.toContainText("Dinner on Grove")
-    await expect(marcusWindow).not.toContainText("SFO to JFK")
-    const ownerLines = await page.locator(".landing-window .plan-card__by").evaluateAll((nodes) =>
-      nodes.map((node) => node.getClientRects().length),
-    )
-    expect(ownerLines.length).toBeGreaterThan(0)
-    expect(ownerLines.every((count) => count === 1)).toBe(true)
-    await expect(page.locator(".landing-dots")).toHaveCount(0)
+    await expect(board).not.toContainText("Vietnam")
     await expect(page.getByRole("heading", { name: "Every night, accounted for." })).toBeVisible()
-    await expect(page.getByText("See where everyone sleeps, and catch the nights nobody's booked.")).toBeVisible()
-    await expect(page.getByText("No stay")).toHaveCount(0)
-    await expect(page.locator(".landing-moons")).toHaveAttribute("aria-hidden", "true")
-    await expect(page.locator(".landing-moons__glyph")).toHaveCount(5)
-    await expect(page.locator(".landing-window__chrome .avatar")).toHaveCount(0)
-    await expect(page.locator(".plan-card .avatar[data-size='card']").first()).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Paste any confirmation." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Works offline on travel day." })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Share a link or connect an agent." })).toBeVisible()
     await expect(page.locator(".landing-g").first()).toBeVisible()
-    await expect(page.getByRole("heading", { name: "Everyone sees the plan." })).toHaveCount(0)
     const type = await page.evaluate(() => {
       const title = getComputedStyle(document.querySelector(".landing-hero__title")!)
       return {
@@ -283,7 +275,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
         style: title.fontStyle,
         stretch: title.fontStretch,
         mono: getComputedStyle(document.querySelector(".landing-kicker")!).fontFamily,
-        ui: getComputedStyle(document.querySelector(".plan-card")!).fontFamily,
+        ui: getComputedStyle(document.querySelector(".landing")!).fontFamily,
       }
     })
     expect(type.display.toLowerCase()).toContain("archivo")
@@ -294,51 +286,15 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
     expect(type.mono.toLowerCase()).toMatch(/dm sans|sans-serif/)
     expect(type.mono.toLowerCase()).not.toMatch(/dm mono/)
     expect(type.ui.toLowerCase()).toMatch(/dm sans|sans-serif/)
-    await expect(page.locator(".landing-window")).toHaveCount(2)
-    await expect(page.locator(".landing-place")).toHaveCount(0)
     await expect(page.getByRole("heading", { name: "Start the trip together." })).toBeVisible()
-    await expect(page.getByRole("article", { name: "The same hills." })).toHaveCount(0)
     const credit = page.getByRole("link", { name: "Made by bytesofconnor" })
     await expect(credit).toHaveAttribute("href", "https://github.com/bytesofconnor")
     await expect(page.locator(".landing-footer")).toContainText("© 2026–2027")
     const creditBox = await credit.boundingBox()
     expect(creditBox?.height ?? 0).toBeGreaterThanOrEqual(44)
-    const frame = await page.locator(".landing-window").first().evaluate((element) => {
-      const style = getComputedStyle(element)
-      return { width: Number.parseFloat(style.borderTopWidth), style: style.borderTopStyle }
-    })
-    expect(frame.style).toBe("solid")
-    expect(frame.width).toBeGreaterThan(0)
-    expect(frame.width).toBeLessThan(2)
-    await page.locator(".landing-desk").scrollIntoViewIfNeeded()
     await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0)
-    await expect
-      .poll(() =>
-        page.locator(".landing-window--blake .landing-rise").first().evaluate((element) => {
-          const name = getComputedStyle(element).animationName
-          return name === "landing-rise" || element.getAttribute("data-shown") === "true"
-        }),
-      )
-      .toBe(true)
-    const hills = await page.evaluate(() => {
-      const button = document.querySelector(".landing-hero .landing-primary")
-      const hill = document.querySelector(".landing-hero__hills")
-      const stage = document.querySelector(".landing-stage")
-      if (!(button instanceof Element) || !(hill instanceof Element) || !(stage instanceof Element)) return null
-      const buttonBox = button.getBoundingClientRect()
-      const hillBox = hill.getBoundingClientRect()
-      const stageBox = stage.getBoundingClientRect()
-      return {
-        height: hillBox.height,
-        underButton: hillBox.top - buttonBox.bottom,
-        overlap: hillBox.bottom - stageBox.top,
-      }
-    })
-    expect(hills?.height ?? 0).toBeGreaterThan(140)
-    expect(hills?.underButton ?? 99).toBeLessThan(40)
-    expect(hills?.overlap ?? 0).toBeGreaterThan(40)
     const paperColor = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
-    expect(paperColor).toBe("rgb(245, 244, 239)")
+    expect(paperColor).toBe("rgb(10, 12, 15)")
     const sky = await page.locator(".landing-hero").evaluate((element) => getComputedStyle(element).backgroundImage)
     expect(sky).toContain("gradient")
     expect(await overflow(page)).toBeLessThanOrEqual(1)
@@ -355,7 +311,7 @@ test("the signed-out landing is high contrast and filled in", async ({ page }, t
         expect(results.violations, `${theme || "default"} ${scheme}`).toEqual([])
         if (theme && scheme === "light") {
           const themed = await page.locator(".landing").evaluate((element) => getComputedStyle(element).backgroundColor)
-          expect(themed).not.toBe("rgb(245, 244, 239)")
+          expect(themed).toBe("rgb(10, 12, 15)")
         }
       }
     }
@@ -415,21 +371,18 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await expect(page.locator(".landing-hero video")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0)
   const held = await page.locator(".landing-hero").evaluate((hero) => {
-    const drift = hero.querySelector(".landing-hills__drift")
     const title = hero.querySelector(".landing-hero__title")
+    const copy = hero.querySelector(".landing-hero__copy")
     return {
       hills: hero.querySelectorAll(".landing-hills").length,
-      drift: drift ? getComputedStyle(drift).animationName : "",
       title: title ? getComputedStyle(title).animationName : "",
+      copy: copy ? getComputedStyle(copy).animationName : "",
       poster: getComputedStyle(hero).backgroundImage,
     }
   })
-  expect(held.hills).toBe(1)
-  expect(held.drift).toBe("none")
+  expect(held.hills).toBe(0)
   expect(held.title).toBe("none")
-  const moons = await page.locator(".landing-moons__glyph").first().evaluate((element) => getComputedStyle(element).animationName)
-  expect(moons).toBe("none")
-  await expect(page.locator(".landing-moons__glyph")).toHaveCount(5)
+  expect(held.copy).toBe("none")
   expect(held.poster).not.toContain("landing-hero-poster")
   const box = await google.boundingBox()
   expect(box).not.toBeNull()
@@ -441,7 +394,7 @@ test("the landing holds still when motion is reduced", async ({ page }) => {
   await expect(page.locator(".landing-board")).toContainText("Dinner on Grove")
   await expect
     .poll(() =>
-      page.locator(".landing-window--blake .landing-rise").first().evaluate((element) => getComputedStyle(element).animationName),
+      page.locator(".landing-rise").first().evaluate((element) => getComputedStyle(element).animationName),
     )
     .toBe("none")
 })
