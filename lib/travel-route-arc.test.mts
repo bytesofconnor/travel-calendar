@@ -60,8 +60,10 @@ test("uses short city labels for a New York train", () => {
     travelMode: "train",
   })
   assert.ok(route)
-  assert.equal(route.origin, "New York")
-  assert.equal(route.destination, "Philadelphia")
+  assert.equal(route.origin, "NYC")
+  assert.equal(route.destination, "PHL")
+  assert.equal(route.originLabel, "New York")
+  assert.equal(route.destinationLabel, "Philadelphia")
   assert.equal(route.mode, "train")
   assert.equal(route.duration, "1h 23m")
   assert.equal(route.timezoneShift, undefined)
@@ -238,10 +240,56 @@ test("shortens a long station label without dropping the full name", () => {
     }),
   )
   assert.ok(route)
-  assert.equal(route.origin, "Lisbon Santa")
-  assert.equal(route.destination, "Lisbon Oriente")
+  assert.equal(route.origin, "Apolon")
+  assert.equal(route.destination, "Orient")
   assert.equal(route.originLabel, "Lisbon Santa Apolonia")
   assert.equal(route.destinationLabel, "Lisbon Oriente Station Hall")
+})
+
+test("maps long city and airport names to compact endpoint codes", () => {
+  const route = travelRouteArc(
+    flight({
+      location: "San Francisco International",
+      locationTo: "Rio de Janeiro",
+    }),
+  )
+  assert.ok(route)
+  assert.equal(route.origin, "SFO")
+  assert.equal(route.destination, "GIG")
+  assert.equal(route.originLabel, "San Francisco International")
+  assert.equal(route.destinationLabel, "Rio de Janeiro")
+  assert.ok(route.origin.length <= 6)
+  assert.ok(route.destination.length <= 6)
+})
+
+test("maps Washington D.C. and New York City to short codes", () => {
+  const route = travelRouteArc(
+    flight({
+      title: "Train to Washington",
+      travelMode: "train",
+      location: "New York City",
+      locationTo: "Washington D.C.",
+    }),
+  )
+  assert.ok(route)
+  assert.equal(route.origin, "NYC")
+  assert.equal(route.destination, "WAS")
+  assert.equal(route.originLabel, "New York City")
+  assert.equal(route.destinationLabel, "Washington D.C.")
+})
+
+test("clamps an unrecognized long endpoint to six characters", () => {
+  const route = travelRouteArc(
+    flight({
+      location: "ABCDEFGHIJKLMNOPQRST",
+      locationTo: "Somewhere Very Long Indeed",
+    }),
+  )
+  assert.ok(route)
+  assert.equal(route.origin.length, 6)
+  assert.ok(route.destination.length <= 6)
+  assert.equal(route.originLabel, "ABCDEFGHIJKLMNOPQRST")
+  assert.equal(route.destinationLabel, "Somewhere Very Long Indeed")
 })
 
 test("omits duration when clocks are missing and still reports a timezone shift", () => {

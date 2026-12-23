@@ -214,6 +214,53 @@ const items: TripItem[] = [
   },
 ]
 
+const layoutItems: TripItem[] = [
+  ...items,
+  {
+    id: "item_long_flight",
+    tripId: TRIP_ID,
+    title: "Flight to Rio",
+    startDate: "2026-11-24",
+    endDate: "2026-11-24",
+    startTime: "08:15",
+    endTime: "16:40",
+    location: "San Francisco International",
+    locationTo: "Rio de Janeiro",
+    planType: "flight",
+    travelMode: "flight",
+    createdBy: USER_ID,
+    createdAt: "2026-11-04T15:00:00.000Z",
+    updatedAt: "2026-11-04T15:00:00.000Z",
+    authorName: "Blake",
+  },
+  {
+    id: "item_alfama_coffee",
+    tripId: TRIP_ID,
+    title: "Alfama coffee",
+    startDate: "2026-11-23",
+    endDate: "2026-11-23",
+    location: "Alfama, Lisbon",
+    planType: "place",
+    createdBy: USER_ID,
+    createdAt: "2026-11-04T16:00:00.000Z",
+    updatedAt: "2026-11-04T16:00:00.000Z",
+    authorName: "Blake",
+  },
+  {
+    id: "item_alfama_walk",
+    tripId: TRIP_ID,
+    title: "Alfama walk",
+    startDate: "2026-11-23",
+    endDate: "2026-11-23",
+    location: "Alfama, Lisbon",
+    planType: "place",
+    createdBy: USER_ID,
+    createdAt: "2026-11-04T16:30:00.000Z",
+    updatedAt: "2026-11-04T16:30:00.000Z",
+    authorName: "Blake",
+  },
+]
+
 const editItem = items[2]
 
 function reviewProposal(input: {
@@ -884,7 +931,8 @@ export function ReviewGallery({
   const [createName, setCreateName] = useState("")
   const browserOffline = useBrowserOffline()
   const { snapshot: cachedSnapshot, setSnapshot: setCachedSnapshot } = useCachedTripSnapshot()
-  const [plans, setPlans] = useState(items)
+  const layout = screen === "layout"
+  const [plans, setPlans] = useState(layout ? layoutItems : items)
   const [ideas, setIdeas] = useState<IdeaRecord[]>([])
   const [ideasOpen, setIdeasOpen] = useState(false)
   const [packs, setPacks] = useState<PackRecord[]>([
@@ -904,7 +952,7 @@ export function ReviewGallery({
   const skipIdeasFocus = useRef(false)
   const vietnam = screen === "vietnam"
   const timing = screen === "timing"
-  const showHome = screen === "trip" || screen === "proposals" || screen === "covered" || screen === "travel" || vietnam || timing
+  const showHome = screen === "trip" || screen === "layout" || screen === "proposals" || screen === "covered" || screen === "travel" || vietnam || timing
   const showProposals = screen === "confirm" || screen === "proposals" || Boolean(proposalId)
   const tripStartDate = vietnam || timing ? "2027-06-11" : "2026-11-18"
   const tripEndDate = vietnam ? "2027-07-02" : timing ? "2027-06-14" : screen === "covered" ? "2026-11-18" : "2026-11-24"

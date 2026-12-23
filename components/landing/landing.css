@@ -366,6 +366,7 @@
 
 .landing-flight {
   padding: 1rem 1.05rem 0.9rem;
+  color: var(--land-ink);
 }
 
 .landing-flight[data-selected="true"] {
@@ -418,10 +419,13 @@
 }
 
 .landing-flight .travel-route-arc__code,
-.landing-flight .travel-route-arc__meta,
+.landing-flight .travel-route-arc__meta {
+  color: currentColor;
+}
+
 .landing-flight .travel-route-arc__dot,
 .landing-flight .travel-route-arc__mark path {
-  fill: var(--land-ink);
+  fill: currentColor;
 }
 
 .landing-flight .travel-route-arc__path,
