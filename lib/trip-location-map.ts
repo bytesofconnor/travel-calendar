@@ -1,6 +1,6 @@
 import type { GeoPlace, PlanType, TravelMode } from "./plan-types.ts"
 
-export type CoordSource = "stored" | "gazetteer" | "seed"
+export type CoordSource = "stored" | "gazetteer" | "geocode"
 
 export type LatLng = {
   lat: number
@@ -37,42 +37,58 @@ export type DayStop = {
   lat: number
   lng: number
   source: CoordSource
+  startTime?: string
+  category?: string
+  neighborhood?: string
 }
 
-export type MapPin = {
+export type DayStopDraft = {
   id: string
-  n: number
-  x: number
-  y: number
+  itemId: string
   label: string
   title: string
+  location: string
+  place?: MapPlace
+  startTime?: string
+  planType?: PlanType
 }
 
-export type MapScene = {
-  width: number
-  height: number
-  pins: MapPin[]
-  route: string
-  distanceKm: number | null
-  distanceLabel: string | null
-  contours: string[]
-  grid: string[]
-  realCoords: boolean
+export type LegMode = "walk" | "hop" | "far"
+
+export type DayLeg = {
+  fromId: string
+  toId: string
+  distanceKm: number
+  distanceLabel: string
+  durationMin: number | null
+  durationLabel: string | null
+  cue: string
+  mode: LegMode
 }
 
-export type MapViewport = {
-  width?: number
-  height?: number
-  padding?: number
+export type DayRoute =
+  | { kind: "hidden" }
+  | {
+      kind: "route"
+      stops: DayStop[]
+      legs: DayLeg[]
+      distanceKm: number
+      distanceLabel: string
+      routeCue: string
+    }
+
+export type StopMap = {
+  stop: DayStop
 }
 
 type GazetteerHit = LatLng & { label: string }
 
-const VIEW_WIDTH = 320
-const VIEW_HEIGHT = 128
-const VIEW_PAD = 18
-const FAR_KM = 80
-const SAME_STOP_KM = 0.05
+export const FAR_KM = 80
+export const DEDUP_KM = 0.05
+export const WALK_MAX_KM = 2
+export const WALK_KMH = 4.8
+export const HOP_KMH = 25
+export const MAP_ATTRIBUTION = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
 
 const GAZETTEER: Record<string, GazetteerHit> = {
   lisbon: { lat: 38.7223, lng: -9.1393, label: "Lisbon" },
@@ -128,6 +144,15 @@ const GAZETTEER: Record<string, GazetteerHit> = {
   cdg: { lat: 49.0097, lng: 2.5479, label: "CDG" },
   nrt: { lat: 35.772, lng: 140.3929, label: "NRT" },
   hnd: { lat: 35.5494, lng: 139.7798, label: "HND" },
+  han: { lat: 21.2212, lng: 105.8072, label: "HAN" },
+  dad: { lat: 16.0439, lng: 108.1994, label: "DAD" },
+  sgn: { lat: 10.8188, lng: 106.652, label: "SGN" },
+  hanoi: { lat: 21.0285, lng: 105.8542, label: "Hanoi" },
+  "noi bai": { lat: 21.2212, lng: 105.8072, label: "Noi Bai" },
+  "hoi an": { lat: 15.8801, lng: 108.338, label: "Hội An" },
+  "ho chi minh city": { lat: 10.8231, lng: 106.6297, label: "Ho Chi Minh City" },
+  "lao cai": { lat: 22.4856, lng: 103.9707, label: "Lao Cai" },
+  "old quarter hotel": { lat: 21.034, lng: 105.85, label: "Old Quarter hotel" },
   alfama: { lat: 38.7129, lng: -9.13, label: "Alfama" },
   "alfama lisbon": { lat: 38.712, lng: -9.13, label: "Alfama, Lisbon" },
   baixa: { lat: 38.7101, lng: -9.1366, label: "Baixa" },
@@ -164,6 +189,13 @@ const GAZETTEER: Record<string, GazetteerHit> = {
 
 const GAZETTEER_KEYS = Object.keys(GAZETTEER).sort((left, right) => right.length - left.length)
 
+const CATEGORY_LABEL: Record<PlanType, string> = {
+  stay: "Stay",
+  flight: "Travel",
+  place: "Activity",
+  note: "Note",
+}
+
 export function normalizePlaceName(value: string): string {
   return value
     .normalize("NFD")
@@ -173,13 +205,13 @@ export function normalizePlaceName(value: string): string {
     .trim()
 }
 
-export function hashName(value: string): number {
-  let hash = 2166136261
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index)
-    hash = Math.imul(hash, 16777619)
-  }
-  return hash >>> 0
+export function privacySafeGeocodeQuery(query: string): string | null {
+  const trimmed = query.trim()
+  if (trimmed.length < 2 || trimmed.length > 80) return null
+  if (trimmed.includes("@")) return null
+  if (/\b(?:https?:\/\/|www\.)/i.test(trimmed)) return null
+  if (/^[A-Za-z]{3}$/.test(trimmed) && !lookupGazetteer(trimmed)) return null
+  return trimmed
 }
 
 function finiteCoord(lat: unknown, lng: unknown): LatLng | null {
@@ -210,18 +242,9 @@ export function lookupGazetteer(name: string): GazetteerHit | null {
   return null
 }
 
-function seedNear(name: string, near: LatLng | null): LatLng {
-  const hash = hashName(normalizePlaceName(name) || name)
-  const latJitter = ((hash % 1000) / 1000 - 0.5) * 0.04
-  const lngJitter = (((hash >>> 10) % 1000) / 1000 - 0.5) * 0.04
-  if (near) return { lat: near.lat + latJitter, lng: near.lng + lngJitter }
-  return { lat: latJitter * 8, lng: lngJitter * 8 }
-}
-
 export function resolveCoordinates(input: {
   location?: string
   place?: MapPlace | null
-  near?: LatLng | null
 }): ResolvedCoord | null {
   const label = input.location?.trim() || input.place?.label?.trim() || input.place?.name?.trim() || ""
   const stored = finiteCoord(input.place?.lat, input.place?.lng)
@@ -240,9 +263,7 @@ export function resolveCoordinates(input: {
     const hit = lookupGazetteer(input.place.name)
     if (hit) return { lat: hit.lat, lng: hit.lng, source: "gazetteer", label: label || hit.label }
   }
-  if (!label) return null
-  const seeded = seedNear(label, input.near ?? null)
-  return { ...seeded, source: "seed", label }
+  return null
 }
 
 export function haversineKm(from: LatLng, to: LatLng): number {
@@ -255,15 +276,231 @@ export function haversineKm(from: LatLng, to: LatLng): number {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-export function formatDistanceKm(km: number): string {
-  if (km < 1) return `${Math.max(1, Math.round(km * 1000))} m`
+export function formatDistanceKm(km: number): string | null {
+  if (!Number.isFinite(km) || km < DEDUP_KM) return null
+  if (km < 1) return `${Math.round(km * 1000)} m`
   if (km < 10) return `${km.toFixed(1)} km`
-  return `${Math.round(km)} km`
+  return `${Math.round(km).toLocaleString("en-US")} km`
+}
+
+export function formatDurationMin(minutes: number): string | null {
+  if (!Number.isFinite(minutes) || minutes < 1) return null
+  const rounded = Math.max(1, Math.round(minutes))
+  if (rounded < 60) return `${rounded} min`
+  const hours = Math.floor(rounded / 60)
+  const rest = rounded % 60
+  if (rest === 0) return `${hours} hr`
+  return `${hours} hr ${rest} min`
+}
+
+export function legModeForDistance(km: number): LegMode {
+  if (km <= WALK_MAX_KM) return "walk"
+  if (km > FAR_KM) return "far"
+  return "hop"
+}
+
+export function buildDayLeg(from: DayStop, to: DayStop): DayLeg | null {
+  const distanceKm = haversineKm(from, to)
+  const distanceLabel = formatDistanceKm(distanceKm)
+  if (distanceLabel == null) return null
+  const mode = legModeForDistance(distanceKm)
+  if (mode === "far") {
+    return {
+      fromId: from.id,
+      toId: to.id,
+      distanceKm,
+      distanceLabel,
+      durationMin: null,
+      durationLabel: null,
+      cue: `~${distanceLabel}`,
+      mode,
+    }
+  }
+  const speed = mode === "walk" ? WALK_KMH : HOP_KMH
+  const durationMin = Math.max(1, Math.round((distanceKm / speed) * 60))
+  const durationLabel = formatDurationMin(durationMin)
+  if (durationLabel == null) return null
+  const verb = mode === "walk" ? "walk" : "ride"
+  return {
+    fromId: from.id,
+    toId: to.id,
+    distanceKm,
+    distanceLabel,
+    durationMin,
+    durationLabel,
+    cue: `~${distanceLabel} · ~${durationLabel} ${verb}`,
+    mode,
+  }
+}
+
+export function routeLegs(stops: readonly DayStop[]): DayLeg[] {
+  const legs: DayLeg[] = []
+  for (let index = 1; index < stops.length; index += 1) {
+    const leg = buildDayLeg(stops[index - 1]!, stops[index]!)
+    if (leg) legs.push(leg)
+  }
+  return legs
+}
+
+export function formatRouteCue(legs: readonly DayLeg[], distanceKm: number): string | null {
+  const distanceLabel = formatDistanceKm(distanceKm)
+  if (distanceLabel == null || legs.length === 0) return null
+  if (legs.some((leg) => leg.mode === "far" || leg.durationMin == null)) return `~${distanceLabel}`
+  const durationMin = legs.reduce((sum, leg) => sum + (leg.durationMin ?? 0), 0)
+  const durationLabel = formatDurationMin(durationMin)
+  if (durationLabel == null) return `~${distanceLabel}`
+  const walkOnly = legs.every((leg) => leg.mode === "walk")
+  return walkOnly ? `~${distanceLabel} · ~${durationLabel} walk` : `~${distanceLabel} · ~${durationLabel}`
+}
+
+export function dayMapSubtitle(stops: readonly DayStop[], legs: readonly DayLeg[]): string {
+  const count = `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`
+  const distanceKm = legs.reduce((sum, leg) => sum + leg.distanceKm, 0)
+  const cue = formatRouteCue(legs, distanceKm)
+  return cue ? `${count} · ${cue}` : count
+}
+
+function coordPair(stop: LatLng): string {
+  return `${stop.lat.toFixed(5)},${stop.lng.toFixed(5)}`
 }
 
 export function mapsHref(stop: LatLng & { label?: string }): string {
-  const query = `${stop.lat.toFixed(5)},${stop.lng.toFixed(5)}`
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+  return googleMapsStopHref(stop)
+}
+
+export function googleMapsStopHref(stop: LatLng): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordPair(stop))}`
+}
+
+export function appleMapsStopHref(stop: LatLng & { label?: string }): string {
+  const query = stop.label?.trim() ? `&q=${encodeURIComponent(stop.label.trim())}` : ""
+  return `https://maps.apple.com/?ll=${encodeURIComponent(coordPair(stop))}${query}`
+}
+
+function mapsRouteTravelMode(stops: readonly LatLng[]): "walking" | "driving" | null {
+  if (stops.length < 2) return null
+  let sawHop = false
+  for (let index = 1; index < stops.length; index += 1) {
+    const km = haversineKm(stops[index - 1]!, stops[index]!)
+    if (km > FAR_KM) return null
+    if (km > WALK_MAX_KM) sawHop = true
+  }
+  return sawHop ? "driving" : "walking"
+}
+
+export function googleMapsRouteHref(stops: readonly LatLng[]): string | null {
+  if (stops.length === 0) return null
+  if (stops.length === 1) return googleMapsStopHref(stops[0]!)
+  const origin = coordPair(stops[0]!)
+  const destination = coordPair(stops[stops.length - 1]!)
+  const middle = stops.slice(1, -1).map(coordPair)
+  const params = new URLSearchParams({
+    api: "1",
+    origin,
+    destination,
+  })
+  const travelMode = mapsRouteTravelMode(stops)
+  if (travelMode) params.set("travelmode", travelMode)
+  if (middle.length > 0) params.set("waypoints", middle.join("|"))
+  return `https://www.google.com/maps/dir/?${params.toString()}`
+}
+
+export function appleMapsRouteHref(stops: readonly LatLng[]): string | null {
+  if (stops.length === 0) return null
+  if (stops.length === 1) return appleMapsStopHref(stops[0]!)
+  const start = coordPair(stops[0]!)
+  const rest = stops.slice(1).map(coordPair)
+  const destination = rest.join("+to:")
+  const travelMode = mapsRouteTravelMode(stops)
+  const flag = travelMode === "walking" ? "w" : travelMode === "driving" ? "d" : null
+  const mode = flag ? `&dirflg=${flag}` : ""
+  return `https://maps.apple.com/?saddr=${encodeURIComponent(start)}&daddr=${encodeURIComponent(destination)}${mode}`
+}
+
+export function greatCirclePath(from: LatLng, to: LatLng, steps = 24): Array<[number, number]> {
+  const toRad = (value: number) => (value * Math.PI) / 180
+  const toDeg = (value: number) => (value * 180) / Math.PI
+  const lat1 = toRad(from.lat)
+  const lng1 = toRad(from.lng)
+  const lat2 = toRad(to.lat)
+  const lng2 = toRad(to.lng)
+  const delta =
+    2 *
+    Math.asin(
+      Math.sqrt(
+        Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lng2 - lng1) / 2) ** 2,
+      ),
+    )
+  if (!Number.isFinite(delta) || delta < 1e-9) {
+    return [
+      [from.lng, from.lat],
+      [to.lng, to.lat],
+    ]
+  }
+  const coords: Array<[number, number]> = []
+  for (let index = 0; index <= steps; index += 1) {
+    if (index === 0) {
+      coords.push([from.lng, from.lat])
+      continue
+    }
+    if (index === steps) {
+      coords.push([to.lng, to.lat])
+      continue
+    }
+    const fraction = index / steps
+    const a = Math.sin((1 - fraction) * delta) / Math.sin(delta)
+    const b = Math.sin(fraction * delta) / Math.sin(delta)
+    const x = a * Math.cos(lat1) * Math.cos(lng1) + b * Math.cos(lat2) * Math.cos(lng2)
+    const y = a * Math.cos(lat1) * Math.sin(lng1) + b * Math.cos(lat2) * Math.sin(lng2)
+    const z = a * Math.sin(lat1) + b * Math.sin(lat2)
+    coords.push([toDeg(Math.atan2(y, x)), toDeg(Math.atan2(z, Math.sqrt(x * x + y * y)))])
+  }
+  return coords
+}
+
+export function curvedLegPath(from: LatLng, to: LatLng, steps = 28): Array<[number, number]> {
+  const path = greatCirclePath(from, to, steps)
+  if (path.length < 3) return path
+  const start = path[0]!
+  const end = path[path.length - 1]!
+  const dx = end[0] - start[0]
+  const dy = end[1] - start[1]
+  const length = Math.hypot(dx, dy) || 1
+  const bulge = Math.min(0.012, Math.max(0.0018, length * 0.12))
+  const nx = -dy / length
+  const ny = dx / length
+  return path.map((point, index) => {
+    if (index === 0 || index === path.length - 1) return point
+    const t = index / (path.length - 1)
+    const lift = Math.sin(Math.PI * t) * bulge
+    return [point[0] + nx * lift, point[1] + ny * lift]
+  })
+}
+
+export function pinPixelOffsets(stops: readonly DayStop[]): Map<string, [number, number]> {
+  const offsets = new Map<string, [number, number]>()
+  for (let left = 0; left < stops.length; left += 1) {
+    for (let right = left + 1; right < stops.length; right += 1) {
+      const km = haversineKm(stops[left]!, stops[right]!)
+      if (km < DEDUP_KM || km >= 0.12) continue
+      if (!offsets.has(stops[right]!.id)) offsets.set(stops[right]!.id, [16, -12])
+    }
+  }
+  return offsets
+}
+
+function neighborhoodFrom(label: string, place?: MapPlace): string | undefined {
+  const city = place?.city?.trim()
+  if (city) return city
+  const parts = label.split(",").map((part) => part.trim()).filter(Boolean)
+  if (parts.length >= 2) return parts[0]
+  return undefined
+}
+
+function categoryFrom(planType?: PlanType, travelMode?: TravelMode): string | undefined {
+  if (travelMode === "walk") return "Walk"
+  if (planType) return CATEGORY_LABEL[planType]
+  return undefined
 }
 
 function isTravel(item: MapItem): boolean {
@@ -278,17 +515,9 @@ function covering(item: MapItem, date: string): boolean {
   return item.startDate <= date && end >= date
 }
 
-type DraftStop = {
-  id: string
-  itemId: string
-  label: string
-  title: string
-  location: string
-  place?: MapPlace
-}
-
-function draftsForItem(item: MapItem, date: string): DraftStop[] {
+function draftsForItem(item: MapItem, date: string): DayStopDraft[] {
   if (!covering(item, date)) return []
+  const extras = { startTime: item.startTime, planType: item.planType }
   if (isTravel(item) && item.locationTo?.trim()) {
     const origin = resolveCoordinates({ location: item.location, place: item.place })
     const dest = resolveCoordinates({ location: item.locationTo, place: item.placeTo })
@@ -304,6 +533,7 @@ function draftsForItem(item: MapItem, date: string): DraftStop[] {
             title: item.title,
             location: item.locationTo,
             place: item.placeTo,
+            ...extras,
           },
         ]
       }
@@ -316,12 +546,13 @@ function draftsForItem(item: MapItem, date: string): DraftStop[] {
             title: item.title,
             location: item.location,
             place: item.place,
+            ...extras,
           },
         ]
       }
       return []
     }
-    const local: DraftStop[] = []
+    const local: DayStopDraft[] = []
     if (item.location.trim()) {
       local.push({
         id: `${item.id}-from`,
@@ -330,6 +561,7 @@ function draftsForItem(item: MapItem, date: string): DraftStop[] {
         title: item.title,
         location: item.location,
         place: item.place,
+        ...extras,
       })
     }
     if (item.locationTo.trim()) {
@@ -340,6 +572,7 @@ function draftsForItem(item: MapItem, date: string): DraftStop[] {
         title: item.title,
         location: item.locationTo,
         place: item.placeTo,
+        ...extras,
       })
     }
     return local
@@ -354,55 +587,78 @@ function draftsForItem(item: MapItem, date: string): DraftStop[] {
       title: item.title,
       location: location || item.place?.name || item.title,
       place: item.place,
+      ...extras,
     },
   ]
 }
 
-export function dayStops(items: readonly MapItem[], date: string): DayStop[] {
-  const drafts = items.flatMap((item) => draftsForItem(item, date))
-  const known: LatLng[] = []
-  for (const draft of drafts) {
-    const resolved = resolveCoordinates({ location: draft.location, place: draft.place })
-    if (resolved && resolved.source !== "seed") known.push(resolved)
+export function dayStopDrafts(items: readonly MapItem[], date: string): DayStopDraft[] {
+  return items.flatMap((item) => draftsForItem(item, date))
+}
+
+function locateDraft(draft: DayStopDraft, geocoded?: LatLng | null): DayStop | null {
+  const resolved = resolveCoordinates({ location: draft.location, place: draft.place })
+  const point = resolved ?? (geocoded ? finiteCoord(geocoded.lat, geocoded.lng) : null)
+  if (!point) return null
+  const label = resolved?.label ?? draft.label
+  return {
+    id: draft.id,
+    itemId: draft.itemId,
+    n: 0,
+    label,
+    title: draft.title,
+    lat: point.lat,
+    lng: point.lng,
+    source: resolved?.source ?? "geocode",
+    startTime: draft.startTime,
+    category: categoryFrom(draft.planType),
+    neighborhood: neighborhoodFrom(label, draft.place),
   }
-  const near =
-    known.length > 0
-      ? {
-          lat: known.reduce((sum, point) => sum + point.lat, 0) / known.length,
-          lng: known.reduce((sum, point) => sum + point.lng, 0) / known.length,
-        }
-      : null
-  const stops = drafts.flatMap((draft, index) => {
-    const resolved = resolveCoordinates({ location: draft.location, place: draft.place, near })
-    if (!resolved) return []
-    return [
-      {
-        id: draft.id,
-        itemId: draft.itemId,
-        n: index + 1,
-        label: resolved.label,
-        title: draft.title,
-        lat: resolved.lat,
-        lng: resolved.lng,
-        source: resolved.source,
-      },
-    ]
-  })
-  return dedupeStops(stops)
 }
 
-function sameStop(left: DayStop, right: DayStop): boolean {
-  if (normalizePlaceName(left.label) === normalizePlaceName(right.label)) return true
-  return haversineKm(left, right) < SAME_STOP_KM
-}
-
-function dedupeStops(stops: readonly DayStop[]): DayStop[] {
+export function distinctStops(stops: readonly DayStop[]): DayStop[] {
   const kept: DayStop[] = []
   for (const stop of stops) {
-    if (kept.some((prev) => sameStop(prev, stop))) continue
-    kept.push(stop)
+    const duplicate = kept.some((prior) => {
+      if (normalizePlaceName(prior.label) === normalizePlaceName(stop.label)) return true
+      return haversineKm(prior, stop) < DEDUP_KM
+    })
+    if (!duplicate) kept.push(stop)
   }
   return kept.map((stop, index) => ({ ...stop, n: index + 1 }))
+}
+
+export function routeDistanceKm(stops: readonly DayStop[]): number | null {
+  if (stops.length < 2) return null
+  let distanceKm = 0
+  for (let index = 1; index < stops.length; index += 1) {
+    distanceKm += haversineKm(stops[index - 1]!, stops[index]!)
+  }
+  return distanceKm
+}
+
+export function dayRouteFromStops(stops: readonly DayStop[]): DayRoute {
+  const distinct = distinctStops(stops)
+  if (distinct.length < 2) return { kind: "hidden" }
+  const distanceKm = routeDistanceKm(distinct)
+  const distanceLabel = distanceKm == null ? null : formatDistanceKm(distanceKm)
+  if (distanceKm == null || distanceLabel == null) return { kind: "hidden" }
+  const legs = routeLegs(distinct)
+  const routeCue = formatRouteCue(legs, distanceKm) ?? `~${distanceLabel}`
+  return { kind: "route", stops: distinct, legs, distanceKm, distanceLabel, routeCue }
+}
+
+export function dayStops(items: readonly MapItem[], date: string): DayStop[] {
+  return distinctStops(
+    dayStopDrafts(items, date).flatMap((draft) => {
+      const stop = locateDraft(draft)
+      return stop ? [stop] : []
+    }),
+  )
+}
+
+export function dayRoute(items: readonly MapItem[], date: string): DayRoute {
+  return dayRouteFromStops(dayStops(items, date))
 }
 
 export function stopFromItem(item: MapItem): DayStop | null {
@@ -421,131 +677,41 @@ export function stopFromItem(item: MapItem): DayStop | null {
     lat: resolved.lat,
     lng: resolved.lng,
     source: resolved.source,
+    startTime: item.startTime,
+    category: categoryFrom(item.planType, item.travelMode),
+    neighborhood: neighborhoodFrom(resolved.label, item.place),
   }
 }
 
-function contourPaths(seed: string, width: number, height: number): string[] {
-  const hash = hashName(seed)
-  const paths: string[] = []
-  for (let ring = 0; ring < 5; ring += 1) {
-    const cx = 28 + ((hash >>> (ring * 3)) % Math.max(1, width - 56))
-    const cy = 22 + ((hash >>> (ring * 5 + 2)) % Math.max(1, height - 44))
-    const rx = 18 + ((hash >>> (ring + 4)) % 36)
-    const ry = 10 + ((hash >>> (ring + 7)) % 22)
-    const wobble = 3 + (ring % 3)
-    const points: string[] = []
-    for (let step = 0; step <= 16; step += 1) {
-      const angle = (step / 16) * Math.PI * 2
-      const wave = Math.sin(angle * (2 + ring) + ring) * wobble
-      const x = cx + Math.cos(angle) * (rx + wave)
-      const y = cy + Math.sin(angle) * (ry + wave * 0.6)
-      points.push(`${step === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
-    }
-    paths.push(`${points.join(" ")} Z`)
-  }
-  return paths
-}
-
-function gridLines(seed: string, width: number, height: number): string[] {
-  const hash = hashName(`${seed}:grid`)
-  const tilt = ((hash % 9) - 4) * 0.4
-  const lines: string[] = []
-  for (let x = 16; x < width; x += 28) {
-    lines.push(`M${x} 0 L${(x + tilt * height).toFixed(1)} ${height}`)
-  }
-  for (let y = 14; y < height; y += 22) {
-    lines.push(`M0 ${y} L${width} ${(y + tilt * 8).toFixed(1)}`)
-  }
-  return lines
-}
-
-function spreadPins(pins: MapPin[]): MapPin[] {
-  const seen = new Map<string, number>()
-  return pins.map((pin) => {
-    const key = `${Math.round(pin.x)}:${Math.round(pin.y)}`
-    const count = seen.get(key) ?? 0
-    seen.set(key, count + 1)
-    if (count === 0) return pin
-    const angle = count * 1.2
-    return {
-      ...pin,
-      x: pin.x + Math.cos(angle) * 10,
-      y: pin.y + Math.sin(angle) * 10,
-    }
-  })
-}
-
-export function projectStops(stops: readonly DayStop[], viewport: MapViewport = {}): MapScene | null {
-  if (stops.length === 0) return null
-  const width = viewport.width ?? VIEW_WIDTH
-  const height = viewport.height ?? VIEW_HEIGHT
-  const padding = viewport.padding ?? VIEW_PAD
-  const meanLat = stops.reduce((sum, stop) => sum + stop.lat, 0) / stops.length
-  const lngScale = Math.max(0.2, Math.cos((meanLat * Math.PI) / 180))
-  const xs = stops.map((stop) => stop.lng * lngScale)
-  const ys = stops.map((stop) => stop.lat)
-  let minX = Math.min(...xs)
-  let maxX = Math.max(...xs)
-  let minY = Math.min(...ys)
-  let maxY = Math.max(...ys)
-  if (maxX - minX < 0.002) {
-    minX -= 0.01
-    maxX += 0.01
-  }
-  if (maxY - minY < 0.002) {
-    minY -= 0.01
-    maxY += 0.01
-  }
-  const innerW = Math.max(1, width - padding * 2)
-  const innerH = Math.max(1, height - padding * 2)
-  const scale = Math.min(innerW / (maxX - minX), innerH / (maxY - minY))
-  const usedW = (maxX - minX) * scale
-  const usedH = (maxY - minY) * scale
-  const offsetX = padding + (innerW - usedW) / 2
-  const offsetY = padding + (innerH - usedH) / 2
-  const pins = spreadPins(
-    stops.map((stop) => ({
-      id: stop.id,
-      n: stop.n,
-      x: offsetX + (stop.lng * lngScale - minX) * scale,
-      y: offsetY + (maxY - stop.lat) * scale,
-      label: stop.label,
-      title: stop.title,
-    })),
-  )
-  const route = pins.map((pin, index) => `${index === 0 ? "M" : "L"}${pin.x.toFixed(1)} ${pin.y.toFixed(1)}`).join(" ")
-  const realCoords = stops.every((stop) => stop.source !== "seed")
-  let distanceKm: number | null = null
-  if (realCoords && stops.length >= 2) {
-    distanceKm = 0
-    for (let index = 1; index < stops.length; index += 1) {
-      distanceKm += haversineKm(stops[index - 1]!, stops[index]!)
-    }
-  }
-  const seed = stops.map((stop) => stop.label).join("|")
-  return {
-    width,
-    height,
-    pins,
-    route: stops.length >= 2 ? route : "",
-    distanceKm,
-    distanceLabel: distanceKm == null ? null : formatDistanceKm(distanceKm),
-    contours: contourPaths(seed, width, height),
-    grid: gridLines(seed, width, height),
-    realCoords,
-  }
-}
-
-export function dayRouteScene(items: readonly MapItem[], date: string, viewport?: MapViewport): MapScene | null {
-  const stops = dayStops(items, date)
-  if (stops.length < 2) return null
-  return projectStops(stops, viewport)
-}
-
-export function stopScene(item: MapItem, viewport?: MapViewport): { stop: DayStop; scene: MapScene } | null {
+export function stopMap(item: MapItem): StopMap | null {
   const stop = stopFromItem(item)
   if (!stop) return null
-  const scene = projectStops([stop], viewport)
-  if (!scene) return null
-  return { stop, scene }
+  return { stop }
+}
+
+export function locateDrafts(
+  drafts: readonly DayStopDraft[],
+  geocoded: ReadonlyMap<string, LatLng> = new Map(),
+): DayStop[] {
+  return distinctStops(
+    drafts.flatMap((draft) => {
+      const stop = locateDraft(draft, geocoded.get(normalizePlaceName(draft.location) || draft.location))
+      return stop ? [stop] : []
+    }),
+  )
+}
+
+export function unresolvedQueries(drafts: readonly DayStopDraft[]): string[] {
+  const seen = new Set<string>()
+  const queries: string[] = []
+  for (const draft of drafts) {
+    if (resolveCoordinates({ location: draft.location, place: draft.place })) continue
+    const query = privacySafeGeocodeQuery(draft.location)
+    if (!query) continue
+    const key = normalizePlaceName(query)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    queries.push(query)
+  }
+  return queries
 }
