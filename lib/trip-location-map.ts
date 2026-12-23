@@ -338,6 +338,13 @@ export function formatRouteCue(legs: readonly DayLeg[], distanceKm: number): str
   return walkOnly ? `~${distanceLabel} · ~${durationLabel} walk` : `~${distanceLabel} · ~${durationLabel}`
 }
 
+export function dayMapSubtitle(stops: readonly DayStop[], legs: readonly DayLeg[]): string {
+  const count = `${stops.length} ${stops.length === 1 ? "stop" : "stops"}`
+  const distanceKm = legs.reduce((sum, leg) => sum + leg.distanceKm, 0)
+  const cue = formatRouteCue(legs, distanceKm)
+  return cue ? `${count} · ${cue}` : count
+}
+
 function coordPair(stop: LatLng): string {
   return `${stop.lat.toFixed(5)},${stop.lng.toFixed(5)}`
 }

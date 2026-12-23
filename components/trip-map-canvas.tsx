@@ -4,13 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 
 import { mapPoolCap, sharedMapPool } from "@/lib/map-pool"
 import { jauntMapStyle, mapThemeColorsFromPalette, type MapThemeColors } from "@/lib/map-style"
-import {
-  MAP_ATTRIBUTION,
-  curvedLegPath,
-  pinPixelOffsets,
-  routeLegs,
-  type DayStop,
-} from "@/lib/trip-location-map"
+import { curvedLegPath, pinPixelOffsets, routeLegs, type DayStop } from "@/lib/trip-location-map"
 
 const ROUTE_SOURCE = "jaunt-route"
 const WALK_CASING = "jaunt-route-walk-casing"
@@ -246,15 +240,6 @@ function paintRoute(map: MapLibreMap, stops: readonly DayStop[], colors: MapThem
   source?.setData(routeCollection(stops))
 }
 
-function collapseAttribution(root: HTMLElement) {
-  const attrib = root.querySelector("details.maplibregl-ctrl-attrib")
-  if (attrib instanceof HTMLDetailsElement) {
-    attrib.open = true
-    attrib.classList.remove("maplibregl-compact")
-    attrib.classList.add("maplibregl-compact-show")
-  }
-}
-
 export function TripMapCanvas({
   stops,
   activeId,
@@ -403,7 +388,7 @@ export function TripMapCanvas({
         }
         const bounds = new maplibre.LngLatBounds()
         for (const stop of current) bounds.extend([stop.lng, stop.lat])
-        liveMap.fitBounds(bounds, { padding: 64, maxZoom: 14, duration: 0 })
+        liveMap.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 0 })
       })
     }
 
@@ -433,12 +418,6 @@ export function TripMapCanvas({
         map?.remove()
         return
       }
-      map.addControl(
-        new maplibreRef.current!.AttributionControl({
-        compact: false,
-        customAttribution: MAP_ATTRIBUTION,
-        }),
-      )
       mapRef.current = map
       timeout = window.setTimeout(fail, LOAD_TIMEOUT_MS)
 
@@ -467,7 +446,6 @@ export function TripMapCanvas({
         paintRoute(map, stopsRef.current, nextColors, reducedRef.current)
         syncMarkers(maplibreRef.current, map)
         fitLive(map, maplibreRef.current)
-        collapseAttribution(root)
         markReady()
       })
 
@@ -590,7 +568,7 @@ export function TripMapCanvas({
       }
       const bounds = new maplibre.LngLatBounds()
       for (const stop of stops) bounds.extend([stop.lng, stop.lat])
-      map.fitBounds(bounds, { padding: 72, maxZoom: 14, duration: reducedMotion ? 0 : 380 })
+      map.fitBounds(bounds, { padding: 56, maxZoom: 14, duration: reducedMotion ? 0 : 380 })
     })
   }, [fitNonce, stops, reducedMotion])
 

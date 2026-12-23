@@ -12,6 +12,7 @@ import {
   appleMapsStopHref,
   buildDayLeg,
   curvedLegPath,
+  dayMapSubtitle,
   formatRouteCue,
   googleMapsRouteHref,
   googleMapsStopHref,
@@ -243,6 +244,9 @@ test("leg cues stay honest and never print 1 m", () => {
   assert.equal(route.legs.length, 1)
   assert.ok(formatRouteCue(route.legs, route.distanceKm))
   assert.equal(routeLegs(route.stops).length, 1)
+  assert.equal(dayMapSubtitle(route.stops, route.legs), `2 stops · ${route.routeCue}`)
+  assert.doesNotMatch(dayMapSubtitle(route.stops, route.legs), /Walk the route/)
+  assert.doesNotMatch(dayMapSubtitle(route.stops, route.legs), /walk/)
 })
 
 test("Apple and Google Maps URLs cover a stop and a multi-stop route", () => {

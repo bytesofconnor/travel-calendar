@@ -6,21 +6,25 @@ import { useEffect, useMemo, useState } from "react"
 import { geocodeStopName } from "@/lib/client-geocode"
 import { geocodeMissingQueries } from "@/lib/photon-geocode"
 import {
-  appleMapsRouteHref,
-  appleMapsStopHref,
   dayRouteFromStops,
   dayStopDrafts,
-  googleMapsRouteHref,
-  googleMapsStopHref,
   locateDrafts,
   stopFromItem,
   unresolvedQueries,
+  type DayLeg,
   type DayStop,
   type MapItem,
 } from "@/lib/trip-location-map"
 import { browserIsOffline } from "@/lib/offline-status"
 import { cn } from "@/lib/utils"
 
+import {
+  ExpandMapButton,
+  FallbackNotice,
+  MapAttribution,
+  MapsActions,
+  StopTimeline,
+} from "./trip-map-chrome"
 import "./trip-mini-map.css"
 
 const TripMapCanvas = dynamic(() => import("./trip-map-canvas").then((mod) => mod.TripMapCanvas), {
@@ -87,25 +91,6 @@ function StopLegend({
   )
 }
 
-function MapsLinks({ stop, stops }: { stop: DayStop; stops?: readonly DayStop[] }) {
-  const google = stops && stops.length > 1 ? googleMapsRouteHref(stops) : googleMapsStopHref(stop)
-  const apple = stops && stops.length > 1 ? appleMapsRouteHref(stops) : appleMapsStopHref(stop)
-  return (
-    <div className="trip-mini-map__maps-row">
-      {apple ? (
-        <a className="trip-mini-map__maps" href={apple} target="_blank" rel="noreferrer">
-          Open in Apple Maps
-        </a>
-      ) : null}
-      {google ? (
-        <a className="trip-mini-map__maps" href={google} target="_blank" rel="noreferrer">
-          {stops && stops.length > 1 ? "Open route in Google Maps" : "Open in Google Maps"}
-        </a>
-      ) : null}
-    </div>
-  )
-}
-
 function FallbackStops({
   stops,
   legs,
@@ -114,40 +99,15 @@ function FallbackStops({
   onRetry,
 }: {
   stops: readonly DayStop[]
-  legs?: ReadonlyArray<{ toId: string; cue: string }>
+  legs?: readonly DayLeg[]
   activeId: string | null
   onSelect: (id: string) => void
   onRetry: () => void
 }) {
   return (
     <div className="trip-mini-map__fallback-wrap" data-map-fallback="stops">
-      <ol className="trip-mini-map__fallback">
-        {stops.map((stop) => {
-          const leg = legs?.find((entry) => entry.toId === stop.id)
-          return (
-            <li key={stop.id}>
-              {leg ? <p className="trip-mini-map__leg">{leg.cue}</p> : null}
-              <button
-                type="button"
-                className="trip-mini-map__stop trip-mini-map__fallback-row"
-                aria-pressed={activeId === stop.id}
-                onClick={() => onSelect(stop.id)}
-              >
-                <span className="trip-mini-map__num trip-mini-map__pin">{stop.n}</span>
-                <span className="trip-mini-map__stop-copy">
-                  <span className="trip-mini-map__stop-name">{stop.label}</span>
-                  <span className="trip-mini-map__stop-meta">
-                    {[stop.startTime, stop.neighborhood, stop.category].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-      <button type="button" className="trip-mini-map__ctrl" onClick={onRetry}>
-        Retry
-      </button>
+      <FallbackNotice onRetry={onRetry} />
+      <StopTimeline stops={stops} legs={legs} activeId={activeId} onSelect={onSelect} />
     </div>
   )
 }
@@ -244,18 +204,21 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
         {showFallback ? (
           <FallbackStops stops={[stop]} activeId={stop.id} onSelect={() => undefined} onRetry={retry} />
         ) : (
-          <TripMapCanvas
-            key={retryNonce}
-            stops={[stop]}
-            activeId={stop.id}
-            interactive="cooperative"
-            reducedMotion={reducedMotion}
-            onFail={() => setMapFailed(true)}
-          />
+          <>
+            <TripMapCanvas
+              key={retryNonce}
+              stops={[stop]}
+              activeId={stop.id}
+              interactive="cooperative"
+              reducedMotion={reducedMotion}
+              onFail={() => setMapFailed(true)}
+            />
+            <MapAttribution />
+          </>
         )}
         <div className="trip-mini-map__foot">
           <span className="trip-mini-map__label">{stop.label}</span>
-          <MapsLinks stop={stop} />
+          <MapsActions stop={stop} />
         </div>
       </figure>
     )
@@ -299,6 +262,7 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
                 <div className="trip-mini-map__canvas trip-mini-map__canvas--pending" aria-hidden="true" />
               )}
             </div>
+            <MapAttribution />
             {selectedId ? <StopPopover stop={active} leg={incoming} /> : null}
             <StopLegend
               stops={route.stops}
@@ -309,10 +273,8 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
           </>
         )}
         <div className="trip-mini-map__foot">
-          <button type="button" className="trip-mini-map__ctrl" onClick={() => setSheetOpen(true)}>
-            Expand map
-          </button>
-          <MapsLinks stop={active} stops={route.stops} />
+          <ExpandMapButton onClick={() => setSheetOpen(true)} />
+          <MapsActions stop={active} stops={route.stops} route />
         </div>
         <TripDayMapSheet
           open={sheetOpen}

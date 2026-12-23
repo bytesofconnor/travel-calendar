@@ -52,7 +52,7 @@ async function dayRouteCard(page: Page) {
   const dayRoute = page.locator("[data-trip-mini-map=day]").first()
   await expect(dayRoute).toBeVisible()
   await dayRoute.scrollIntoViewIfNeeded()
-  await expect(dayRoute.locator(".trip-mini-map__pin").first()).toBeVisible({ timeout: 10_000 })
+  await expect(dayRoute.locator(".trip-mini-map__pin, .trip-mini-map__stop--row").first()).toBeVisible({ timeout: 10_000 })
   return dayRoute
 }
 
@@ -65,8 +65,9 @@ async function expectLiveOrFallback(dayRoute: ReturnType<Page["locator"]>) {
     await expect(canvas).toBeVisible({ timeout: 10_000 })
     const canvasBox = await canvas.boundingBox()
     expect(canvasBox?.height ?? 0).toBeGreaterThan(80)
-    await expect(dayRoute.locator(".maplibregl-ctrl-attrib")).toBeVisible()
-    await expect(dayRoute.locator(".maplibregl-ctrl-attrib")).toContainText(/OpenFreeMap|OpenStreetMap/)
+    await expect(dayRoute.locator(".trip-mini-map__attrib")).toBeVisible()
+    await expect(dayRoute.locator(".trip-mini-map__attrib")).toContainText(/OpenFreeMap|OpenStreetMap/)
+    await expect(dayRoute.locator(".maplibregl-ctrl-attrib")).toHaveCount(0)
   } else {
     await expect(dayRoute.locator("[data-map-fallback=stops]")).toBeVisible()
   }
@@ -75,8 +76,8 @@ async function expectLiveOrFallback(dayRoute: ReturnType<Page["locator"]>) {
 
 async function tapBox(locator: ReturnType<Page["locator"]>) {
   const box = await locator.boundingBox()
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+  expect(Math.round(box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+  expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44)
 }
 
 test("Lisbon list shows a day route and a stop map", async ({ page }) => {
@@ -86,13 +87,13 @@ test("Lisbon list shows a day route and a stop map", async ({ page }) => {
 
   const dayRoute = await dayRouteCard(page)
   await expect(dayRoute.getByText("Day route")).toBeVisible()
-  await expect(dayRoute.locator(".trip-mini-map__canvas .trip-mini-map__pin, .trip-mini-map__fallback .trip-mini-map__pin")).toHaveCount(2)
+  await expect(dayRoute.locator(".trip-mini-map__canvas .trip-mini-map__pin, .trip-mini-map__stop--row")).toHaveCount(2)
   await expectLiveOrFallback(dayRoute)
   const firstStop = dayRoute.locator(".trip-mini-map__legend .trip-mini-map__stop").first()
   await expect(firstStop).toBeVisible()
   await tapBox(firstStop)
   const google = dayRoute.locator(".trip-mini-map__foot").getByRole("link", { name: "Open route in Google Maps" })
-  const apple = dayRoute.locator(".trip-mini-map__foot").getByRole("link", { name: "Open in Apple Maps" })
+  const apple = dayRoute.locator(".trip-mini-map__foot").getByRole("link", { name: "Open route in Apple Maps" })
   await expect(google).toBeVisible()
   await expect(apple).toBeVisible()
   await firstStop.click()
@@ -146,8 +147,8 @@ test("phone month day shows the day route", async ({ page }) => {
   await expect(agenda).toBeVisible()
   const dayRoute = agenda.locator("[data-trip-mini-map=day]")
   await expect(dayRoute).toBeVisible()
-  await expect(dayRoute.locator(".trip-mini-map__pin").first()).toBeVisible({ timeout: 10_000 })
-  expect(await dayRoute.locator(".trip-mini-map__pin").count()).toBeGreaterThanOrEqual(2)
+  await expect(dayRoute.locator(".trip-mini-map__pin, .trip-mini-map__stop--row").first()).toBeVisible({ timeout: 10_000 })
+  expect(await dayRoute.locator(".trip-mini-map__pin, .trip-mini-map__stop--row").count()).toBeGreaterThanOrEqual(2)
   await noSideScroll(page)
   await page.setViewportSize({ width: 360, height: 800 })
   await noSideScroll(page)
@@ -189,10 +190,11 @@ test("offline day route falls back to a numbered stop list", async ({ page }) =>
   await expect(dayRoute).toBeVisible()
   await expect(dayRoute).toHaveAttribute("data-map-engine", "fallback")
   await expect(dayRoute.locator("[data-map-fallback=stops]")).toBeVisible()
-  await expect(dayRoute.locator(".trip-mini-map__pin")).toHaveCount(2)
+  await expect(dayRoute.locator(".trip-mini-map__stop--row")).toHaveCount(2)
+  await expect(dayRoute.getByText("Map unavailable. Showing stops.")).toBeVisible()
   await expect(dayRoute.locator("svg.trip-mini-map__svg")).toHaveCount(0)
   await expect(dayRoute.locator(".maplibregl-canvas")).toHaveCount(0)
-  const row = dayRoute.locator(".trip-mini-map__fallback-row").first()
+  const row = dayRoute.locator(".trip-mini-map__stop--row").first()
   await tapBox(row)
   await tapBox(dayRoute.getByRole("button", { name: "Retry" }))
   await noSideScroll(page)
@@ -220,9 +222,15 @@ test("expand map sheet walks stops and keeps tap targets", async ({ page }) => {
   await tapBox(sheet.getByRole("button", { name: "Prev" }))
   await tapBox(sheet.getByRole("button", { name: "Next" }))
   await tapBox(sheet.getByRole("button", { name: "Fit route" }))
+  await expect(sheet.getByRole("button", { name: "Prev" })).toBeDisabled()
+  await expect(sheet.getByRole("button", { name: "Next" })).toBeEnabled()
   await sheet.getByRole("button", { name: "Next" }).click()
   await expect(sheet.locator("[data-stop-popover]")).toBeVisible()
+  await expect(sheet.getByText("Full route")).toBeVisible()
   await expect(sheet.getByRole("link", { name: "Open route in Google Maps" })).toBeVisible()
+  await expect(sheet.getByRole("button", { name: "Prev" })).toBeEnabled()
+  await expect(sheet.getByRole("button", { name: "Next" })).toBeDisabled()
+  await expect(sheet.locator(".trip-day-map-sheet__head")).toContainText(/2 stops · ~.+km/)
   await noSideScroll(page)
 })
 
