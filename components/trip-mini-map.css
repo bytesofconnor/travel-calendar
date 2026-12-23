@@ -54,6 +54,14 @@
 .trip-mini-map__stage {
   position: relative;
   min-width: 0;
+  cursor: pointer;
+}
+
+.trip-mini-map .trip-mini-map__canvas,
+.trip-mini-map .maplibregl-canvas-container,
+.trip-mini-map .maplibregl-canvas {
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 .trip-mini-map__canvas,

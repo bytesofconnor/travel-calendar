@@ -265,6 +265,34 @@ test("expand map sheet walks stops and keeps tap targets", async ({ page }) => {
   await noSideScroll(page)
 })
 
+test("tapping a flight route preview opens the sheet and Next selects LIS", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openTrip(page)
+  await showFullTrip(page)
+  await page.getByRole("button", { name: /Flight: TAP to Lisbon/ }).click()
+  const dialog = page.getByRole("dialog", { name: "TAP to Lisbon" })
+  const flightMap = dialog.locator("[data-trip-mini-map=stop]")
+  await expect(flightMap).toBeVisible()
+  await expect(flightMap.getByText("Route map")).toBeVisible()
+  if ((await flightMap.getAttribute("data-map-engine")) === "maplibre") {
+    await expect(flightMap.locator(".trip-mini-map__canvas .trip-mini-map__pin")).toHaveCount(2, { timeout: 12_000 })
+  }
+  await flightMap.locator(".trip-mini-map__stage").click()
+  const sheet = page.locator("[data-day-map-sheet=open]")
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole("heading", { name: "Route map" })).toBeVisible()
+  await expect(sheet.getByRole("button", { name: "Prev" })).toBeDisabled()
+  await expect(sheet.getByRole("button", { name: "Next" })).toBeEnabled()
+  await sheet.getByRole("button", { name: "Next" }).click()
+  const lis = sheet.locator(".trip-mini-map__stop--row").filter({ hasText: "LIS" })
+  await expect(lis).toHaveAttribute("aria-pressed", "true")
+  await expect(sheet.locator("[data-stop-popover]")).toHaveAttribute("data-stop-popover", /-to$/)
+  await expect(sheet.locator("[data-stop-popover]")).toContainText(/^2 /)
+  await expect(sheet.getByRole("button", { name: "Prev" })).toBeEnabled()
+  await expect(sheet.getByRole("button", { name: "Next" })).toBeDisabled()
+  await noSideScroll(page)
+})
+
 async function expectUnclippedPins(map: ReturnType<Page["locator"]>, minPad = 10) {
   const canvas = map.locator(".trip-mini-map__canvas")
   await expect(canvas).toBeVisible()

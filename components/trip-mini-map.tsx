@@ -215,6 +215,8 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
   const selectedId = hoverId ?? activeId
   const active = dayStops.find((entry) => entry.id === selectedId) ?? dayStops[0] ?? null
   const incoming = active && route.kind === "route" ? (route.legs.find((leg) => leg.toId === active.id) ?? null) : null
+  const itemActiveId =
+    itemStops.find((entry) => entry.id === activeId)?.id ?? itemStops[0]?.id ?? null
 
   const retry = () => {
     setMapFailed(false)
@@ -241,13 +243,13 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
           <FallbackStops
             stops={itemStops}
             legs={itemLegs}
-            activeId={stop.id}
-            onSelect={() => undefined}
+            activeId={itemActiveId}
+            onSelect={(id) => setActiveId(id)}
             onRetry={retry}
           />
         ) : (
           <>
-            <div className="trip-mini-map__stage">
+            <div className="trip-mini-map__stage" onClick={() => setSheetOpen(true)}>
               {!sheetOpen ? (
                 <TripMapCanvas
                   key={retryNonce}
@@ -275,12 +277,12 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
           title={routeMap ? "Route map" : "Stop map"}
           stops={itemStops}
           legs={itemLegs}
-          activeId={stop.id}
+          activeId={itemActiveId}
           reducedMotion={reducedMotion}
           failed={showFallback}
           onFail={() => setMapFailed(true)}
           onRetry={retry}
-          onSelect={() => undefined}
+          onSelect={(id) => setActiveId(id)}
         />
       </figure>
     )
@@ -308,7 +310,7 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
           />
         ) : (
           <>
-            <div className="trip-mini-map__stage">
+            <div className="trip-mini-map__stage" onClick={() => setSheetOpen(true)}>
               {!sheetOpen ? (
                 <TripMapCanvas
                   key={retryNonce}
