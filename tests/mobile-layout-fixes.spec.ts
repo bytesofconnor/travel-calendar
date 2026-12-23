@@ -175,7 +175,7 @@ test("DC weekend hides stacked same-city routes and keeps the departure hop", as
   const route = departure.locator("[data-trip-mini-map=day]")
   await expect(route).toBeVisible()
   await expect(route.locator(".trip-mini-map__stop-name")).toHaveText(["Washington DC", "MSP"])
-  await expect(route.locator(".trip-mini-map__meta")).toHaveText("1492 km")
+  await expect(route.locator(".trip-mini-map__meta")).toHaveText("~1492 km · ~59 hr 40 min")
   await noSideScroll(page)
 })
 
