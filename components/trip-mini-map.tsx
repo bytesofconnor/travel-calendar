@@ -9,10 +9,14 @@ import {
   dayRouteFromStops,
   dayStopDrafts,
   locateDrafts,
-  stopFromItem,
+  normalizePlaceName,
+  routeLegs,
+  stopsFromItem,
+  unresolvedItemQueries,
   unresolvedQueries,
   type DayLeg,
   type DayStop,
+  type LatLng,
   type MapItem,
 } from "@/lib/trip-location-map"
 import { browserIsOffline } from "@/lib/offline-status"
@@ -91,6 +95,45 @@ function StopLegend({
   )
 }
 
+function locateItemStops(item: MapItem, found: ReadonlyMap<string, LatLng>): DayStop[] {
+  const local = stopsFromItem(item)
+  const originQuery = item.location.trim() || item.place?.name?.trim() || ""
+  const destQuery = item.locationTo?.trim() || item.placeTo?.name?.trim() || ""
+  const built: DayStop[] = [...local]
+  if (built.length === 0 && originQuery) {
+    const point = found.get(normalizePlaceName(originQuery))
+    if (point) {
+      built.push({
+        id: destQuery ? `${item.id}-from` : item.id,
+        itemId: item.id,
+        n: 1,
+        label: originQuery,
+        title: item.title,
+        lat: point.lat,
+        lng: point.lng,
+        source: "geocode",
+        startTime: item.startTime,
+      })
+    }
+  }
+  if (destQuery && !built.some((stop) => stop.id.endsWith("-to"))) {
+    const point = found.get(normalizePlaceName(destQuery))
+    if (point) {
+      built.push({
+        id: `${item.id}-to`,
+        itemId: item.id,
+        n: built.length + 1,
+        label: destQuery,
+        title: item.title,
+        lat: point.lat,
+        lng: point.lng,
+        source: "geocode",
+      })
+    }
+  }
+  return built.map((stop, index) => ({ ...stop, n: index + 1 }))
+}
+
 function FallbackStops({
   stops,
   legs,
@@ -115,7 +158,7 @@ function FallbackStops({
 export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) {
   const drafts = useMemo(() => (items && date ? dayStopDrafts(items, date) : []), [items, date])
   const [stops, setStops] = useState<DayStop[]>(() => locateDrafts(drafts))
-  const [stop, setStop] = useState<DayStop | null>(() => (item ? stopFromItem(item) : null))
+  const [itemStops, setItemStops] = useState<DayStop[]>(() => (item ? stopsFromItem(item) : []))
   const [activeId, setActiveId] = useState<string | null>(null)
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [offline, setOffline] = useState(false)
@@ -145,24 +188,13 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
     setActiveId(null)
     const controller = new AbortController()
     if (item) {
-      const local = stopFromItem(item)
-      setStop(local)
-      if (local) return () => controller.abort()
-      const query = item.location.trim() || item.place?.name?.trim() || ""
-      if (!query) return () => controller.abort()
-      void geocodeStopName(query, controller.signal).then((point) => {
-        if (controller.signal.aborted || !point) return
-        setStop({
-          id: item.id,
-          itemId: item.id,
-          n: 1,
-          label: query,
-          title: item.title,
-          lat: point.lat,
-          lng: point.lng,
-          source: "geocode",
-          startTime: item.startTime,
-        })
+      const local = stopsFromItem(item)
+      setItemStops(local)
+      const missing = unresolvedItemQueries(item)
+      if (missing.length === 0) return () => controller.abort()
+      void geocodeMissingQueries(missing, (query) => geocodeStopName(query, controller.signal)).then((found) => {
+        if (controller.signal.aborted) return
+        setItemStops(locateItemStops(item, found))
       })
       return () => controller.abort()
     }
@@ -190,36 +222,66 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
   }
 
   if (item) {
-    if (!stop) return null
+    if (itemStops.length === 0) return null
+    const stop = itemStops[0]!
+    const itemLegs = routeLegs(itemStops)
+    const routeMap = itemStops.length > 1
+    const label = routeMap ? itemStops.map((entry) => entry.label).join(" → ") : stop.label
     return (
       <figure
         className={cn("trip-mini-map", className)}
         data-trip-mini-map="stop"
         data-map-engine={showFallback ? "fallback" : "maplibre"}
-        aria-label={`Stop map for ${stop.label}`}
+        aria-label={routeMap ? `Route map for ${label}` : `Stop map for ${stop.label}`}
       >
         <figcaption className="trip-mini-map__head">
-          <p className="trip-mini-map__kicker">Stop map</p>
+          <p className="trip-mini-map__kicker">{routeMap ? "Route map" : "Stop map"}</p>
         </figcaption>
         {showFallback ? (
-          <FallbackStops stops={[stop]} activeId={stop.id} onSelect={() => undefined} onRetry={retry} />
+          <FallbackStops
+            stops={itemStops}
+            legs={itemLegs}
+            activeId={stop.id}
+            onSelect={() => undefined}
+            onRetry={retry}
+          />
         ) : (
           <>
-            <TripMapCanvas
-              key={retryNonce}
-              stops={[stop]}
-              activeId={stop.id}
-              interactive="cooperative"
-              reducedMotion={reducedMotion}
-              onFail={() => setMapFailed(true)}
-            />
+            <div className="trip-mini-map__stage">
+              {!sheetOpen ? (
+                <TripMapCanvas
+                  key={retryNonce}
+                  stops={itemStops}
+                  activeId={null}
+                  interactive="preview"
+                  reducedMotion={reducedMotion}
+                  onFail={() => setMapFailed(true)}
+                />
+              ) : (
+                <div className="trip-mini-map__canvas trip-mini-map__canvas--pending" aria-hidden="true" />
+              )}
+            </div>
             <MapAttribution />
           </>
         )}
         <div className="trip-mini-map__foot">
-          <span className="trip-mini-map__label">{stop.label}</span>
-          <MapsActions stop={stop} />
+          <span className="trip-mini-map__label">{label}</span>
+          <ExpandMapButton onClick={() => setSheetOpen(true)} />
+          <MapsActions stop={stop} stops={itemStops} route={routeMap} />
         </div>
+        <TripDayMapSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          title={routeMap ? "Route map" : "Stop map"}
+          stops={itemStops}
+          legs={itemLegs}
+          activeId={stop.id}
+          reducedMotion={reducedMotion}
+          failed={showFallback}
+          onFail={() => setMapFailed(true)}
+          onRetry={retry}
+          onSelect={() => undefined}
+        />
       </figure>
     )
   }
@@ -252,7 +314,7 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
                   key={retryNonce}
                   stops={route.stops}
                   activeId={selectedId}
-                  interactive="cooperative"
+                  interactive="preview"
                   reducedMotion={reducedMotion}
                   onFail={() => setMapFailed(true)}
                   onSelect={(id) => setActiveId(id)}
@@ -279,6 +341,7 @@ export function TripMiniMap({ className, item, items, date }: TripMiniMapProps) 
         <TripDayMapSheet
           open={sheetOpen}
           onOpenChange={setSheetOpen}
+          title="Day map"
           stops={route.stops}
           legs={route.legs}
           activeId={selectedId}

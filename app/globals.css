@@ -3001,7 +3001,7 @@
     max-width: 100%;
     margin-top: 0.45rem;
     padding-right: 0.35rem;
-    overflow: hidden;
+    overflow: visible;
     pointer-events: none;
     color: inherit;
   }
@@ -3024,8 +3024,8 @@
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 320 / 56;
-    overflow: hidden;
+    aspect-ratio: 320 / 64;
+    overflow: visible;
   }
 
   .travel-route-arc__code {
@@ -4857,6 +4857,10 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
+}
+
+.plan-sheet__body > * {
+  flex-shrink: 0;
 }
 
 .plan-sheet [data-slot="dialog-header"] {

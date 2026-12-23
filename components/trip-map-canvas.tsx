@@ -23,7 +23,7 @@ type StyleSpecification = import("maplibre-gl").StyleSpecification
 export type TripMapCanvasProps = {
   stops: readonly DayStop[]
   activeId: string | null
-  interactive: "cooperative" | "full"
+  interactive: "preview" | "full"
   reducedMotion: boolean
   fitNonce?: number
   onFail: () => void
@@ -95,6 +95,7 @@ function pinElement(
   stop: DayStop,
   active: boolean,
   total: number,
+  preview: boolean,
   onSelect?: (id: string) => void,
   onHover?: (id: string | null) => void,
 ): HTMLButtonElement {
@@ -106,6 +107,10 @@ function pinElement(
   pin.dataset.role = stop.n === 1 ? "start" : stop.n === total ? "end" : "mid"
   pin.setAttribute("aria-label", `${stop.n} ${stop.label}`)
   pin.setAttribute("aria-pressed", active ? "true" : "false")
+  if (preview) {
+    pin.tabIndex = -1
+    pin.setAttribute("aria-hidden", "true")
+  }
   const badge = document.createElement("span")
   badge.className = "trip-mini-map__pin-badge"
   badge.textContent = String(stop.n)
@@ -342,6 +347,9 @@ export function TripMapCanvas({
     let resize: ResizeObserver | null = null
     let tileErrors = 0
     let gotTile = false
+    let lastWidth = 0
+    let lastHeight = 0
+    let framedAt = 0
 
     const fail = () => {
       if (settled || cancelled) return
@@ -357,6 +365,8 @@ export function TripMapCanvas({
       onReadyRef.current?.()
     }
 
+    const preview = interactive === "preview"
+
     const syncMarkers = (maplibre: MapLibreModule, liveMap: MapLibreMap) => {
       for (const marker of markersRef.current) marker.remove()
       const offsets = pinPixelOffsets(stopsRef.current)
@@ -366,8 +376,9 @@ export function TripMapCanvas({
             stop,
             activeRef.current === stop.id,
             stopsRef.current.length,
-            (id) => onSelectRef.current?.(id),
-            (id) => onHoverRef.current?.(id),
+            preview,
+            preview ? undefined : (id) => onSelectRef.current?.(id),
+            preview ? undefined : (id) => onHoverRef.current?.(id),
           ),
           anchor: "center",
           offset: offsets.get(stop.id) ?? [0, 0],
@@ -378,17 +389,30 @@ export function TripMapCanvas({
       })
     }
 
+    const fitPadding = (liveMap: MapLibreMap) => {
+      const box = liveMap.getContainer()
+      const side = Math.min(box.clientWidth || 0, box.clientHeight || 0)
+      return Math.max(52, Math.min(76, Math.round(side * 0.2)))
+    }
+
     const fitLive = (liveMap: MapLibreMap, maplibre: MapLibreModule) => {
       const current = stopsRef.current
       if (current.length === 0) return
+      if (!liveMap.getContainer().clientWidth || !liveMap.getContainer().clientHeight) return
       withPreservedScroll(root, () => {
+        liveMap.resize()
+        const padding = fitPadding(liveMap)
         if (current.length === 1) {
-          liveMap.jumpTo({ center: [current[0]!.lng, current[0]!.lat], zoom: 14 })
+          liveMap.jumpTo({
+            center: [current[0]!.lng, current[0]!.lat],
+            zoom: 13.6,
+            padding: { top: padding, bottom: padding, left: padding, right: padding },
+          })
           return
         }
         const bounds = new maplibre.LngLatBounds()
         for (const stop of current) bounds.extend([stop.lng, stop.lat])
-        liveMap.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 0 })
+        liveMap.fitBounds(bounds, { padding, maxZoom: 14, duration: 0 })
       })
     }
 
@@ -406,7 +430,8 @@ export function TripMapCanvas({
           dragRotate: false,
           pitchWithRotate: false,
           touchPitch: false,
-          cooperativeGestures: interactive === "cooperative",
+          interactive: interactive === "full",
+          cooperativeGestures: false,
           canvasContextAttributes: { preserveDrawingBuffer: true },
         })
         restoreScroll()
@@ -439,14 +464,24 @@ export function TripMapCanvas({
         markReady()
       })
 
-      map.on("load", () => {
-        if (!map || !maplibreRef.current) return
-        const nextColors = readMapThemeColors()
-        withPreservedScroll(root, () => map?.resize())
-        paintRoute(map, stopsRef.current, nextColors, reducedRef.current)
+      const settleFit = () => {
+        if (cancelled || !map || !maplibreRef.current) return
+        paintRoute(map, stopsRef.current, readMapThemeColors(), reducedRef.current)
         syncMarkers(maplibreRef.current, map)
         fitLive(map, maplibreRef.current)
+        framedAt = Date.now()
+      }
+
+      map.on("load", () => {
+        if (!map || !maplibreRef.current) return
+        settleFit()
         markReady()
+        window.requestAnimationFrame(() => {
+          settleFit()
+          window.requestAnimationFrame(() => settleFit())
+        })
+        window.setTimeout(() => settleFit(), 240)
+        void document.fonts?.ready.then(() => settleFit())
       })
 
       map.on("idle", () => {
@@ -468,11 +503,26 @@ export function TripMapCanvas({
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] })
 
       resize = new ResizeObserver(() => {
-        if (!mapRef.current || !maplibreRef.current) return
-        withPreservedScroll(root, () => mapRef.current?.resize())
-        fitLive(mapRef.current, maplibreRef.current)
+        const liveMap = mapRef.current
+        const maplibre = maplibreRef.current
+        if (!liveMap || !maplibre) return
+        const box = liveMap.getContainer()
+        const width = box.clientWidth
+        const height = box.clientHeight
+        if (!width || !height) return
+        if (width === lastWidth && height === lastHeight) return
+        lastWidth = width
+        lastHeight = height
+        if (!liveMap.loaded()) return
+        if (!preview && framedAt && Date.now() - framedAt > 500) {
+          liveMap.resize()
+          return
+        }
+        fitLive(liveMap, maplibre)
+        framedAt = Date.now()
       })
       resize.observe(root)
+      if (hostRef.current) resize.observe(hostRef.current)
 
       if (!reducedRef.current) {
         let step = 0
@@ -536,8 +586,9 @@ export function TripMapCanvas({
           stop,
           activeId === stop.id,
           stops.length,
-          (id) => onSelectRef.current?.(id),
-          (id) => onHoverRef.current?.(id),
+          interactive === "preview",
+          interactive === "preview" ? undefined : (id) => onSelectRef.current?.(id),
+          interactive === "preview" ? undefined : (id) => onHoverRef.current?.(id),
         ),
         anchor: "center",
         offset: offsets.get(stop.id) ?? [0, 0],
@@ -547,7 +598,7 @@ export function TripMapCanvas({
       return marker
     })
     const active = stops.find((stop) => stop.id === activeId)
-    if (active) {
+    if (active && interactive === "full") {
       withPreservedScroll(map.getContainer(), () => {
         if (reducedMotion) map.jumpTo({ center: [active.lng, active.lat] })
         else map.easeTo({ center: [active.lng, active.lat], duration: 420 })
@@ -555,20 +606,28 @@ export function TripMapCanvas({
       const pin = markersRef.current.find((marker) => marker.getElement().dataset.stopId === active.id)
       pin?.getElement().setAttribute("data-active", "true")
     }
-  }, [stops, activeId, reducedMotion])
+  }, [stops, activeId, reducedMotion, interactive])
+
 
   useEffect(() => {
     const map = mapRef.current
     const maplibre = maplibreRef.current
     if (!map || !maplibre || fitNonce === 0) return
     withPreservedScroll(map.getContainer(), () => {
+      map.resize()
+      const box = map.getContainer()
+      const padding = Math.max(52, Math.min(76, Math.round(Math.min(box.clientWidth, box.clientHeight) * 0.2)))
       if (stops.length === 1) {
-        map.jumpTo({ center: [stops[0]!.lng, stops[0]!.lat], zoom: 14 })
+        map.jumpTo({
+          center: [stops[0]!.lng, stops[0]!.lat],
+          zoom: 13.6,
+          padding: { top: padding, bottom: padding, left: padding, right: padding },
+        })
         return
       }
       const bounds = new maplibre.LngLatBounds()
       for (const stop of stops) bounds.extend([stop.lng, stop.lat])
-      map.fitBounds(bounds, { padding: 56, maxZoom: 14, duration: reducedMotion ? 0 : 380 })
+      map.fitBounds(bounds, { padding, maxZoom: 14, duration: reducedMotion ? 0 : 380 })
     })
   }, [fitNonce, stops, reducedMotion])
 
