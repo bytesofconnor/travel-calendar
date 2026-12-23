@@ -10,10 +10,13 @@ import { SpectrumHairline, TripCover } from "@/components/trip-cover"
 /**
  * Trip chrome that List and Month share. The cover and toolbar are the same
  * in both views. On a tall desktop the toolbar sticks and the cover scrolls
- * away. On a phone the whole header scrolls away, and a compact bar fades in
- * on the same glass. Switching views swaps the stage and returns the scroller
- * to the top. A day opened from Month sets preserveScroll so that reset does
- * not run after the list has already placed the day under the toolbar.
+ * away. On a phone the header scrolls away, and a compact bar fades in
+ * on the same glass. A tall phone sticks the toolbar under the status bar
+ * until that bar appears. A short phone leaves the toolbar in flow, and the
+ * compact bar appears before the toolbar reaches the status bar. Switching
+ * views swaps the stage and returns the scroller to the top. A day opened
+ * from Month sets preserveScroll so that reset does not run after the list
+ * has already placed the day under the toolbar.
  */
 export function TripWorkspace({
   mode,
@@ -126,6 +129,13 @@ export function TripWorkspace({
   )
 }
 
+function usedSafeTop(scroller: HTMLElement) {
+  const column = scroller.closest(".page-frame__column")
+  if (!(column instanceof HTMLElement)) return 0
+  const height = Number.parseFloat(getComputedStyle(column, "::before").height)
+  return Number.isFinite(height) ? height : 0
+}
+
 function usePhoneCompact(scrollRef: RefObject<HTMLDivElement | null>) {
   const [compact, setCompact] = useState(false)
 
@@ -139,10 +149,20 @@ function usePhoneCompact(scrollRef: RefObject<HTMLDivElement | null>) {
         setCompact(false)
         return
       }
-      const mast = scroller.querySelector<HTMLElement>("[data-trip-mast]")
       const toolbar = scroller.querySelector<HTMLElement>("[data-trip-toolbar]")
-      const height = (mast?.offsetHeight ?? 0) + (toolbar?.offsetHeight ?? 0)
-      setCompact(height > 0 && scroller.scrollTop > height - 1)
+      if (!toolbar) {
+        setCompact(false)
+        return
+      }
+      if (getComputedStyle(toolbar).position === "sticky") {
+        const mast = scroller.querySelector<HTMLElement>("[data-trip-mast]")
+        const height = (mast?.offsetHeight ?? 0) + toolbar.offsetHeight
+        setCompact(height > 0 && scroller.scrollTop > height - 1)
+        return
+      }
+      const safeTop = usedSafeTop(scroller)
+      const limit = scroller.getBoundingClientRect().top + safeTop
+      setCompact(scroller.scrollTop > 0 && toolbar.getBoundingClientRect().top <= limit + 1)
     }
 
     update()

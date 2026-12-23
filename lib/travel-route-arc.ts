@@ -36,7 +36,30 @@ const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const IATA = /^[A-Z]{3}$/
 const PAREN_IATA = /\(([A-Za-z]{3})\)\s*$/
-const SHORT_LABEL_MAX = 16
+const SHORT_LABEL_MAX = 6
+const PLACE_CODES: Record<string, string> = {
+  "san francisco": "SFO",
+  "san francisco international": "SFO",
+  "rio de janeiro": "GIG",
+  "washington": "WAS",
+  "washington dc": "WAS",
+  "washington d c": "WAS",
+  "new york": "NYC",
+  "new york city": "NYC",
+  philadelphia: "PHL",
+  lisbon: "LIS",
+  porto: "OPO",
+  minneapolis: "MSP",
+  chicago: "ORD",
+  "los angeles": "LAX",
+  seattle: "SEA",
+  boston: "BOS",
+  miami: "MIA",
+  london: "LHR",
+  paris: "CDG",
+  tokyo: "HND",
+  hanoi: "HAN",
+}
 
 type Endpoint = {
   raw: string
@@ -57,13 +80,33 @@ function iataFrom(value: string): string | null {
   return null
 }
 
+function normalizePlace(value: string): string {
+  return clean(value)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+}
+
+function placeCode(value: string): string | null {
+  const key = normalizePlace(value)
+  if (!key) return null
+  if (PLACE_CODES[key]) return PLACE_CODES[key]
+  const stripped = key
+    .replace(/\b(international|airport|intl)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  return stripped && PLACE_CODES[stripped] ? PLACE_CODES[stripped] : null
+}
+
 function shortCity(value: string): string {
   const text = clean(value)
   if (text.length <= SHORT_LABEL_MAX) return text
-  const cut = text.slice(0, SHORT_LABEL_MAX)
-  const space = cut.lastIndexOf(" ")
-  const clipped = (space >= 6 ? cut.slice(0, space) : cut).trim()
-  return clipped || text.slice(0, SHORT_LABEL_MAX)
+  const words = text.split(" ").filter((word) => !/^(station|hall|international|airport|the)$/i.test(word))
+  const pick = (words.length > 1 ? words[words.length - 1] : words[0]) ?? text
+  if (pick.length <= SHORT_LABEL_MAX) return pick
+  return pick.slice(0, SHORT_LABEL_MAX)
 }
 
 function endpoint(
@@ -73,7 +116,13 @@ function endpoint(
 ): Endpoint | null {
   const raw = clean(location) || clean(place?.code) || clean(place?.name) || clean(place?.label)
   if (!raw) return null
-  const code = iataFrom(raw) || iataFrom(place?.code ?? "")
+  const code =
+    iataFrom(raw) ||
+    iataFrom(place?.code ?? "") ||
+    placeCode(raw) ||
+    placeCode(place?.name ?? "") ||
+    placeCode(place?.city ?? "") ||
+    placeCode(place?.label ?? "")
   const short = code ?? shortCity(raw)
   if (!short) return null
   const labelSource = clean(place?.label) || clean(place?.name) || raw

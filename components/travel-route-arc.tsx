@@ -14,7 +14,7 @@ const MODE_MARK: Record<TravelRouteArc["mode"], string> = {
 
 function RouteMark({ mode }: { mode: TravelRouteArc["mode"] }) {
   return (
-    <g className="travel-route-arc__mark" transform="translate(148 18)">
+    <g className="travel-route-arc__mark" transform="translate(148 8)">
       <circle cx="12" cy="12" r="11" />
       <path d={MODE_MARK[mode]} />
     </g>
@@ -31,42 +31,43 @@ export function TravelRouteArc({
   const route = travelRouteArc(item)
   if (!route) return null
   const meta = [route.duration, route.timezoneShift].filter(Boolean).join("  ·  ")
-  const word = "\u200B"
   const visibleName = [route.origin, route.destination, meta].filter(Boolean).join(" ")
   const dashed = route.mode !== "flight"
   return (
     <span className={`travel-route-arc travel-route-arc--${size}`} data-travel-route-arc={route.mode}>
-      <svg
-        className="travel-route-arc__svg"
-        viewBox="0 0 320 78"
-        role="img"
-        aria-label={visibleName}
-        focusable="false"
-      >
-        <text className="travel-route-arc__code" x="8" y="28" textAnchor="start">
+      <span className="travel-route-arc__ends">
+        <span className="travel-route-arc__code travel-route-arc__code--from" title={route.originLabel ?? route.origin}>
           {route.origin}
-          {word}
-        </text>
-        <text className="travel-route-arc__code" x="312" y="28" textAnchor="end">
+          {"\u200B"}
+        </span>
+        <svg
+          className="travel-route-arc__svg"
+          viewBox="0 0 320 56"
+          role="img"
+          aria-label={visibleName}
+          focusable="false"
+        >
+          <path
+            className={dashed ? "travel-route-arc__path travel-route-arc__path--dash" : "travel-route-arc__path"}
+            d="M18 36 C 78 8, 242 8, 302 36"
+            fill="none"
+          />
+          <circle className="travel-route-arc__dot" cx="18" cy="36" r="3.25" />
+          <circle className="travel-route-arc__dot" cx="302" cy="36" r="3.25" />
+          <path className="travel-route-arc__arrow" d="M296 30.5 306 36 296 41.5" fill="none" />
+          <RouteMark mode={route.mode} />
+        </svg>
+        <span className="travel-route-arc__code travel-route-arc__code--to" title={route.destinationLabel ?? route.destination}>
           {route.destination}
-          {word}
-        </text>
-        <path
-          className={dashed ? "travel-route-arc__path travel-route-arc__path--dash" : "travel-route-arc__path"}
-          d="M18 48 C 78 18, 242 18, 302 48"
-          fill="none"
-        />
-        <circle className="travel-route-arc__dot" cx="18" cy="48" r="3.25" />
-        <circle className="travel-route-arc__dot" cx="302" cy="48" r="3.25" />
-        <path className="travel-route-arc__arrow" d="M296 42.5 306 48 296 53.5" fill="none" />
-        <RouteMark mode={route.mode} />
-        {meta ? (
-          <text className="travel-route-arc__meta" x="160" y="72" textAnchor="middle">
-            {meta}
-            {word}
-          </text>
-        ) : null}
-      </svg>
+          {"\u200B"}
+        </span>
+      </span>
+      {meta ? (
+        <span className="travel-route-arc__meta">
+          {meta}
+          {"\u200B"}
+        </span>
+      ) : null}
     </span>
   )
 }

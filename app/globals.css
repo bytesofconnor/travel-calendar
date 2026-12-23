@@ -296,6 +296,18 @@
     --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
   }
 
+  .page-frame__column::before {
+    content: "";
+    position: absolute;
+    z-index: 39;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: var(--safe-top);
+    background: var(--background);
+    pointer-events: none;
+  }
+
   /* List and Month share this scrollport. It runs to the screen edge.
      The glass is one overlay on the add column, 56px plus the home
      indicator, not a second box under Month. The gradient is the solid
@@ -1138,7 +1150,9 @@
     }
   }
 
-  /* The full phone header scrolls away. A compact bar pins in its place. */
+  /* The full phone header scrolls away. A compact bar pins in its place.
+     Short screens keep the toolbar in normal flow so it cannot cover focus.
+     Taller phones stick the toolbar under the status bar until that bar appears. */
   @media (max-width: 767px) {
     .story-chrome-sticky {
       position: static;
@@ -1151,6 +1165,14 @@
     .story-scroll[data-compact="true"] > .trip-mast,
     .story-scroll[data-compact="true"] .trip-toolbar__chrome {
       visibility: hidden;
+    }
+  }
+
+  @media (max-width: 767px) and (min-height: 32rem) {
+    .story-chrome-sticky {
+      position: sticky;
+      top: var(--safe-top);
+      z-index: 30;
     }
   }
 
@@ -1168,8 +1190,8 @@
     justify-content: flex-end;
     gap: 2px;
     box-sizing: border-box;
-    height: calc(96px + var(--safe-top));
-    padding: var(--safe-top) max(var(--layout-gutter), var(--safe-right)) 2px
+    height: calc(96px + max(var(--safe-top), env(safe-area-inset-top, 0px)));
+    padding: max(var(--safe-top), env(safe-area-inset-top, 0px)) max(var(--layout-gutter), var(--safe-right)) 2px
       max(var(--layout-gutter), var(--safe-left));
     /* Solid paper first. Where color-mix works, an 86% wash plus a second
        paper layer keep the list illegible even when a snapshot skips the blur. */
@@ -2972,12 +2994,16 @@
   }
 
   .travel-route-arc {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
     width: min(100%, 22rem);
     max-width: 100%;
     margin-top: 0.45rem;
+    padding-right: 0.35rem;
     overflow: hidden;
     pointer-events: none;
+    color: inherit;
   }
 
   .travel-route-arc--detail {
@@ -2986,30 +3012,48 @@
     margin-bottom: 0.15rem;
   }
 
+  .travel-route-arc__ends {
+    display: grid;
+    grid-template-columns: minmax(0, 4.25rem) minmax(0, 1fr) minmax(0, 4.25rem);
+    align-items: center;
+    column-gap: 0.35rem;
+    min-width: 0;
+  }
+
   .travel-route-arc__svg {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 320 / 78;
-    overflow: visible;
+    aspect-ratio: 320 / 56;
+    overflow: hidden;
   }
 
   .travel-route-arc__code {
-    fill: var(--foreground);
+    min-width: 0;
+    overflow: hidden;
+    color: currentColor;
     font-family: var(--font-archivo), "Archivo", "Segoe UI", sans-serif;
     font-size: 18px;
     font-weight: 800;
     font-style: italic;
     font-stretch: 110%;
     letter-spacing: -0.03em;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .travel-route-arc__code--to {
+    text-align: right;
   }
 
   .travel-route-arc__meta {
-    fill: var(--foreground);
+    color: currentColor;
     font-family: var(--font-dm-sans), "DM Sans", "Segoe UI", sans-serif;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
+    text-align: center;
   }
 
   .travel-route-arc__path {
@@ -3023,11 +3067,11 @@
   }
 
   .travel-route-arc__dot {
-    fill: var(--foreground);
+    fill: currentColor;
   }
 
   .travel-route-arc__arrow {
-    stroke: var(--foreground);
+    stroke: currentColor;
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -3040,7 +3084,7 @@
   }
 
   .travel-route-arc__mark path {
-    fill: var(--foreground);
+    fill: currentColor;
   }
 
   .travel-route-arc[data-travel-route-arc="train"] .travel-route-arc__path,
@@ -3059,7 +3103,10 @@
 
   @media (forced-colors: active) {
     .travel-route-arc__code,
-    .travel-route-arc__meta,
+    .travel-route-arc__meta {
+      color: CanvasText;
+    }
+
     .travel-route-arc__dot,
     .travel-route-arc__mark path {
       fill: CanvasText;
