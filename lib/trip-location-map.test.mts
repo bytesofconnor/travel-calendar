@@ -208,6 +208,7 @@ test("distance never reports 0 m or 1 m", () => {
   assert.equal(formatDistanceKm(0.05), "50 m")
   assert.equal(formatDistanceKm(0.42), "420 m")
   assert.equal(formatDistanceKm(2.34), "2.3 km")
+  assert.equal(formatDistanceKm(1491.8), "1,492 km")
 })
 
 test("a single stop map has no route distance", () => {
@@ -260,9 +261,60 @@ test("Apple and Google Maps URLs cover a stop and a multi-stop route", () => {
   assert.match(google ?? "", /google\.com\/maps\/dir/)
   assert.match(google ?? "", /origin=/)
   assert.match(google ?? "", /destination=/)
+  assert.match(google ?? "", /travelmode=driving/)
   assert.match(apple ?? "", /saddr=/)
   assert.match(apple ?? "", /daddr=/)
+  assert.match(apple ?? "", /dirflg=d/)
   assert.doesNotMatch(google ?? "", /key=/)
+  assert.doesNotMatch(google ?? "", /travelmode=walking/)
+})
+
+test("far legs omit duration and Maps links drop a forced travel mode", () => {
+  const dc = stop({ id: "dc", label: "Washington DC", lat: 38.9072, lng: -77.0369 })
+  const capitol = stop({ id: "capitol", label: "Capitol", lat: 38.8899, lng: -77.0091 })
+  const msp = stop({ id: "msp", label: "MSP", lat: 44.8848, lng: -93.2223 })
+  const walkFrom = stop({ id: "alfama", label: "Alfama", lat: 38.7129, lng: -9.13 })
+  const walkTo = stop({ id: "mouraria", label: "Mouraria", lat: 38.716, lng: -9.135 })
+
+  const far = buildDayLeg(dc, msp)
+  assert.ok(far)
+  assert.equal(far?.mode, "far")
+  assert.equal(far?.durationMin, null)
+  assert.equal(far?.durationLabel, null)
+  assert.equal(far?.cue, "~1,492 km")
+  assert.doesNotMatch(far?.cue ?? "", /hr|min|ride|walk/)
+  assert.equal(formatRouteCue([far!], far!.distanceKm), "~1,492 km")
+
+  const short = buildDayLeg(dc, capitol)
+  assert.ok(short)
+  assert.notEqual(short?.mode, "far")
+  const mixedDistance = short!.distanceKm + far!.distanceKm
+  const mixedCue = formatRouteCue([short!, far!], mixedDistance)
+  assert.equal(mixedCue, `~${formatDistanceKm(mixedDistance)}`)
+  assert.doesNotMatch(mixedCue ?? "", /hr|min/)
+  assert.equal(dayMapSubtitle([dc, capitol, msp], [short!, far!]), `3 stops · ${mixedCue}`)
+
+  const walkGoogle = googleMapsRouteHref([walkFrom, walkTo])
+  const walkApple = appleMapsRouteHref([walkFrom, walkTo])
+  assert.match(walkGoogle ?? "", /travelmode=walking/)
+  assert.match(walkApple ?? "", /dirflg=w/)
+
+  const hopGoogle = googleMapsRouteHref([dc, capitol])
+  const hopApple = appleMapsRouteHref([dc, capitol])
+  assert.match(hopGoogle ?? "", /travelmode=driving/)
+  assert.match(hopApple ?? "", /dirflg=d/)
+  assert.doesNotMatch(hopGoogle ?? "", /travelmode=walking/)
+
+  const farGoogle = googleMapsRouteHref([dc, msp])
+  const farApple = appleMapsRouteHref([dc, msp])
+  assert.doesNotMatch(farGoogle ?? "", /travelmode=/)
+  assert.doesNotMatch(farApple ?? "", /dirflg=/)
+  assert.doesNotMatch(farGoogle ?? "", /key=/)
+
+  const mixedGoogle = googleMapsRouteHref([dc, capitol, msp])
+  const mixedApple = appleMapsRouteHref([dc, capitol, msp])
+  assert.doesNotMatch(mixedGoogle ?? "", /travelmode=/)
+  assert.doesNotMatch(mixedApple ?? "", /dirflg=/)
 })
 
 test("curved legs keep the endpoints and add in-between points", () => {
@@ -331,6 +383,16 @@ const dcMuseum: MapItem = {
   planType: "place",
 }
 
+const dcReturn: MapItem = {
+  id: "dc_return",
+  title: "DC to MN",
+  location: "DC",
+  locationTo: "MSP",
+  startDate: "2027-06-14",
+  endDate: "2027-06-14",
+  planType: "flight",
+}
+
 test("same coordinates collapse to one stop and hide a one-place day route", () => {
   const arrival = dayStops([dcFlight, dcStay], "2027-06-11")
   assert.equal(arrival.length, 1)
@@ -376,4 +438,18 @@ test("a collapsed day route never reports a 0 m or 1 m hop", () => {
   assert.equal(formatDistanceKm(0), null)
   assert.notEqual(formatDistanceKm(0), "0 m")
   assert.notEqual(formatDistanceKm(0.001), "1 m")
+})
+
+test("a DC departure hop keeps distance and drops the ground-speed duration", () => {
+  const route = dayRoute([dcStay, dcReturn], "2027-06-14")
+  assert.equal(route.kind, "route")
+  if (route.kind !== "route") return
+  assert.deepEqual(
+    route.stops.map((entry) => entry.label),
+    ["Washington DC", "MSP"],
+  )
+  assert.equal(route.legs[0]?.mode, "far")
+  assert.equal(route.routeCue, "~1,492 km")
+  assert.doesNotMatch(route.routeCue, /hr|min/)
+  assert.equal(dayMapSubtitle(route.stops, route.legs), "2 stops · ~1,492 km")
 })

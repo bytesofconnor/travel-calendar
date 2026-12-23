@@ -182,7 +182,7 @@ function ensureRouteLayers(map: MapLibreMap, colors: MapThemeColors, reducedMoti
       id: HOP_CASING,
       type: "line",
       source: ROUTE_SOURCE,
-      filter: ["==", ["get", "mode"], "hop"],
+      filter: ["in", ["get", "mode"], ["literal", ["hop", "far"]]],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: casing,
     })
@@ -192,7 +192,7 @@ function ensureRouteLayers(map: MapLibreMap, colors: MapThemeColors, reducedMoti
       id: HOP_LINE,
       type: "line",
       source: ROUTE_SOURCE,
-      filter: ["==", ["get", "mode"], "hop"],
+      filter: ["in", ["get", "mode"], ["literal", ["hop", "far"]]],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
         "line-color": colors.accent,

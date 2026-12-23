@@ -53,15 +53,15 @@ export type DayStopDraft = {
   planType?: PlanType
 }
 
-export type LegMode = "walk" | "hop"
+export type LegMode = "walk" | "hop" | "far"
 
 export type DayLeg = {
   fromId: string
   toId: string
   distanceKm: number
   distanceLabel: string
-  durationMin: number
-  durationLabel: string
+  durationMin: number | null
+  durationLabel: string | null
   cue: string
   mode: LegMode
 }
@@ -83,7 +83,7 @@ export type StopMap = {
 
 type GazetteerHit = LatLng & { label: string }
 
-const FAR_KM = 80
+export const FAR_KM = 80
 export const DEDUP_KM = 0.05
 export const WALK_MAX_KM = 2
 export const WALK_KMH = 4.8
@@ -280,7 +280,7 @@ export function formatDistanceKm(km: number): string | null {
   if (!Number.isFinite(km) || km < DEDUP_KM) return null
   if (km < 1) return `${Math.round(km * 1000)} m`
   if (km < 10) return `${km.toFixed(1)} km`
-  return `${Math.round(km)} km`
+  return `${Math.round(km).toLocaleString("en-US")} km`
 }
 
 export function formatDurationMin(minutes: number): string | null {
@@ -294,7 +294,9 @@ export function formatDurationMin(minutes: number): string | null {
 }
 
 export function legModeForDistance(km: number): LegMode {
-  return km <= WALK_MAX_KM ? "walk" : "hop"
+  if (km <= WALK_MAX_KM) return "walk"
+  if (km > FAR_KM) return "far"
+  return "hop"
 }
 
 export function buildDayLeg(from: DayStop, to: DayStop): DayLeg | null {
@@ -302,6 +304,18 @@ export function buildDayLeg(from: DayStop, to: DayStop): DayLeg | null {
   const distanceLabel = formatDistanceKm(distanceKm)
   if (distanceLabel == null) return null
   const mode = legModeForDistance(distanceKm)
+  if (mode === "far") {
+    return {
+      fromId: from.id,
+      toId: to.id,
+      distanceKm,
+      distanceLabel,
+      durationMin: null,
+      durationLabel: null,
+      cue: `~${distanceLabel}`,
+      mode,
+    }
+  }
   const speed = mode === "walk" ? WALK_KMH : HOP_KMH
   const durationMin = Math.max(1, Math.round((distanceKm / speed) * 60))
   const durationLabel = formatDurationMin(durationMin)
@@ -331,7 +345,8 @@ export function routeLegs(stops: readonly DayStop[]): DayLeg[] {
 export function formatRouteCue(legs: readonly DayLeg[], distanceKm: number): string | null {
   const distanceLabel = formatDistanceKm(distanceKm)
   if (distanceLabel == null || legs.length === 0) return null
-  const durationMin = legs.reduce((sum, leg) => sum + leg.durationMin, 0)
+  if (legs.some((leg) => leg.mode === "far" || leg.durationMin == null)) return `~${distanceLabel}`
+  const durationMin = legs.reduce((sum, leg) => sum + (leg.durationMin ?? 0), 0)
   const durationLabel = formatDurationMin(durationMin)
   if (durationLabel == null) return `~${distanceLabel}`
   const walkOnly = legs.every((leg) => leg.mode === "walk")
@@ -362,6 +377,17 @@ export function appleMapsStopHref(stop: LatLng & { label?: string }): string {
   return `https://maps.apple.com/?ll=${encodeURIComponent(coordPair(stop))}${query}`
 }
 
+function mapsRouteTravelMode(stops: readonly LatLng[]): "walking" | "driving" | null {
+  if (stops.length < 2) return null
+  let sawHop = false
+  for (let index = 1; index < stops.length; index += 1) {
+    const km = haversineKm(stops[index - 1]!, stops[index]!)
+    if (km > FAR_KM) return null
+    if (km > WALK_MAX_KM) sawHop = true
+  }
+  return sawHop ? "driving" : "walking"
+}
+
 export function googleMapsRouteHref(stops: readonly LatLng[]): string | null {
   if (stops.length === 0) return null
   if (stops.length === 1) return googleMapsStopHref(stops[0]!)
@@ -372,8 +398,9 @@ export function googleMapsRouteHref(stops: readonly LatLng[]): string | null {
     api: "1",
     origin,
     destination,
-    travelmode: "walking",
   })
+  const travelMode = mapsRouteTravelMode(stops)
+  if (travelMode) params.set("travelmode", travelMode)
   if (middle.length > 0) params.set("waypoints", middle.join("|"))
   return `https://www.google.com/maps/dir/?${params.toString()}`
 }
@@ -384,7 +411,10 @@ export function appleMapsRouteHref(stops: readonly LatLng[]): string | null {
   const start = coordPair(stops[0]!)
   const rest = stops.slice(1).map(coordPair)
   const destination = rest.join("+to:")
-  return `https://maps.apple.com/?saddr=${encodeURIComponent(start)}&daddr=${encodeURIComponent(destination)}&dirflg=w`
+  const travelMode = mapsRouteTravelMode(stops)
+  const flag = travelMode === "walking" ? "w" : travelMode === "driving" ? "d" : null
+  const mode = flag ? `&dirflg=${flag}` : ""
+  return `https://maps.apple.com/?saddr=${encodeURIComponent(start)}&daddr=${encodeURIComponent(destination)}${mode}`
 }
 
 export function greatCirclePath(from: LatLng, to: LatLng, steps = 24): Array<[number, number]> {
