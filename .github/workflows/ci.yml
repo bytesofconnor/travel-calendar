@@ -9,16 +9,24 @@ on:
 
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'edited' && 'edited' || 'suite' }}
+  cancel-in-progress: true
+
+env:
+  # Public Convex client URL already shipped in the production bundle.
+  # Required at build time so / renders the login screen in smoke tests.
+  NEXT_PUBLIC_CONVEX_URL: https://bright-mouse-917.convex.cloud
 
 jobs:
-  checks:
-    name: checks
+  scope:
+    name: scope
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      # Public Convex client URL already shipped in the production bundle.
-      # Required at build time so / renders the login screen in smoke tests.
-      NEXT_PUBLIC_CONVEX_URL: https://bright-mouse-917.convex.cloud
+    timeout-minutes: 12
+    outputs:
+      full: ${{ steps.suite.outputs.full }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -55,11 +63,36 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: printf '%s\n' "$PR_BODY" | .github/scripts/pr-body-check.sh
 
+      - name: Decide whether the full suite must run
+        id: suite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_ACTION: ${{ github.event.action }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          decision=$(bash .github/scripts/ci-suite-needed.sh)
+          printf '%s\n' "$decision"
+          printf '%s\n' "$decision" >> "$GITHUB_OUTPUT"
+
+  static:
+    name: static
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Test Vercel ignore build
         run: bash scripts/vercel-ignore-build.test.sh
 
       - name: Test Convex deploy file list
         run: bash scripts/merge-changed-files.test.sh
+
+      - name: Test CI aggregator
+        run: bash .github/scripts/ci-checks-result.test.sh
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -104,8 +137,75 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium firefox webkit
+  playwright:
+    name: playwright (${{ matrix.project }} ${{ matrix.shard }}/3)
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit, mobile-webkit, mobile-se, android-chrome]
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Resolve Playwright browser
+        id: browser
+        run: |
+          set -euo pipefail
+          case "${{ matrix.project }}" in
+            chromium|android-chrome) echo "name=chromium" >> "$GITHUB_OUTPUT" ;;
+            firefox) echo "name=firefox" >> "$GITHUB_OUTPUT" ;;
+            webkit|mobile-webkit|mobile-se) echo "name=webkit" >> "$GITHUB_OUTPUT" ;;
+            *) echo "unknown project ${{ matrix.project }}" >&2; exit 1 ;;
+          esac
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ steps.browser.outputs.name }}
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps "${{ steps.browser.outputs.name }}"
 
       - name: Smoke test
-        run: pnpm test:smoke
+        env:
+          PLAYWRIGHT_WORKERS: "2"
+        run: pnpm exec playwright test --project="${{ matrix.project }}" --shard="${{ matrix.shard }}/3"
+
+  checks:
+    name: checks
+    needs: [scope, static, playwright]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Require every needed job
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          FULL_SUITE: ${{ needs.scope.outputs.full }}
+          STATIC_RESULT: ${{ needs.static.result }}
+          PLAYWRIGHT_RESULT: ${{ needs.playwright.result }}
+        run: bash .github/scripts/ci-checks-result.sh

@@ -24,7 +24,7 @@ Copy [`.env.example`](.env.example) to `.env.local` and set `NEXT_PUBLIC_CONVEX_
 
 `pnpm lint`, `pnpm typecheck`, `pnpm build`, and `pnpm test:smoke`.
 
-Pull requests use `.github/pull_request_template.md` (**Summary**, **Verification**, **Blast Radius**). CI job `checks` runs those commands plus a frozen `pnpm install` at the repo root and in `mcp/travel-calendar`. Same-repo PRs squash-merge after `checks` passes. Forks stay manual.
+Pull requests use `.github/pull_request_template.md` (**Summary**, **Verification**, **Blast Radius**). CI job `checks` waits on lint, unit tests, typecheck, `pnpm build`, and Playwright across Chromium, Firefox, WebKit, iPhone, and Pixel. Same-repo PRs squash-merge after `checks` passes. Forks stay manual. A pull request body edit re-checks the headings and does not re-run the suite when that commit is already green.
 
 ## Deploy
 
