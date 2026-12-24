@@ -14,7 +14,7 @@ const MODE_MARK: Record<TravelRouteArc["mode"], string> = {
 
 function RouteMark({ mode }: { mode: TravelRouteArc["mode"] }) {
   return (
-    <g className="travel-route-arc__mark" transform="translate(148 8)">
+    <g className="travel-route-arc__mark" transform="translate(148 12)">
       <circle cx="12" cy="12" r="11" />
       <path d={MODE_MARK[mode]} />
     </g>
@@ -42,19 +42,19 @@ export function TravelRouteArc({
         </span>
         <svg
           className="travel-route-arc__svg"
-          viewBox="0 0 320 56"
+          viewBox="0 0 320 64"
           role="img"
           aria-label={visibleName}
           focusable="false"
         >
           <path
             className={dashed ? "travel-route-arc__path travel-route-arc__path--dash" : "travel-route-arc__path"}
-            d="M18 36 C 78 8, 242 8, 302 36"
+            d="M22 40 C 82 12, 238 12, 298 40"
             fill="none"
           />
-          <circle className="travel-route-arc__dot" cx="18" cy="36" r="3.25" />
-          <circle className="travel-route-arc__dot" cx="302" cy="36" r="3.25" />
-          <path className="travel-route-arc__arrow" d="M296 30.5 306 36 296 41.5" fill="none" />
+          <circle className="travel-route-arc__dot" cx="22" cy="40" r="3.25" />
+          <circle className="travel-route-arc__dot" cx="298" cy="40" r="3.25" />
+          <path className="travel-route-arc__arrow" d="M292 34.5 302 40 292 45.5" fill="none" />
           <RouteMark mode={route.mode} />
         </svg>
         <span className="travel-route-arc__code travel-route-arc__code--to" title={route.destinationLabel ?? route.destination}>

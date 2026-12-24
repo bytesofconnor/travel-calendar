@@ -22,6 +22,7 @@ import {
   routeLegs,
   stopFromItem,
   stopMap,
+  stopsFromItem,
   type DayStop,
   type MapItem,
 } from "./trip-location-map.ts"
@@ -216,6 +217,18 @@ test("a single stop map has no route distance", () => {
   assert.ok(built)
   assert.equal(built.stop.label, "Alfama, Lisbon")
   assert.equal(dayRoute([lisbonStay], "2026-11-23").kind, "hidden")
+})
+
+test("a flight item map keeps both airports when they resolve", () => {
+  const stops = stopsFromItem(lisbonFlight)
+  assert.deepEqual(
+    stops.map((entry) => entry.label),
+    ["SFO", "LIS"],
+  )
+  assert.equal(stops[0]?.n, 1)
+  assert.equal(stops[1]?.n, 2)
+  assert.equal(stopsFromItem(lisbonStay).length, 1)
+  assert.equal(stopsFromItem(lisbonStay)[0]?.label, "Alfama, Lisbon")
 })
 
 test("haversine and maps links stay offline", () => {
