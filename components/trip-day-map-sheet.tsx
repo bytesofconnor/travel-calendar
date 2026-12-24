@@ -22,6 +22,7 @@ const TripMapCanvas = dynamic(() => import("./trip-map-canvas").then((mod) => mo
 type TripDayMapSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  title?: string
   stops: readonly DayStop[]
   legs: readonly DayLeg[]
   activeId: string | null
@@ -56,6 +57,7 @@ function StopPopover({
 export function TripDayMapSheet({
   open,
   onOpenChange,
+  title = "Day map",
   stops,
   legs,
   activeId,
@@ -93,7 +95,7 @@ export function TripDayMapSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="trip-day-map-sheet" data-day-map-sheet="open">
         <SheetHeader className="trip-day-map-sheet__head">
-          <SheetTitle>Day map</SheetTitle>
+          <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{dayMapSubtitle(stops, legs)}</SheetDescription>
         </SheetHeader>
         <div className="trip-day-map-sheet__body">

@@ -661,15 +661,13 @@ export function dayRoute(items: readonly MapItem[], date: string): DayRoute {
   return dayRouteFromStops(dayStops(items, date))
 }
 
-export function stopFromItem(item: MapItem): DayStop | null {
-  const location = item.location.trim()
-  const resolved = resolveCoordinates({
-    location: location || item.place?.name,
-    place: item.place,
-  })
-  if (!resolved) return null
+function stopFromResolved(
+  item: MapItem,
+  resolved: ResolvedCoord,
+  extras: { id: string; startTime?: string; place?: MapPlace },
+): DayStop {
   return {
-    id: item.id,
+    id: extras.id,
     itemId: item.id,
     n: 1,
     label: resolved.label,
@@ -677,10 +675,63 @@ export function stopFromItem(item: MapItem): DayStop | null {
     lat: resolved.lat,
     lng: resolved.lng,
     source: resolved.source,
-    startTime: item.startTime,
+    startTime: extras.startTime ?? item.startTime,
     category: categoryFrom(item.planType, item.travelMode),
-    neighborhood: neighborhoodFrom(resolved.label, item.place),
+    neighborhood: neighborhoodFrom(resolved.label, extras.place),
   }
+}
+
+export function stopFromItem(item: MapItem): DayStop | null {
+  const location = item.location.trim()
+  const resolved = resolveCoordinates({
+    location: location || item.place?.name,
+    place: item.place,
+  })
+  if (!resolved) return null
+  return stopFromResolved(item, resolved, { id: item.id, place: item.place })
+}
+
+export function stopsFromItem(item: MapItem): DayStop[] {
+  const origin = stopFromItem(item)
+  const destQuery = item.locationTo?.trim() || item.placeTo?.name?.trim() || ""
+  if (!destQuery && !finiteCoord(item.placeTo?.lat, item.placeTo?.lng) && !item.placeTo?.code) {
+    return origin ? [origin] : []
+  }
+  const destResolved = resolveCoordinates({
+    location: destQuery || item.placeTo?.name,
+    place: item.placeTo,
+  })
+  const dest = destResolved
+    ? stopFromResolved(item, destResolved, {
+        id: `${item.id}-to`,
+        place: item.placeTo,
+      })
+    : null
+  if (origin && dest) {
+    const pair = distinctStops([
+      { ...origin, id: `${item.id}-from` },
+      dest,
+    ])
+    return pair
+  }
+  if (origin) return [origin]
+  if (dest) return [{ ...dest, id: item.id, n: 1 }]
+  return []
+}
+
+export function unresolvedItemQueries(item: MapItem): string[] {
+  const queries: string[] = []
+  const originQuery = item.location.trim() || item.place?.name?.trim() || ""
+  if (originQuery && !resolveCoordinates({ location: originQuery, place: item.place })) {
+    const safe = privacySafeGeocodeQuery(originQuery)
+    if (safe) queries.push(safe)
+  }
+  const destQuery = item.locationTo?.trim() || item.placeTo?.name?.trim() || ""
+  if (destQuery && !resolveCoordinates({ location: destQuery, place: item.placeTo })) {
+    const safe = privacySafeGeocodeQuery(destQuery)
+    if (safe) queries.push(safe)
+  }
+  return queries
 }
 
 export function stopMap(item: MapItem): StopMap | null {
