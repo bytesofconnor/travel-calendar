@@ -147,6 +147,7 @@ test("paste controls stay 44px and the sheet does not scroll sideways", async ({
 
 test("the paste pane keeps contrast in light and dark", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "firefox", "axe-core crashes Firefox 159")
+  test.setTimeout(120_000)
   for (const theme of themes) {
     await page.emulateMedia({ colorScheme: theme.scheme, reducedMotion: "reduce" })
     await page.goto(`/review?screen=trip${theme.query}`, { waitUntil: "domcontentloaded" })

@@ -482,7 +482,7 @@ test("the phone list keeps one rhythm and the first plan near the top", async ({
     await expect(page.locator(".plan-card").first()).toBeVisible()
     return page.evaluate(() => {
       const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? null
-      const chrome = document.querySelector(".story-chrome")
+      const chrome = document.querySelector("[data-trip-toolbar] .story-chrome")
       const rows = chrome
         ? [...chrome.children].map((el) => el.getBoundingClientRect()).sort((a, b) => a.top - b.top)
         : []

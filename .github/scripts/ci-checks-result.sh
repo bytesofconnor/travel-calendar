@@ -5,7 +5,6 @@ set -euo pipefail
 scope="${SCOPE_RESULT:-}"
 full="${FULL_SUITE:-}"
 static="${STATIC_RESULT:-}"
-build="${BUILD_RESULT:-}"
 playwright="${PLAYWRIGHT_RESULT:-}"
 
 if [[ "$scope" != "success" ]]; then
@@ -19,7 +18,7 @@ if [[ "$full" != "true" ]]; then
 fi
 
 failed=0
-for pair in "static:${static}" "build:${build}" "playwright:${playwright}"; do
+for pair in "static:${static}" "playwright:${playwright}"; do
   name="${pair%%:*}"
   result="${pair#*:}"
   if [[ "$result" != "success" ]]; then

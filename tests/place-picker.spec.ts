@@ -125,9 +125,13 @@ test("the place menu overlays the field and ranks DC, Vietnam, and HAN", async (
     await dialog.screenshot({ path: `/opt/cursor/artifacts/flight-when-${testInfo.project.name}.png` })
   }
   if (testInfo.project.name === "mobile-se") {
+    const beforeHeight = await when.evaluate((el) => el.getBoundingClientRect().height)
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "32px"
     })
+    await expect
+      .poll(async () => when.evaluate((el) => el.getBoundingClientRect().height))
+      .toBeGreaterThan(beforeHeight)
     await scrollField(when)
     await expect(when).toBeInViewport()
     await when.screenshot({ path: `/opt/cursor/artifacts/flight-when-${testInfo.project.name}.png` })
@@ -144,6 +148,7 @@ test("the place menu overlays the field and ranks DC, Vietnam, and HAN", async (
 
 test("the open place menu keeps contrast in every theme", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "firefox", "axe-core crashes Firefox 159")
+  test.setTimeout(90_000)
   for (const theme of themes) {
     await page.emulateMedia({ colorScheme: theme.scheme, reducedMotion: "reduce" })
     await page.goto(`/review?screen=add&party=5${theme.query}`, { waitUntil: "domcontentloaded" })

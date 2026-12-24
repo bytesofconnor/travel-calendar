@@ -57,7 +57,7 @@ test("list and mine share one ink control", async ({ page }, testInfo) => {
 
   const cover = await page.locator(".trip-cover--compact").boundingBox()
   expect(cover?.height ?? 0).toBeGreaterThan(72)
-  const toolbarMin = await page.locator(".story-chrome").evaluate((element) => getComputedStyle(element).minHeight)
+  const toolbarMin = await page.locator("[data-trip-toolbar] .story-chrome").evaluate((element) => getComputedStyle(element).minHeight)
   expect(toolbarMin).toBe("52px")
 
   const ideas = page.getByRole("button", { name: /Ideas,/ })

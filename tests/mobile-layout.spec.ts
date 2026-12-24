@@ -133,7 +133,8 @@ test("trip header controls stay in two aligned rows from 320 to 430", async ({ p
     }
     for (const path of ["/review?screen=trip", "/review?screen=today"]) {
       await page.goto(path, { waitUntil: "domcontentloaded" })
-      await expect(page.locator(".story-chrome")).toBeVisible()
+      await page.waitForFunction(() => document.documentElement.dataset.uiReady === "true")
+      await expect(page.locator("[data-trip-toolbar] .story-chrome")).toBeVisible()
       const controls = [
         page.getByRole("button", { name: "List", exact: true }),
         page.getByRole("button", { name: "Month", exact: true }),
