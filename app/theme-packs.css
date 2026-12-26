@@ -68,6 +68,43 @@
   --partner: var(--together);
 }
 
+@media (prefers-color-scheme: dark) {
+  html:not(.light) {
+    --background: oklch(0.145 var(--c-paper-dark, 0.012) var(--h-paper, 255));
+    --foreground: oklch(0.96 0.005 var(--h-ink, 240));
+    --card: oklch(0.19 0.012 var(--h-paper, 255));
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: var(--foreground);
+    --secondary: oklch(0.22 0.012 var(--h-paper, 255));
+    --secondary-foreground: oklch(0.92 0.005 var(--h-ink, 240));
+    --muted: var(--secondary);
+    --muted-foreground: oklch(0.72 0.02 var(--h-paper, 250));
+    --accent: oklch(0.24 0.014 var(--h-paper, 255));
+    --accent-foreground: var(--primary);
+    --border: oklch(0.3 0.015 var(--h-paper, 255));
+    --input: var(--muted);
+    --ring: oklch(0.55 0.06 var(--h-ring, 240));
+    --sidebar: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--secondary);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+    --kind-flight: oklch(0.78 0.1 var(--h-flight, 240));
+    --kind-stay: oklch(0.78 0.12 var(--h-stay, 295));
+    --kind-place: oklch(0.78 0.1 var(--h-place, 155));
+    --kind-note: oklch(0.82 0.1 var(--h-note, 75));
+    --kind-ask: oklch(0.8 0.1 var(--h-ask, 350));
+    --together: oklch(0.78 0.12 var(--h-together, 40));
+    --together-foreground: oklch(0.16 0.02 var(--h-together, 40));
+    --partner: var(--together);
+  }
+}
+
 html[data-theme="golden-hour"] {
   --h-paper: 72;
   --h-ink: 55;

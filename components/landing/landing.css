@@ -933,6 +933,12 @@
   font-weight: 600;
 }
 
+.landing-share code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
 .landing-offline p + p,
 .landing-share p + p {
   margin-top: 0.45rem;

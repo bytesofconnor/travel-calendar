@@ -260,6 +260,13 @@ export function renderThemePackCss(): string {
       ".dark",
       LADDER.map((row) => declaration(row.token, paint(row.dark))),
     ),
+    `@media (prefers-color-scheme: dark) {\n${block(
+      "html:not(.light)",
+      LADDER.map((row) => declaration(row.token, paint(row.dark))),
+    )
+      .split("\n")
+      .map((line) => `  ${line}`)
+      .join("\n")}\n}`,
     ...THEME_PACKS.map((pack) => hueChromaBlock(pack.id)),
     ...THEME_PACKS.map((pack) =>
       block(`[data-pack-swatch="${pack.id}"]`, [

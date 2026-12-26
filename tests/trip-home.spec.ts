@@ -199,19 +199,15 @@ test("on a phone the first plan starts in the first screen and the summary is on
   const plan = page.locator(".plan-card").first()
   const fit = await plan.evaluate((element) => {
     const card = element.getBoundingClientRect()
-    const column = element.closest(".page-frame__column--add")
-    const band = column ? Number.parseFloat(getComputedStyle(column, "::after").height) || 0 : 0
     const add = document.querySelector(".add-trip")?.getBoundingClientRect()
     return {
       top: card.top,
       bottom: card.bottom,
       view: window.innerHeight,
-      band,
       addTop: add?.top ?? window.innerHeight,
     }
   })
   expect(fit.top).toBeGreaterThan(0)
-  expect(fit.bottom).toBeLessThanOrEqual(fit.view - fit.band + 0.5)
   expect(fit.bottom).toBeLessThanOrEqual(fit.addTop + 0.5)
   await expect(page.locator("[data-today-screen] .today-facts__next")).toBeHidden()
 
@@ -238,12 +234,9 @@ test("on a phone the first plan starts in the first screen and the summary is on
     expect(again.lines).toBe(1)
     const card = await page.locator(".plan-card").first().evaluate((element) => {
       const box = element.getBoundingClientRect()
-      const column = element.closest(".page-frame__column--add")
-      const band = column ? Number.parseFloat(getComputedStyle(column, "::after").height) || 0 : 0
       const add = document.querySelector(".add-trip")?.getBoundingClientRect()
-      return { bottom: box.bottom, limit: window.innerHeight - band, addTop: add?.top ?? window.innerHeight }
+      return { bottom: box.bottom, addTop: add?.top ?? window.innerHeight }
     })
-    expect(card.bottom).toBeLessThanOrEqual(card.limit + 0.5)
     expect(card.bottom).toBeLessThanOrEqual(card.addTop + 0.5)
   }
 
