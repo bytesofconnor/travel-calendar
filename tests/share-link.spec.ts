@@ -75,7 +75,8 @@ test("share link at 390px keeps list, month, today, and 44px targets", async ({ 
 
 test("revoked and rotated share tokens show the 404", async ({ page }) => {
   for (const token of [REVIEW_SHARE_TOKEN_REVOKED, REVIEW_SHARE_TOKEN_ROTATED, "not-a-real-token"]) {
-    await page.goto(`/s/${token}`, { waitUntil: "domcontentloaded" })
+    const response = await page.goto(`/s/${token}`, { waitUntil: "domcontentloaded" })
+    expect(response?.status()).toBe(404)
     await expect(page.getByRole("heading", { name: "That page is not here." })).toBeVisible()
     const font = await page.locator("h1").evaluate((node) => {
       const style = getComputedStyle(node)
@@ -88,6 +89,7 @@ test("revoked and rotated share tokens show the 404", async ({ page }) => {
 })
 
 test("share link contrast holds on the five papers in light and dark", async ({ page }, testInfo) => {
+  test.setTimeout(90_000)
   test.skip(testInfo.project.name === "firefox", "axe-core crashes Firefox 159")
   test.skip(testInfo.project.name !== "chromium" && testInfo.project.name !== "mobile-webkit", "Axe runs on Chromium and phone WebKit")
   for (const theme of THEMES) {

@@ -176,8 +176,12 @@ Blake Noodleman`}</pre>
           A read-only <code>/s/</code> link, or a <code>tg_</code> grant that can read the trip.
         </p>
         <div className="landing-share" aria-hidden="true">
-          <p>/s/nyc27read</p>
-          <p>tg_ · read</p>
+          <p>
+            <code>/s/nyc27read</code>
+          </p>
+          <p>
+            <code>tg_ · read</code>
+          </p>
         </div>
       </article>
     </section>

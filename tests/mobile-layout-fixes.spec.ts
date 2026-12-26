@@ -74,10 +74,11 @@ for (const width of [390, 360] as const) {
     await expect(compact).toHaveAttribute("data-visible", "true")
     const paddingTop = await compact.evaluate((element) => getComputedStyle(element).paddingTop)
     expect(paddingTop).toBe("47px")
-    const scrimHeight = await page.locator(".page-frame__column").evaluate((element) => {
-      return getComputedStyle(element, "::before").height
+    const scrim = await page.locator(".page-frame__column").evaluate((element) => {
+      const style = getComputedStyle(element, "::before")
+      return { content: style.content, height: style.height }
     })
-    expect(scrimHeight).toBe("47px")
+    expect(scrim.content === "none" || scrim.height === "0px" || scrim.height === "auto").toBe(true)
 
     const visibleControls = await page.evaluate(() => {
       const names = new Set(["List", "Month", "Mine", "Everyone"])
@@ -203,10 +204,11 @@ test("desktop trip chrome stays put at 1280px", async ({ page }) => {
   await expect(list).toBeVisible()
   const top = await list.evaluate((element) => element.getBoundingClientRect().top)
   expect(top).toBeGreaterThan(0)
-  const scrimHeight = await page.locator(".page-frame__column").evaluate((element) => {
-    return getComputedStyle(element, "::before").height
+  const scrim = await page.locator(".page-frame__column").evaluate((element) => {
+    const style = getComputedStyle(element, "::before")
+    return { content: style.content, height: style.height }
   })
-  expect(scrimHeight).toBe("0px")
+  expect(scrim.content === "none" || scrim.height === "0px" || scrim.height === "auto").toBe(true)
   await noSideScroll(page)
 })
 

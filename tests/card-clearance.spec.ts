@@ -43,25 +43,25 @@ test("plan text stays clear of the add button", async ({ page }, testInfo) => {
   await expect(status).toBeVisible()
   const align = await status.evaluate((element) => getComputedStyle(element).textAlign)
   expect(align).toBe("left")
-  const ownerGap = await page.evaluate(() => {
-    const card = document.querySelector(".plan-card")
-    const owner = card?.querySelector(".plan-card__by")
-    if (!(card instanceof HTMLElement) || !(owner instanceof HTMLElement)) return null
-    const cardBox = card.getBoundingClientRect()
-    const ownerBox = owner.getBoundingClientRect()
-    return cardBox.right - ownerBox.right
+  const ownerClear = await page.evaluate(() => {
+    const owner = document.querySelector(".plan-card__by")
+    const button = document.querySelector(".add-trip")
+    if (!(owner instanceof HTMLElement) || !(button instanceof HTMLElement)) return null
+    return button.getBoundingClientRect().left - owner.getBoundingClientRect().right
   })
-  expect(ownerGap).not.toBeNull()
-  expect(ownerGap!).toBeGreaterThan(8)
-  expect(ownerGap!).toBeLessThan(28)
+  expect(ownerClear).not.toBeNull()
+  expect(ownerClear!).toBeGreaterThan(4)
   for (const theme of papers) {
     for (const scheme of ["light", "dark"] as const) {
       await applyTheme(page, theme, scheme)
-      await page.evaluate(() => {
-        const scroller = document.querySelector("[data-trip-scroll]")
-        if (scroller instanceof HTMLElement) scroller.scrollTop = scroller.scrollHeight
-      })
-      expect(await coveredText(page), `${theme || "default"} ${scheme}`).toEqual([])
+      const scroller = page.locator("[data-trip-scroll]")
+      const maxScroll = await scroller.evaluate((element) => element.scrollHeight - element.clientHeight)
+      for (const top of [0, Math.round(maxScroll * 0.45), maxScroll]) {
+        await scroller.evaluate((element, value) => {
+          ;(element as HTMLElement).scrollTop = value
+        }, top)
+        expect(await coveredText(page), `${theme || "default"} ${scheme} @${top}`).toEqual([])
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow).toBeLessThanOrEqual(1)
     }

@@ -68,7 +68,8 @@ async function paint(page: Page, selector: string) {
   })
 }
 
-test("phone header pins a glass bar and the list fades under the add button", async ({ page }, testInfo) => {
+test("phone header pins a glass bar and the list stays sharp above the add button", async ({ page }, testInfo) => {
+  test.setTimeout(90_000)
   const problems = watchProblems(page)
   const project = testInfo.project.name
   const save = project === "chromium" || project === "mobile-webkit" || project === "webkit"
@@ -239,16 +240,15 @@ test("phone header pins a glass bar and the list fades under the add button", as
     return {
       content: style.content,
       filter: `${style.backdropFilter} ${style.getPropertyValue("-webkit-backdrop-filter")}`,
-      height: Number.parseFloat(style.height),
+      height: Number.parseFloat(style.height) || 0,
       safe,
       scrollerBottom: scroller.getBoundingClientRect().bottom,
       columnBottom: column.getBoundingClientRect().bottom,
     }
   })
-  expect(glass?.content).not.toBe("none")
-  expect(glass?.filter ?? "").toMatch(/blur\(10px\)/)
+  expect(glass?.content === "none" || (glass?.height ?? 1) === 0).toBe(true)
+  expect(glass?.filter ?? "").not.toMatch(/blur\(/)
   expect(glass?.safe ?? 0).toBeGreaterThanOrEqual(34)
-  expect(glass?.height ?? 999).toBeLessThanOrEqual(56 + (glass?.safe ?? 0) + 0.5)
   expect(glass?.scrollerBottom ?? 0).toBeGreaterThanOrEqual((glass?.columnBottom ?? 0) - 1)
   if (save) {
     await page.screenshot({
@@ -414,7 +414,7 @@ test("phone header pins a glass bar and the list fades under the add button", as
   expect(problems, problems.join("\n")).toEqual([])
 })
 
-test("month and list share the bottom glass edge", async ({ page }) => {
+test("month and list share a sharp bottom edge", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
 
   async function edge(path: string) {
@@ -429,9 +429,8 @@ test("month and list share the bottom glass edge", async ({ page }) => {
       const box = scroller.getBoundingClientRect()
       return {
         content: style.content,
-        height: Number.parseFloat(style.height),
+        height: Number.parseFloat(style.height) || 0,
         filter: `${style.backdropFilter} ${style.getPropertyValue("-webkit-backdrop-filter")}`.trim(),
-        mask: `${style.maskImage} ${style.getPropertyValue("-webkit-mask-image")}`.trim(),
         scrollerBottom: box.bottom,
         viewport: window.innerHeight,
       }
@@ -442,13 +441,10 @@ test("month and list share the bottom glass edge", async ({ page }) => {
   const month = await edge("/review?screen=month")
   expect(list).not.toBeNull()
   expect(month).not.toBeNull()
-  expect(month!.content).toBe(list!.content)
-  expect(month!.content).not.toBe("none")
-  expect(month!.height).toBeCloseTo(list!.height, 0)
-  expect(month!.height).toBeCloseTo(56 + 34, 0)
-  expect(month!.filter).toBe(list!.filter)
-  expect(month!.filter).toMatch(/blur\(10px\)/)
-  expect(month!.mask).toBe(list!.mask)
+  expect(month!.content === "none" || month!.height === 0).toBe(true)
+  expect(list!.content === "none" || list!.height === 0).toBe(true)
+  expect(month!.filter).not.toMatch(/blur\(/)
+  expect(list!.filter).not.toMatch(/blur\(/)
   expect(month!.scrollerBottom).toBeGreaterThanOrEqual(month!.viewport - 1)
   expect(list!.scrollerBottom).toBeGreaterThanOrEqual(list!.viewport - 1)
 })

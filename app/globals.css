@@ -86,6 +86,18 @@
   color-scheme: dark;
 }
 
+/* First paint and no-JS pages follow the OS until next-themes sets .light or .dark. */
+@media (prefers-color-scheme: dark) {
+  html:not(.light) {
+    --primary-foreground: oklch(0.14 0.015 255);
+    --destructive: oklch(0.55 0.18 25);
+    --destructive-foreground: oklch(0.96 0.01 25);
+    --cover-chrome: oklch(0.12 0.014 255);
+    --live: oklch(0.76 0.09 210);
+    color-scheme: dark;
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
   --font-display: var(--font-dm-sans, "DM Sans", "Segoe UI", sans-serif);
@@ -291,28 +303,15 @@
     flex: 1;
     flex-direction: column;
     /* Room so a focused row, and the last card, can sit clear of the
-       add button. The glass edge is shorter than this and does not
-       add to the pad. */
+       add button. */
     --list-edge-clear: calc(56px + 1rem + 0.75rem + min(var(--safe-bottom), 5rem));
-  }
-
-  .page-frame__column::before {
-    content: "";
-    position: absolute;
-    z-index: 39;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: var(--safe-top);
-    background: var(--background);
-    pointer-events: none;
+    /* 56px add button, 1rem from the edge, plus a gap so names stay readable. */
+    --fab-clear: calc(56px + 1rem + 0.5rem);
   }
 
   /* List and Month share this scrollport. It runs to the screen edge.
-     The glass is one overlay on the add column, 56px plus the home
-     indicator, not a second box under Month. The gradient is the solid
-     paper fallback. Blur and the fade mask apply only when the engine
-     can frost. */
+     Cards stay sharp at the bottom. Extra pad lets the last card sit
+     above the add button and the home indicator. */
   .page-frame__column--add .story-scroll {
     margin-bottom: 0;
     scroll-padding-bottom: var(--list-edge-clear);
@@ -322,55 +321,22 @@
     scroll-margin-bottom: var(--list-edge-clear);
   }
 
-  .page-frame__column--add::after {
-    content: "";
-    position: absolute;
-    z-index: 20;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: calc(56px + min(var(--safe-bottom), 5rem));
-    pointer-events: none;
-    background-color: var(--background);
-    background-image: linear-gradient(to top, var(--background), transparent);
-  }
-
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .page-frame__column--add::after {
-      background-color: transparent;
-      background-image: linear-gradient(
-        to top,
-        color-mix(in srgb, var(--background) 36%, transparent),
-        transparent
-      );
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
-      -webkit-mask-image: linear-gradient(to top, black 40%, transparent);
-      mask-image: linear-gradient(to top, black 40%, transparent);
-    }
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    .page-frame__column--add::after {
-      background-color: var(--background);
-      background-image: linear-gradient(to top, var(--background), transparent);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      -webkit-mask-image: none;
-      mask-image: none;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .page-frame__column--add::after {
-      content: none;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-
   .page-frame__column--add .trip-stage-inset {
     padding-bottom: var(--list-edge-clear);
+  }
+
+  .page-frame__column--add .plan-card {
+    padding-right: max(1rem, calc(var(--fab-clear) - var(--layout-gutter)));
+  }
+
+  .page-frame__column--add .trip-nights__track {
+    padding-inline-end: var(--fab-clear);
+    scroll-padding-inline-end: var(--fab-clear);
+  }
+
+  .page-frame__column--add .month-phone-day,
+  .page-frame__column--add .today-facts {
+    padding-inline-end: max(0px, calc(var(--fab-clear) - var(--layout-gutter)));
   }
 
   .page-inset,
@@ -3691,6 +3657,12 @@
     color: #f7f5ef;
   }
 
+  @media (prefers-color-scheme: dark) {
+    html:not(.light) .jaunt-home {
+      color: #f7f5ef;
+    }
+  }
+
   .jaunt-home:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 3px;
@@ -3718,6 +3690,17 @@
 
   .dark .jaunt-tile__mark {
     fill: #0e0f12;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not(.light) .jaunt-splash > rect,
+    html:not(.light) .jaunt-tile > rect {
+      fill: #f7f5ef;
+    }
+
+    html:not(.light) .jaunt-tile__mark {
+      fill: #0e0f12;
+    }
   }
 
   @media (forced-colors: active) {
